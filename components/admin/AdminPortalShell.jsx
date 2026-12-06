@@ -28,9 +28,10 @@ export default function AdminPortalShell({ children }) {
   const isLogin = path === "/admin/login";
 
   useEffect(() => {
+    if (!loading && profile?.role === "team_rep") router.replace("/team-rep");
     if (!loading && !user && !isLogin) router.replace("/admin/login");
     if (!loading && user && role === "scorer" && path.startsWith("/admin/teams")) router.replace("/admin/matches");
-  }, [loading, user, role, path, isLogin, router]);
+  }, [loading, user, role, profile?.role, path, isLogin, router]);
 
   useEffect(() => {
     if (loading || !user || isLogin || !activeOrganizationId || !role) return;
@@ -43,6 +44,7 @@ export default function AdminPortalShell({ children }) {
     }
   }, [loading, user, isLogin, activeOrganizationId, role, path]);
 
+  if (!loading && profile?.role === "team_rep") return <PortalLoading />;
   if (isLogin) return children;
   if (loading || !user) return <PortalLoading />;
   if (profile?.status === "suspended") {

@@ -16,6 +16,7 @@ import {
   updateTeamTrophy,
   uploadTeamMedia,
 } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
 import { groupPlayersByPosition } from "@/lib/playerPositions";
@@ -65,15 +66,65 @@ export default function TeamAdminDetail({ id }) {
             </span>
           </div>
           <div className="flex gap-8 overflow-x-auto no-scrollbar" style={{ padding: "0 16px", borderBottom: "1px solid #26282B" }}>
-            {["Profile", "Squad", "Trophies"].map((item) => <button key={item} type="button" onClick={() => setSection(item)} style={{ position: "relative", height: 46, color: section === item ? "#FFFFFF" : "#8E939B", background: "transparent", border: 0, fontSize: 13, cursor: "pointer" }}>{item}{section === item && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: "#4FC263" }} />}</button>)}
+            {["Profile", "Squad", "Trophies", "Team Rep"].map((item) => <button key={item} type="button" onClick={() => setSection(item)} style={{ position: "relative", height: 46, color: section === item ? "#FFFFFF" : "#8E939B", background: "transparent", border: 0, fontSize: 13, cursor: "pointer" }}>{item}{section === item && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: "#4FC263" }} />}</button>)}
           </div>
           {section === "Profile" && <TeamEditor team={team} onSaved={load} />}
           {section === "Squad" && <Squad teamId={team.id} />}
           {section === "Trophies" && <Trophies teamId={team.id} />}
+          {section === "Team Rep" && <TeamRepAccess key={team.id} teamId={team.id} />}
         </div>
       )}
     </div>
   );
+}
+
+function TeamRepAccess({ teamId }) {
+  const [email, setEmail] = useState("");
+  const [assigned, setAssigned] = useState(null);
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    supabase.from("team_representatives").select("team_id").eq("team_id", teamId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!current) return;
+        if (error) setResult({ error: error.message });
+        else setAssigned(Boolean(data));
+      });
+    return () => { current = false; };
+  }, [teamId]);
+
+  async function update(value) {
+    setBusy(true);
+    setResult(null);
+    try {
+      const { error } = await supabase.rpc("set_team_representative", { p_team_id: teamId, p_email: value });
+      if (error) throw error;
+      setAssigned(Boolean(value));
+      setEmail("");
+      setResult({ message: value ? "Team representative assigned." : "Team access revoked." });
+    } catch (error) {
+      setResult({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="space-y-3 p-4">
+    <p>{assigned === null ? "Checking team access…" : assigned ? "A representative is assigned." : "No representative is assigned."}</p>
+    <p>Create a dedicated account in Supabase Authentication and enter its email here. The representative signs in at <Link href="/team-rep">/team-rep</Link>.</p>
+    <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); update(email.trim()); }}>
+      <label className="block">Representative email
+        <input style={inp} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+      </label>
+      <button style={btn} disabled={busy || assigned === null}>{assigned ? "Replace representative" : "Assign representative"}</button>
+    </form>
+    {assigned && <button disabled={busy} type="button" onClick={() => {
+      if (window.confirm("Revoke this representative’s access to the team?")) update(null);
+    }}>Revoke team access</button>}
+    {result && <p role={result.error ? "alert" : "status"}>{result.error || result.message}</p>}
+  </div>;
 }
 
 function TeamEditor({ team, onSaved }) {

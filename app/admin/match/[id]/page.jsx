@@ -367,7 +367,7 @@ export default function Scorer() {
       createdEvent = response?.data || null;
       return response;
     }, true);
-    if (saved && createdEvent?.id && createdEvent.type === "red" && !isRetrospective) {
+    if (saved && createdEvent?.id && ["red", "miss"].includes(createdEvent.type) && !isRetrospective) {
       await notifyFollowers({ kind: "event", eventId: createdEvent.id });
     }
   }

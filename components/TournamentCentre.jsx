@@ -39,7 +39,7 @@ function GroupCard({ title, rows, statuses, view, t }) {
         const status = statuses.get(row.id);
         const color = status === "direct" ? "#23ad67" : status ? "#f5c518" : "transparent";
         const gd = row.gf - row.ga;
-        const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "·" };
+        const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "┬À" };
         return <tr key={row.id}>
           <th scope="row" className="relative text-left font-medium">
             <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 rounded-full" style={{ background: color }} />
@@ -125,7 +125,7 @@ function BracketMatch({ match, teams, t, label }) {
         </div>;
       })}
     </div>
-    <p className="mt-1 text-[10px]" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : match.shootout ? "PEN" : null, date, !scored && match.time].filter(Boolean).join(" · ")}</p>
+    <p className="mt-1 text-[10px]" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : match.shootout ? "PEN" : null, date, !scored && match.time].filter(Boolean).join(" ┬À ")}</p>
     {match.venueName && <p className="mt-0.5 text-[10px]" style={{ color: t.dim }}>{match.venueName}</p>}
     {label && <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${label === "Final" ? "bg-amber-200 text-amber-950" : "bg-sky-200 text-sky-950"}`}>{label}</span>}
   </Link>;
@@ -267,4 +267,11 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
     </main>
     <BottomNav t={t} active="Leagues" />
   </div>;
+}
+
+export function TournamentKnockout({ season, competition, teams, t }) {
+  return <Knockout key={season.id || "legacy"}
+    matches={season.matches.filter((match) => knockoutRound(match.round))}
+    teams={teams} t={t}
+    finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />;
 }

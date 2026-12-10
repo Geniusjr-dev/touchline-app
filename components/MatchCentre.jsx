@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Share2, MapPin, Calendar, Disc3, ArrowUp, ArrowDown, X } from "lucide-react";
 import { useTheme } from "@/lib/theme";
-import { announcedStoppageMinutes, EMPTY_MATCH_STATS, formatMatchClock, getMatch, getMatchTable, matchHasStandings } from "@/lib/db";
+import { announcedStoppageMinutes, EMPTY_MATCH_STATS, formatMatchClock, getLeagueCentre, getMatch, getMatchTable, matchHasStandings } from "@/lib/db";
 import { cachePublicMatch, readPublicMatch } from "@/lib/matchCache";
 import { DEFAULT_FORMATION, getFormationSlots } from "@/lib/formations";
 import { supabase } from "@/lib/supabase";
 import { Crest, BottomNav } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
+import { TournamentKnockout } from "@/components/TournamentCentre";
 import { knockoutRound } from "@/lib/tournament.mjs";
 
 const TABS_PRE = ["Preview", "Lineup", "Table", "Stats", "H2H"];
@@ -376,6 +377,9 @@ export default function MatchCentre({ id }) {
         </div>
       </div>
 
+      {activeTab === "Knockout" ? (
+        <MatchKnockout key={`${m.competitionId}:${m.editionId || "legacy"}`} competitionId={m.competitionId} editionId={m.editionId} t={t} />
+      ) : (
       <div className="touchline-public-content" onTouchStart={startTabSwipe} onTouchEnd={finishTabSwipe} style={{ minHeight: "calc(100vh - 220px)", touchAction: "pan-y" }}>
       {/* content */}
       {(activeTab === "Preview" || activeTab === "Facts") && <FactsPreview t={t} m={m} d={d} started={started} />}
@@ -384,14 +388,58 @@ export default function MatchCentre({ id }) {
       {activeTab === "Stats" && <StatsTab t={t} stats={d?.stats} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Table" && <TableTab t={t} m={m} rows={d?.table || []} />}
       {activeTab === "H2H" && <H2H t={t} h={h} a={a} homeId={m.home} awayId={m.away} meetings={d?.h2h || []} />}
-      {activeTab === "Knockout" && <Link className="mx-3 my-4 block rounded-2xl p-4 font-bold"
-        style={{ background: t.card, color: t.text }}
-        href={`/league/${m.competitionId}?view=knockout&edition=${encodeURIComponent(m.editionId || "legacy")}`}>Open knockout bracket</Link>}
       </div>
+      )}
 
       <BottomNav t={t} active="Matches" />
     </div>
   );
+}
+
+function MatchKnockout({ competitionId, editionId, t }) {
+  const [state, setState] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let request = 0;
+    let timer;
+    const load = async (force = false) => {
+      const current = ++request;
+      try {
+        const result = await withDeadline(getLeagueCentre(competitionId, { force }));
+        if (active && current === request) {
+          setState(result);
+          setError(!result);
+        }
+      } catch {
+        if (active && current === request) setError(true);
+      }
+    };
+    load(attempt > 0);
+    const channel = supabase?.channel(`match-knockout-${competitionId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: `competition_id=eq.${competitionId}` }, () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => load(true), 160);
+      }).subscribe();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [competitionId, attempt]);
+
+  const season = state?.seasons?.find((item) => (item.id || null) === (editionId || null));
+  return <section className="mx-auto min-w-0 max-w-[100rem] px-3 py-4" aria-label="Match knockout">
+    {season && <TournamentKnockout season={season} competition={state.competition} teams={state.teams} t={t} />}
+    {(!season || error) && <div className="rounded-2xl p-4" role="status" style={{ background: t.card, color: t.dim }}>
+      {error ? <>
+        <p>The knockout bracket could not be refreshed.</p>
+        <button type="button" className="mt-2 font-bold underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Try again</button>
+      </> : state ? "No knockout bracket is available for this edition." : "Loading knockout bracket…"}
+    </div>}
+  </section>;
 }
 
 function MatchHeaderTeam({ id, team, color, t }) {

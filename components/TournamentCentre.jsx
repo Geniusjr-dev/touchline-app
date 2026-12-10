@@ -25,7 +25,7 @@ function Controls({ label, options, selected, onChange, t }) {
   </div>;
 }
 
-function GroupCard({ title, rows, statuses, view, t }) {
+function GroupCard({ title, rows, statuses, directOnly = false, view, t }) {
   const columns = view === "Short" ? ["PL", "GD", "PTS"] : view === "Form" ? ["PL", "Form", "PTS"] : ["PL", "W", "D", "L", "+/-", "GD", "PTS"];
   const widths = { PL: "7%", W: "6%", D: "6%", L: "6%", "+/-": "10%", GD: "9%", PTS: "9%", Form: "32%" };
   return <section className="mb-4 overflow-hidden rounded-2xl" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
@@ -37,7 +37,8 @@ function GroupCard({ title, rows, statuses, view, t }) {
       </tr></thead>
       <tbody>{rows.map((row, index) => {
         const status = statuses.get(row.id);
-        const color = status === "direct" ? "#23ad67" : status ? "#f5c518" : "transparent";
+        const directPlace = status === "direct" || (directOnly && status === "provisional");
+        const color = directPlace ? "#23ad67" : status ? "#f5c518" : "transparent";
         const gd = row.gf - row.ga;
         const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "┬À" };
         return <tr key={row.id}>
@@ -46,7 +47,7 @@ function GroupCard({ title, rows, statuses, view, t }) {
             <Link href={`/team/${row.id}`} className="flex min-h-12 items-center gap-2 py-2 pl-2 pr-1">
               <span className="w-5 shrink-0 text-center font-bold">{index + 1}</span>
               <Crest logo={row.logoUrl} size={22} ring={t.divider} />
-              <span className="min-w-0 break-words leading-tight">{row.name}{status && <span className="sr-only">, {status === "direct" || status === "third" ? "qualified" : "possible qualification"}</span>}</span>
+              <span className="min-w-0 break-words leading-tight">{row.name}{status && <span className="sr-only">, {status === "direct" || status === "third" ? "qualified" : directPlace ? "in a qualification place" : "possible qualification"}</span>}</span>
             </Link>
           </th>
           {columns.map((label) => <td key={label} className={label === "PTS" ? "font-extrabold" : ""}>{values[label]}</td>)}
@@ -63,14 +64,15 @@ function Standings({ season, t }) {
   const complete = season.completed || (groupMatches.length > 0 && groupMatches.every(finished) &&
     groups.every(({ rows }) => rows.length > 1 && rows.every((row) => row.pl >= rows.length - 1)));
   const result = qualification(groups, season.knockout_slots, complete);
+  const directOnly = Number(season.knockout_slots) === groups.length * 2;
   if (!groups.length) return <Empty t={t}>No group standings yet.</Empty>;
   return <>
     <div className="mb-4"><Controls label="Table view" options={["Short", "Full", "Form"]} selected={view} onChange={setView} t={t} /></div>
-    {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} view={view} t={t} />)}
+    {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} directOnly={directOnly} view={view} t={t} />)}
     {result.ranked.length > 0 && <GroupCard title="Best third-placed teams" rows={result.ranked} statuses={result.status} view={view} t={t} />}
     <div className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
       <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />Qualification to the next stage</p>
-      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />Third-place or provisional qualification</p>
+      {!directOnly && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />Third-place or provisional qualification</p>}
       {result.wanted > 0 && <p>{result.wanted} third-placed {result.wanted === 1 ? "team advances" : "teams advance"}; ranked by points, goal difference, then goals scored.</p>}
     </div>
   </>;

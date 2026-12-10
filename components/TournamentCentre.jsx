@@ -106,21 +106,23 @@ function FixtureSections({ matches, teams, t }) {
   </div>;
 }
 
+const bracketTeamName = (teams, id) => teams[id]?.fullName || teamName(teams, id);
+
 function BracketMatch({ match, teams, t, label }) {
   const loser = shootoutLoser(match);
   const scored = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
   const date = dated(match.date);
-  return <Link href={`/match/${match.id}`} aria-label={[label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`].filter(Boolean).join(", ")}
-    className="block w-24 rounded-xl border px-1.5 py-2 text-center leading-tight shadow-sm hover:brightness-95 sm:w-28"
+  return <Link href={`/match/${match.id}`} aria-label={[label || match.round, `${bracketTeamName(teams, match.home)} vs ${bracketTeamName(teams, match.away)}`].filter(Boolean).join(", ")}
+    className="block w-44 rounded-xl border px-2 py-2 text-center leading-tight shadow-sm hover:brightness-95 sm:w-48"
     style={{ background: t.card, borderColor: t.divider }}>
-    <div className="grid grid-cols-2 gap-1">
+    <div className="grid grid-cols-2 gap-x-2 gap-y-1">
       {[["home", "hs"], ["away", "as"]].map(([side, score]) => {
         const id = match[side];
-        const name = teamName(teams, id);
-        return <div key={side} className="flex min-w-0 flex-col items-center gap-1">
+        const name = bracketTeamName(teams, id);
+        return <div key={side} className="row-span-3 grid min-w-0 grid-rows-subgrid justify-items-center">
           <TeamMark id={id} teams={teams} t={t} size={22} />
-          <strong title={name} className={`w-full truncate text-[11px] ${id && id === loser ? "line-through" : ""}`}
-            style={{ color: id && id === loser ? t.dim : t.text }}>{teams[id]?.short || name}</strong>
+          <strong title={name} className={`w-full break-words text-xs ${id && id === loser ? "line-through" : ""}`}
+            style={{ color: id && id === loser ? t.dim : t.text }}>{name}</strong>
           {scored && <span className="text-xs font-bold tabular-nums">{match[score]}</span>}
         </div>;
       })}
@@ -171,13 +173,15 @@ function Knockout({ matches, teams, t, finalTrophy }) {
     targets = next.sort((a, b) => a.order - b.order);
   }
 
-  const height = Math.max(460, ...columns.map((entries) => entries.length * 126 + 20), (finals.length + bronze.length) * 160 + 210);
+  const cardSpacing = 188;
+  const height = Math.max(500, ...columns.map((entries) => entries.length * cardSpacing + 20),
+    (finals.length + bronze.length) * cardSpacing * 2);
   columns.forEach((entries, column) => {
     if (column === rounds.length) return;
     entries.sort((a, b) => a.order - b.order);
     entries.forEach((entry, index) => { entry.y = height * (index + 0.5) / entries.length; });
   });
-  columns[rounds.length].forEach((entry, index) => { entry.y = height / 2 + index * 154; });
+  columns[rounds.length].forEach((entry, index) => { entry.y = height / 2 + index * cardSpacing; });
 
   useEffect(() => {
     const element = viewport.current;
@@ -188,7 +192,7 @@ function Knockout({ matches, teams, t, finalTrophy }) {
   const x = (entry) => 100 * (entry.column + 0.5) / columnCount;
   return <div ref={viewport} tabIndex={0} aria-label="Knockout bracket, scroll horizontally to see all rounds"
     className="overflow-x-auto rounded-2xl border" style={{ background: t.card, borderColor: t.divider }}>
-    <div className="relative" style={{ minWidth: columnCount * 121, height: height + 36 }}>
+    <div className="relative" style={{ minWidth: columnCount * 208, height: height + 36 }}>
       <div className="grid h-9 items-center text-center text-[11px] font-bold" style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`, color: t.dim }}>
         {[...rounds, { title: "Final" }, ...rounds.slice().reverse()].map(({ title }, index) => <span key={index}>{title}</span>)}
       </div>
@@ -200,16 +204,16 @@ function Knockout({ matches, teams, t, finalTrophy }) {
               fill="none" stroke={t.divider} strokeWidth={2} vectorEffect="non-scaling-stroke" />;
           })}
         </svg>
-        <div className="absolute left-1/2 flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ bottom: height / 2 + 78 }}>
+        <div className="absolute left-1/2 flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ bottom: height / 2 + 98 }}>
           {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-24 w-auto object-contain drop-shadow-md" />
             : <Trophy aria-hidden="true" className="h-16 w-16" style={{ color: t.dim }} />}
           <span className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: t.dim }}>Champion</span>
-          {winner && <><TeamMark id={winner} teams={teams} t={t} size={22} /><strong className="text-xs">{teamName(teams, winner)}</strong></>}
+          {winner && <><TeamMark id={winner} teams={teams} t={t} size={22} /><strong className="text-xs">{bracketTeamName(teams, winner)}</strong></>}
         </div>
         {columns.flat().map((entry) => <div key={entry.match.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x(entry)}%`, top: entry.y }}>
           <BracketMatch match={entry.match} teams={teams} t={t} label={entry.side === null ? "Final" : null} />
         </div>)}
-        {bronze.length > 0 && <div className="absolute left-1/2 flex -translate-x-1/2 flex-col gap-3" style={{ top: height / 2 + Math.max(1, finals.length) * 154 - 62 }}>
+        {bronze.length > 0 && <div className="absolute left-1/2 flex -translate-x-1/2 flex-col gap-3" style={{ top: height / 2 + Math.max(1, finals.length) * cardSpacing - 80 }}>
           {bronze.map((match) => <BracketMatch key={match.id} match={match} teams={teams} t={t} label="Bronze final" />)}
         </div>}
       </div>

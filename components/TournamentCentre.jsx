@@ -65,13 +65,16 @@ function Standings({ season, t, isImec }) {
     groups.every(({ rows }) => rows.length > 1 && rows.every((row) => row.pl >= rows.length - 1)));
   const result = qualification(groups, season.knockout_slots, complete);
   const directOnly = Number(season.knockout_slots) === groups.length * 2;
+  const qualificationLabel = isImec ? "Qualification to 1/8 Finals"
+    : directOnly && groups.length === 4 ? "Qualification to the quarter-finals"
+    : "Qualification to the next stage";
   if (!groups.length) return <Empty t={t}>No group standings yet.</Empty>;
   return <>
     <div className="mb-4"><Controls label="Table view" options={["Short", "Full", "Form"]} selected={view} onChange={setView} t={t} /></div>
     {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} directOnly={directOnly} view={view} t={t} />)}
     {result.ranked.length > 0 && <GroupCard title="Best third-placed teams" rows={result.ranked} statuses={result.status} view={view} t={t} />}
-    <div className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
-      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />{isImec ? "Qualification to 1/8 Finals" : "Qualification to the next stage"}</p>
+    <div translate="no" className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
+      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />{qualificationLabel}</p>
       {(isImec ? result.wanted > 0 : !directOnly) && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />{isImec ? "Possible qualification to 1/8 Finals" : "Third-place or provisional qualification"}</p>}
       {!isImec && result.wanted > 0 && <p>{result.wanted} third-placed {result.wanted === 1 ? "team advances" : "teams advance"}; ranked by points, goal difference, then goals scored.</p>}
     </div>

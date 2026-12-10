@@ -267,7 +267,8 @@ export default function MatchCentre({ id }) {
   const hasLineups = Object.values(d?.lineups || {}).some((lineup) => lineup.starters?.length || lineup.substitutes?.length);
   const availableTabs = (started ? TABS_LIVE : TABS_PRE)
     .filter((item) => item !== "Table" || matchHasStandings(m))
-    .filter((item) => item !== "Stats" || statsAvailable);
+    .filter((item) => item !== "Stats" || statsAvailable)
+    .filter((item) => item !== "H2H" || (m.home && m.away));
   const tabs = availableTabs.filter((item) => item !== "Lineup" || hasLineups);
   if (m.competitionType === "tournament" && m.competitionId && knockoutRound(m.round)) tabs.push("Knockout");
   const defaultTab = started ? "Facts" : "Preview";
@@ -320,10 +321,7 @@ export default function MatchCentre({ id }) {
         </div>
 
         <div className="match-centre-identity grid items-start px-7 pb-4" style={{ gridTemplateColumns: "minmax(0, 1fr) 124px minmax(0, 1fr)", minHeight: 124, alignItems: "center" }}>
-          <Link aria-label={h.name} href={`/team/${m.home}`} className="flex flex-col items-center min-w-0">
-            <Crest color={homeKitColor} logo={h.logoUrl} label={h.name} size={56} ring={t.divider} />
-            <span className="match-centre-team-name text-center mt-2" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, lineHeight: 1.2, maxWidth: 140 }}>{h.name}</span>
-          </Link>
+          <MatchHeaderTeam id={m.home} team={h} color={homeKitColor} t={t} />
           <div className="flex flex-col items-center min-w-0">
             {m.status === "scheduled"
               ? <span className="match-centre-score" style={{ color: t.text, fontSize: 38, fontWeight: 700, letterSpacing: -1.2, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
@@ -337,10 +335,7 @@ export default function MatchCentre({ id }) {
             {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
             {ended && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>{m.shootout ? `Pen ${m.shootout.home} - ${m.shootout.away}` : penalties ? `Penalties live: ${penalties.homeScore} - ${penalties.awayScore}` : m.status === "awarded" ? "Awarded result" : "Full time"}</span>}
           </div>
-          <Link aria-label={a.name} href={`/team/${m.away}`} className="flex flex-col items-center min-w-0">
-            <Crest color={awayKitColor} logo={a.logoUrl} label={a.name} size={56} ring={t.divider} />
-            <span className="match-centre-team-name text-center mt-2" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, lineHeight: 1.2, maxWidth: 140 }}>{a.name}</span>
-          </Link>
+          <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} />
         </div>
 
         {penalties && <section aria-label="Shootout kicks" aria-live="polite" className="mx-auto max-w-md space-y-2 px-4 pb-4">
@@ -397,6 +392,16 @@ export default function MatchCentre({ id }) {
       <BottomNav t={t} active="Matches" />
     </div>
   );
+}
+
+function MatchHeaderTeam({ id, team, color, t }) {
+  const content = <>
+    <Crest color={color} logo={team.logoUrl} label={team.name} size={56} ring={t.divider} />
+    <span className="match-centre-team-name mt-2 text-center" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, lineHeight: 1.2, maxWidth: 140 }}>{team.name}</span>
+  </>;
+  const className = "flex min-w-0 flex-col items-center";
+  return id ? <Link aria-label={team.name} href={`/team/${id}`} className={className}>{content}</Link>
+    : <div className={className}>{content}</div>;
 }
 
 function MatchPageShell({ t, onBack, error, onRetry }) {

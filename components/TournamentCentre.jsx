@@ -57,7 +57,7 @@ function GroupCard({ title, rows, statuses, directOnly = false, view, t }) {
   </section>;
 }
 
-function Standings({ season, t }) {
+function Standings({ season, t, isImec }) {
   const [view, setView] = useState("Full");
   const groups = season.groupTables || [];
   const groupMatches = season.matches.filter((match) => match.groupNumber && !knockoutRound(match.round));
@@ -71,9 +71,9 @@ function Standings({ season, t }) {
     {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} directOnly={directOnly} view={view} t={t} />)}
     {result.ranked.length > 0 && <GroupCard title="Best third-placed teams" rows={result.ranked} statuses={result.status} view={view} t={t} />}
     <div className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
-      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />Qualification to the next stage</p>
-      {!directOnly && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />Third-place or provisional qualification</p>}
-      {result.wanted > 0 && <p>{result.wanted} third-placed {result.wanted === 1 ? "team advances" : "teams advance"}; ranked by points, goal difference, then goals scored.</p>}
+      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />{isImec ? "Qualification to 1/8 Finals" : "Qualification to the next stage"}</p>
+      {(isImec ? result.wanted > 0 : !directOnly) && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />{isImec ? "Possible qualification to 1/8 Finals" : "Third-place or provisional qualification"}</p>}
+      {!isImec && result.wanted > 0 && <p>{result.wanted} third-placed {result.wanted === 1 ? "team advances" : "teams advance"}; ranked by points, goal difference, then goals scored.</p>}
     </div>
   </>;
 }
@@ -247,7 +247,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
       </div>
     </header>
     <main className={`mx-auto px-3 py-4 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
-      {tab === "Group Tables" && <Standings season={season} t={t} />}
+      {tab === "Group Tables" && <Standings season={season} t={t} isImec={competition.id === IMEC_ID} />}
       {tab === "Knockout" && <Knockout key={keyFor(season)} matches={season.matches.filter((match) => knockoutRound(match.round))} teams={teams} t={t} finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />}
       {tab === "Fixtures" && (season.matches.length
         ? <FixtureSections matches={season.matches} teams={teams} t={t} />

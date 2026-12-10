@@ -6,6 +6,8 @@ import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { readAdminMatch } from "@/lib/matchCache";
 import { Crest } from "@/components/ui";
+import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
+import { knockoutRound } from "@/lib/tournament.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { groupPlayersByPosition, playerPositionGroup } from "@/lib/playerPositions";
@@ -301,14 +303,19 @@ export default function Scorer() {
     setPreviewDetailsBusy(true);
     setPreviewDetailsMessage("");
     try {
-      const { homePenalties, awayPenalties } = previewDetails;
+      const details = { ...previewDetails };
+      if (m.live_shootout) {
+        delete details.homePenalties;
+        delete details.awayPenalties;
+      }
+      const { homePenalties, awayPenalties } = details;
       if (homePenalties || awayPenalties) {
         const valid = [homePenalties, awayPenalties].every((score) => /^\d{1,2}$/.test(score || ""));
         if (!valid || Number(homePenalties) === Number(awayPenalties) || m.home_score !== m.away_score || !["ft", "awarded"].includes(m.status)) {
           throw new Error("Record two different shootout scores only after a tied match is complete.");
         }
       }
-      const result = await updateMatchPreviewDetails(id, previewDetails);
+      const result = await updateMatchPreviewDetails(id, details);
       if (result.error) throw result.error;
       setM((current) => ({ ...current, ...result.data }));
       setPreviewDetailsMessage("Public match details saved.");
@@ -749,6 +756,13 @@ export default function Scorer() {
         </button>
       </div>
 
+      {m.status === "ft" && storedHome === storedAway && m.home_id && m.away_id
+        && m.competition?.competition_type === "tournament" && knockoutRound(m.match_round)
+        && (m.live_shootout || (m.home_penalties == null && m.away_penalties == null)) && (
+          <LiveShootoutPanel key={m.id} match={m} home={home.name} away={away.name}
+            onSaved={(state) => { setM((current) => ({ ...current, live_shootout: state })); if (state?.complete) void load(); }} />
+      )}
+
       {role === "admin" && (
         <form onSubmit={savePreviewDetails} style={card}>
           <div style={label}>PUBLIC MATCH DETAILS</div>
@@ -757,7 +771,7 @@ export default function Scorer() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
             <PreviewField label="Round or stage"><input value={previewDetails.round} onChange={(event) => changePreviewDetail("round", event.target.value)} placeholder="Round 2" maxLength={80} style={finp} /></PreviewField>
-            {previewDetails.homePenalties !== undefined && [
+            {!m.live_shootout && previewDetails.homePenalties !== undefined && [
               ["Home shootout score", "homePenalties"], ["Away shootout score", "awayPenalties"],
             ].map(([title, key]) => <PreviewField key={key} label={title}><input type="number" min="0" max="99" value={previewDetails[key]} onChange={(event) => changePreviewDetail(key, event.target.value)} placeholder="Leave blank if none" style={finp} /></PreviewField>)}
             <PreviewField label="Venue name"><input value={previewDetails.venueName} onChange={(event) => changePreviewDetail("venueName", event.target.value)} placeholder="Buya Community Park" maxLength={120} style={finp} /></PreviewField>

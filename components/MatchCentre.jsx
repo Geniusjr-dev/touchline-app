@@ -1,4 +1,5 @@
 "use client";
+import { shootoutProgress } from "@/lib/live-shootout.mjs";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -251,6 +252,7 @@ export default function MatchCentre({ id }) {
 
   if (!state) return <MatchPageShell t={t} onBack={goBack} error={loadError} onRetry={load} />;
   const { match: m, teams, detail: d } = state;
+  const penalties = m.liveShootout ? shootoutProgress(m.liveShootout) : null;
   if (!m) return <MatchPageShell t={t} onBack={goBack} error="Match not found." onRetry={load} />;
 
   const h = teams[m.home] || { name: "TBD", color: "#555" };
@@ -333,13 +335,27 @@ export default function MatchCentre({ id }) {
             {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break · {breakClock(m)}</span>}
             {(m.status === "live" || m.status === "et_live") && <LiveMatchClock match={m} theme={t} announcedStoppage={announcedStoppage} />}
             {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
-            {ended && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>{m.shootout ? `Pen ${m.shootout.home} - ${m.shootout.away}` : m.status === "awarded" ? "Awarded result" : "Full time"}</span>}
+            {ended && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>{m.shootout ? `Pen ${m.shootout.home} - ${m.shootout.away}` : penalties ? `Penalties live: ${penalties.homeScore} - ${penalties.awayScore}` : m.status === "awarded" ? "Awarded result" : "Full time"}</span>}
           </div>
           <Link aria-label={a.name} href={`/team/${m.away}`} className="flex flex-col items-center min-w-0">
             <Crest color={awayKitColor} logo={a.logoUrl} label={a.name} size={56} ring={t.divider} />
             <span className="match-centre-team-name text-center mt-2" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, lineHeight: 1.2, maxWidth: 140 }}>{a.name}</span>
           </Link>
         </div>
+
+        {penalties && <section aria-label="Shootout kicks" aria-live="polite" className="mx-auto max-w-md space-y-2 px-4 pb-4">
+          {[[h.name, penalties.home], [a.name, penalties.away]].map(([name, kicks], side) => (
+            <div key={side} className="flex flex-wrap items-center gap-2 text-sm">
+              <strong>{name}</strong>
+              {kicks.map((goal, index) => (
+                <span key={index} aria-label={`Kick ${index + 1}: ${goal ? "scored" : "missed"}`}
+                  className={`grid h-6 w-6 place-items-center rounded-full text-white ${goal ? "bg-emerald-700" : "bg-red-700"}`}>
+                  {goal ? "✓" : "×"}
+                </span>
+              ))}
+            </div>
+          ))}
+        </section>}
 
         {hasScorerSummary && (
           <div className="match-centre-identity grid px-8 pb-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 18px minmax(0, 1fr)", columnGap: 7, alignItems: "start" }}>

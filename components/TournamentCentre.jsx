@@ -7,7 +7,7 @@ import { ChevronLeft, Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
-import { fixtureStages, knockoutRound, matchWinner, qualification, seasonFinal } from "@/lib/tournament.mjs";
+import { fixtureStages, groupFixtureRows, knockoutRound, matchWinner, qualification, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
 const tabs = ["Group Tables", "Knockout", "Fixtures", "Seasons"];
 const finished = (match) => ["ft", "awarded", "cancelled"].includes(match.status);
@@ -77,8 +77,8 @@ function Standings({ season, t }) {
 }
 
 function MatchLink({ match, teams, t, bracket = false, final = false, finalTrophy = null }) {
-  const winner = (bracket || match.shootout) && knockoutRound(match.round) ? matchWinner(match) : null;
-  const side = (id) => winner && id !== winner ? { color: t.dim, textDecoration: "line-through" } : undefined;
+  const loser = shootoutLoser(match);
+  const side = (id) => loser && id === loser ? { color: final ? "#cbd5e1" : t.dim, textDecoration: "line-through" } : undefined;
   const showScore = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
   const score = showScore ? `${match.hs} - ${match.as}` : match.time || "TBD";
   const pens = Boolean(match.shootout);
@@ -86,7 +86,7 @@ function MatchLink({ match, teams, t, bracket = false, final = false, finalTroph
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 text-center sm:gap-3">
       {["home", "away"].map((key) => <div key={key} className={`flex min-w-0 flex-col items-center gap-1 ${key === "home" ? "col-start-1" : "col-start-3"} row-start-1`}>
         <TeamMark id={match[key]} teams={teams} t={t} size={28} />
-        <span className="w-full truncate text-xs font-bold" title={teamName(teams, match[key])}>{teamName(teams, match[key])}</span>
+        <span className="w-full truncate text-xs font-bold" style={side(match[key])} title={teamName(teams, match[key])}>{teamName(teams, match[key])}</span>
         <strong className="text-sm tabular-nums">{showScore ? match[key === "home" ? "hs" : "as"] : "·"}</strong>
       </div>)}
       {finalTrophy ? (
@@ -96,7 +96,7 @@ function MatchLink({ match, teams, t, bracket = false, final = false, finalTroph
         <Trophy aria-hidden="true" className="col-start-2 row-start-1 mt-2 h-5 w-5 text-[#f5d889] sm:h-8 sm:w-8" />
       )}
     </div>
-    <p className="mt-2 text-center text-xs text-white/85">{[match.abandoned ? "Abandoned" : pens ? "Pen" : null, dated(match.date), match.venueName].filter(Boolean).join(" · ")}</p>
+    <p className="mt-2 text-center text-xs text-white/85">{[match.abandoned ? "Abandoned" : pens ? "PEN" : null, dated(match.date), match.venueName].filter(Boolean).join(" · ")}</p>
   </Link>;
   return <Link href={`/match/${match.id}`} className={bracket ? "block rounded-xl px-3 py-2" : "grid min-h-16 grid-cols-[minmax(0,1fr)_66px_minmax(0,1fr)] items-center gap-1 px-2 py-2"}
     style={{ background: bracket ? t.card : undefined, color: t.text }}>
@@ -106,11 +106,11 @@ function MatchLink({ match, teams, t, bracket = false, final = false, finalTroph
         <span className="min-w-0 flex-1 truncate" style={side(match[key])}>{teamName(teams, match[key])}</span>
         <strong className="shrink-0 tabular-nums">{showScore ? match[metric] : "·"}</strong>
       </div>)}
-      <p className="text-xs" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : pens ? "Pen" : null, dated(match.date)].filter(Boolean).join(" · ")}</p>
+      <p className="text-xs" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : pens ? "PEN" : null, dated(match.date)].filter(Boolean).join(" · ")}</p>
       {match.venueName && <p className="truncate text-xs" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</p>}
     </> : <>
       <span className="flex min-w-0 items-center justify-end gap-2 text-right text-sm font-semibold"><span className="min-w-0 break-words" style={side(match.home)}>{teamName(teams, match.home)}</span><TeamMark id={match.home} teams={teams} t={t} /></span>
-      <span className="text-center font-bold tabular-nums">{score}{(match.abandoned || pens) && <small className="block whitespace-nowrap text-xs" style={{ color: t.dim }}>{match.abandoned ? "Abandoned" : "Pen"}</small>}</span>
+      <span className="text-center font-bold tabular-nums">{score}{(match.abandoned || pens) && <small className="block whitespace-nowrap text-xs" style={{ color: t.dim }}>{match.abandoned ? "Abandoned" : "PEN"}</small>}</span>
       <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><TeamMark id={match.away} teams={teams} t={t} /><span className="min-w-0 break-words" style={side(match.away)}>{teamName(teams, match.away)}</span></span>
     </>}
   </Link>;
@@ -121,12 +121,15 @@ function FixtureSections({ matches, teams, t }) {
     {fixtureStages(matches).map(({ title, matches }) => (
       <section key={title} className="overflow-hidden rounded-2xl pb-3" style={{ background: t.card }}>
         <h2 className="mx-4 py-4 text-lg font-extrabold sm:mx-6 sm:text-xl">{title}</h2>
-        {matches.map((match, index) => <div key={match.id}>
-          {(index === 0 || matches[index - 1].date !== match.date) && (
-            <h3 className="px-4 pt-3 text-sm font-semibold sm:px-6" style={{ color: t.dim }}>{dated(match.date)}</h3>
-          )}
-          <MatchLink match={match} teams={teams} t={t} />
-          {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: t.dim }}>{match.decisionReason}</p>}
+        {groupFixtureRows(matches).map(({ group, label, matches: rows }) => <div key={group}>
+          {label && <h3 className="px-4 pt-3 font-bold sm:px-6">{label}</h3>}
+          {rows.map((match, index) => <div key={match.id}>
+            {(index === 0 || rows[index - 1].date !== match.date) && (
+              <h3 className="px-4 pt-3 text-sm font-semibold sm:px-6" style={{ color: t.dim }}>{dated(match.date)}</h3>
+            )}
+            <MatchLink match={match} teams={teams} t={t} />
+            {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: t.dim }}>{match.decisionReason}</p>}
+          </div>)}
         </div>)}
       </section>
     ))}

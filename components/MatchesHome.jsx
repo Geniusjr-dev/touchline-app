@@ -8,6 +8,7 @@ import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
 import { Crest, BottomNav, StatusChip } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
+import { groupFixtureRows, knockoutRound, shootoutLoser } from "@/lib/tournament.mjs";
 import MatchDateCalendar from "@/components/MatchDateCalendar";
 
 const warmedMatches = new Set();
@@ -40,7 +41,7 @@ function MatchRow({ m, teams, t, now }) {
   const a = teams[m.away] || { name: "TBD", color: "#555" };
   const homeName = h.displayName || h.name;
   const awayName = a.displayName || a.name;
-  const cancelled = m.status === "cancelled";
+  const loser = shootoutLoser(m);
   const showScore = ["live", "ht", "ft", "awarded", "et_live", "et_ht"].includes(m.status);
   const showStatus = showScore || ["postponed", "cancelled"].includes(m.status);
   const rememberMatch = () => cachePublicMatch(m, teams);
@@ -66,9 +67,11 @@ function MatchRow({ m, teams, t, now }) {
     overflowWrap: "break-word",
     wordBreak: "normal",
     hyphens: "none",
-    textDecoration: cancelled ? "line-through" : "none",
-    textDecorationThickness: cancelled ? "1px" : undefined,
+
   };
+  const nameStyle = (id) => loser && id === loser
+    ? { ...teamNameStyle, color: t.dim, textDecoration: "line-through" }
+    : teamNameStyle;
   return (
     <div className="fixture-match-row relative grid items-center" style={{ borderTop: `1px solid ${t.divider}`, gridTemplateColumns: "34px minmax(0, 1fr) 54px minmax(0, 1fr) 34px", minHeight: 68 }}>
       <Link
@@ -86,23 +89,23 @@ function MatchRow({ m, teams, t, now }) {
       </Link>
       {showStatus && (
         <div className="relative z-10 flex justify-center pointer-events-none">
-          <StatusChip m={m} t={t} now={now} />
+          {loser ? <span className="rounded-full px-1 text-xs font-semibold" style={{ color: t.dim, background: t.chip }}>PEN</span>
+            : <StatusChip m={m} t={t} now={now} />}
         </div>
       )}
       {!showStatus && <span />}
       <div className="relative z-10 flex items-center justify-end min-w-0 pointer-events-none" style={{ gap: 8 }}>
-        <span className="fixture-team-name min-w-0 text-right" style={teamNameStyle}>{homeName}</span>
+        <span className="fixture-team-name min-w-0 text-right" style={nameStyle(m.home)}>{homeName}</span>
         <Crest color={h.color} logo={h.logoUrl} label={homeName} size={26} ring={t.divider} />
       </div>
       <div className="relative z-10 shrink-0 text-center min-w-0 pointer-events-none">
         {showScore
           ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
           : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--type-emphasis)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
-        {m.shootout && <span className="block whitespace-nowrap text-xs font-semibold" style={{ color: t.dim }}>Pen {m.shootout.home}-{m.shootout.away}</span>}
       </div>
       <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 8 }}>
         <Crest color={a.color} logo={a.logoUrl} label={awayName} size={26} ring={t.divider} />
-        <span className="fixture-team-name min-w-0 text-left" style={teamNameStyle}>{awayName}</span>
+        <span className="fixture-team-name min-w-0 text-left" style={nameStyle(m.away)}>{awayName}</span>
       </div>
       {m.status === "scheduled" && (
         <div className="relative z-20 flex items-center justify-center">
@@ -116,15 +119,21 @@ function MatchRow({ m, teams, t, now }) {
 
 function Group({ c, teams, t, now }) {
   const [open, setOpen] = useState(true);
+  const groups = groupFixtureRows(c.matches);
   return (
     <div className="fixture-group mx-2 my-2 rounded-2xl overflow-hidden" style={{ background: t.card }}>
-      <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-2.5 px-3.5" style={{ background: t.groupHead, minHeight: 46 }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-2.5 px-3.5" style={{ background: t.groupHead, minHeight: 46 }}>
         <CompetitionMark competition={c} t={t} />
-        <span className="fixture-competition-name" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{c.name}</span>
+        <span className="fixture-competition-name" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{c.name}{c.stage ? ` · ${c.stage}` : ""}</span>
         {c.sub?.trim() && c.sub.trim().toLowerCase() !== c.name.trim().toLowerCase() && <span style={{ color: t.dim, fontSize: "var(--type-body)" }}>· {c.sub}</span>}
         <span className="ml-auto">{open ? <ChevronUp size={18} color={t.dim} /> : <ChevronDown size={18} color={t.dim} />}</span>
       </button>
-      {open && c.matches.map((m) => <MatchRow key={m.id} m={m} teams={teams} t={t} now={now} />)}
+      {open && groups.map(({ group, label, matches }) => (
+        <div key={group} className="fixture-stage-group">
+          {label && <h3 className="px-3.5 pt-2 text-sm font-semibold" style={{ color: t.dim }}>{label}</h3>}
+          {matches.map((m) => <MatchRow key={m.id} m={m} teams={teams} t={t} now={now} />)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -335,7 +344,19 @@ export default function MatchesHome() {
 
       <main className="touchline-public-content" onTouchStart={startDateSwipe} onTouchEnd={finishDateSwipe} style={{ minHeight: "calc(100vh - 176px)", touchAction: "pan-y" }}>
         {!data && <HomeContentShell t={t} />}
-        {data && comps.map((c) => <Group key={c.id} c={c} teams={data.teams} t={t} now={now} />)}
+        {data && comps.flatMap((c) => {
+          const stages = new Map();
+          for (const match of c.matches) {
+            const round = match.competitionType === "tournament" ? knockoutRound(match.round) : null;
+            const stage = round?.name || (match.competitionType === "tournament"
+              && (match.groupNumber || /\bgroup\b/i.test(match.round || "")) ? "Group Stage" : "");
+            if (!stages.has(stage)) stages.set(stage, []);
+            stages.get(stage).push(match);
+          }
+          return [...stages].map(([stage, matches]) => (
+            <Group key={`${c.id}:${stage}`} c={{ ...c, stage, matches }} teams={data.teams} t={t} now={now} />
+          ));
+        })}
         {data && comps.length === 0 && (
           <div className="text-center py-16 px-6" style={{ color: t.dim, fontSize: "var(--type-emphasis)" }}>
             {liveOnly ? `No live matches on ${selectedLabel}.` : `No matches scheduled for ${selectedLabel}.`}

@@ -375,13 +375,6 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 .touchline-public-shell > main > .fixture-group > button {
   background: var(--matches-group-tint, #f6f7f8) !important;
 }
-.touchline-public-shell > main > .fixture-group > button + .fixture-match-row {
-  border-top-color: transparent !important;
-}
-.touchline-public-shell > main > .fixture-group > .fixture-match-row + .fixture-match-row {
-  border-top-color: var(--matches-row-divider) !important;
-  background-clip: padding-box;
-}
 .touchline-public-shell > main > .fixture-group .fixture-team-name {
   font-weight: 500 !important;
 }
@@ -397,7 +390,7 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 
 
 /* Touchline: remove fixture row separators */
-.touchline-public-shell > main > .fixture-group > .fixture-match-row {
+.touchline-public-shell > main > .fixture-group .fixture-match-row {
   border-top: 0 !important;
   box-shadow: none !important;
 }

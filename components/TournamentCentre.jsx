@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
-import { BottomNav, Crest, StatusChip } from "@/components/ui";
+import { ChevronLeft, Trophy } from "lucide-react";
+import { BottomNav, Crest } from "@/components/ui";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
-import { knockoutRound, matchWinner, qualification, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
+import { fixtureStages, knockoutRound, matchWinner, qualification, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
 const tabs = ["Group Tables", "Knockout", "Fixtures", "Seasons"];
 const finished = (match) => ["ft", "awarded", "cancelled"].includes(match.status);
@@ -76,10 +76,11 @@ function Standings({ season, t }) {
   </>;
 }
 
-function MatchLink({ match, teams, t, final = false, finalTrophy = null }) {
+function MatchLink({ match, teams, t, bracket = false, final = false, finalTrophy = null }) {
   const loser = shootoutLoser(match);
   const side = (id) => loser && id === loser ? { color: final ? "#cbd5e1" : t.dim, textDecoration: "line-through" } : undefined;
   const showScore = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
+  const score = showScore ? `${match.hs} - ${match.as}` : match.time || "TBD";
   const pens = Boolean(match.shootout);
   if (final) return <Link href={`/match/${match.id}`} className="block rounded-xl bg-gradient-to-br from-[#172f57] to-[#713c5a] px-2 py-3 text-white sm:px-4">
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 text-center sm:gap-3">
@@ -97,8 +98,9 @@ function MatchLink({ match, teams, t, final = false, finalTrophy = null }) {
     </div>
     <p className="mt-2 text-center text-xs text-white/85">{[match.abandoned ? "Abandoned" : pens ? "PEN" : null, dated(match.date), match.venueName].filter(Boolean).join(" · ")}</p>
   </Link>;
-  return <Link href={`/match/${match.id}`} className="block rounded-xl px-3 py-2"
-    style={{ background: t.card, color: t.text }}>
+  return <Link href={`/match/${match.id}`} className={bracket ? "block rounded-xl px-3 py-2" : "grid min-h-16 grid-cols-[minmax(0,1fr)_66px_minmax(0,1fr)] items-center gap-1 px-2 py-2"}
+    style={{ background: bracket ? t.card : undefined, color: t.text }}>
+    {bracket ? <>
       {[["home", "hs"], ["away", "as"]].map(([key, metric]) => <div key={key} className="flex min-h-7 items-center gap-2 text-sm">
         <TeamMark id={match[key]} teams={teams} t={t} size={20} />
         <span className="min-w-0 flex-1 truncate" style={side(match[key])}>{teamName(teams, match[key])}</span>
@@ -106,74 +108,28 @@ function MatchLink({ match, teams, t, final = false, finalTrophy = null }) {
       </div>)}
       <p className="text-xs" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : pens ? "PEN" : null, dated(match.date)].filter(Boolean).join(" · ")}</p>
       {match.venueName && <p className="truncate text-xs" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</p>}
-  </Link>;
-}
-
-const fixtureDay = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-});
-
-function FixtureRow({ match, teams, t }) {
-  const loser = shootoutLoser(match);
-  const side = (id) => loser && id === loser ? { color: t.dim, textDecoration: "line-through" } : undefined;
-  const showScore = match.abandoned || ["live", "ht", "ft", "awarded", "et_live", "et_ht"].includes(match.status);
-  const badge = loser ? "PEN" : match.abandoned ? "ABD" : match.status === "cancelled" ? "CANC" : null;
-  return <Link href={`/match/${match.id}`}
-    className="grid min-h-14 grid-cols-[36px_minmax(0,1fr)_48px_minmax(0,1fr)_36px] items-center gap-1 rounded-lg border-b px-1 text-sm hover:bg-black/5 focus-visible:outline focus-visible:outline-2 dark:hover:bg-white/5 sm:gap-2 sm:px-3"
-    style={{ borderColor: t.divider }}>
-    <span className="justify-self-start">
-      {badge ? <span className="rounded-full px-1.5 py-0.5 text-xs font-semibold" style={{ background: t.chip, color: t.dim }}>{badge}</span>
-        : <StatusChip m={match} t={t} />}
-    </span>
-    <span className="flex min-w-0 items-center justify-end gap-1.5">
-      <span className="truncate" style={side(match.home)}>{teamName(teams, match.home)}</span>
-      <TeamMark id={match.home} teams={teams} t={t} size={22} />
-    </span>
-    <strong className="text-center tabular-nums">{showScore ? `${match.hs} - ${match.as}` : match.time || "TBD"}</strong>
-    <span className="flex min-w-0 items-center gap-1.5">
-      <TeamMark id={match.away} teams={teams} t={t} size={22} />
-      <span className="truncate" style={side(match.away)}>{teamName(teams, match.away)}</span>
-    </span>
+    </> : <>
+      <span className="flex min-w-0 items-center justify-end gap-2 text-right text-sm font-semibold"><span className="min-w-0 break-words" style={side(match.home)}>{teamName(teams, match.home)}</span><TeamMark id={match.home} teams={teams} t={t} /></span>
+      <span className="text-center font-bold tabular-nums">{score}{(match.abandoned || pens) && <small className="block whitespace-nowrap text-xs" style={{ color: t.dim }}>{match.abandoned ? "Abandoned" : "PEN"}</small>}</span>
+      <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><TeamMark id={match.away} teams={teams} t={t} /><span className="min-w-0 break-words" style={side(match.away)}>{teamName(teams, match.away)}</span></span>
+    </>}
   </Link>;
 }
 
 function FixtureSections({ matches, teams, t }) {
-  const [page, setPage] = useState(0);
-  const byDate = new Map();
-  const sorted = [...matches].sort((a, b) =>
-    (a.date || "9999").localeCompare(b.date || "9999") ||
-    (a.time || "99").localeCompare(b.time || "99"));
-  for (const match of sorted) {
-    const day = match.date || "";
-    if (!byDate.has(day)) byDate.set(day, []);
-    byDate.get(day).push(match);
-  }
-
-  const dates = [...byDate.keys()];
-  const lastPage = Math.ceil(dates.length / 2) - 1;
-  const currentPage = Math.min(page, lastPage);
-  const visible = dates.slice(currentPage * 2, currentPage * 2 + 2);
-  const range = visible.map((day) => dated(day)).join(" - ");
-  const control = "grid h-9 w-9 place-items-center rounded-full disabled:opacity-30";
-
-  return <div className="overflow-hidden rounded-xl px-2 pb-2" style={{ background: t.card }}>
-    <nav aria-label="Fixture dates" className="grid grid-cols-[1fr_auto_1fr] items-center px-1 py-2">
-      <button type="button" aria-label="Earlier fixtures" disabled={currentPage === 0}
-        onClick={() => setPage(currentPage - 1)} className={control} style={{ background: t.chip }}>
-        <ChevronLeft size={17} />
-      </button>
-      <strong aria-live="polite" className="px-1 text-center text-sm">{range}</strong>
-      <button type="button" aria-label="Later fixtures" disabled={currentPage >= lastPage}
-        onClick={() => setPage(currentPage + 1)} className={`${control} justify-self-end`} style={{ background: t.chip }}>
-        <ChevronRight size={17} />
-      </button>
-    </nav>
-    {visible.map((day) => <section key={day} className="mt-2">
-      <h2 className="rounded-lg px-3 py-2 text-sm font-semibold" style={{ color: t.text, background: t.groupHead }}>
-        {day ? fixtureDay.format(new Date(`${day}T12:00:00Z`)) : "Date to be confirmed"}
-      </h2>
-      {byDate.get(day).map((match) => <FixtureRow key={match.id} match={match} teams={teams} t={t} />)}
-    </section>)}
+  return <div className="space-y-4">
+    {fixtureStages(matches).map(({ title, matches }) => (
+      <section key={title} className="overflow-hidden rounded-2xl pb-3" style={{ background: t.card }}>
+        <h2 className="mx-4 py-4 text-lg font-extrabold sm:mx-6 sm:text-xl">{title}</h2>
+        {matches.map((match, index) => <div key={match.id}>
+          {(index === 0 || matches[index - 1].date !== match.date) && (
+            <h3 className="px-4 pt-3 text-sm font-semibold sm:px-6" style={{ color: t.dim }}>{dated(match.date)}</h3>
+          )}
+          <MatchLink match={match} teams={teams} t={t} />
+          {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: t.dim }}>{match.decisionReason}</p>}
+        </div>)}
+      </section>
+    ))}
   </div>;
 }
 
@@ -213,7 +169,7 @@ function Knockout({ matches, teams, t, finalTrophy }) {
           <div className="relative" style={{ height }}>
             {(index === 0 ? left : right).map(({ match, y }) => (
               <div key={match.id} className="absolute inset-x-0" style={{ top: y }}>
-                <MatchLink match={match} teams={teams} t={t} final={round.name === "Final"} finalTrophy={finalTrophy} />
+                <MatchLink match={match} teams={teams} t={t} bracket final={round.name === "Final"} finalTrophy={finalTrophy} />
               </div>
             ))}
           </div>
@@ -248,11 +204,11 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
         </nav>
       </div>
     </header>
-    <main className={`mx-auto px-3 py-4 ${tab === "Fixtures" ? "max-w-6xl" : "max-w-4xl"}`}>
+    <main className="mx-auto max-w-4xl px-3 py-4">
       {tab === "Group Tables" && <Standings season={season} t={t} />}
       {tab === "Knockout" && <Knockout key={keyFor(season)} matches={season.matches.filter((match) => knockoutRound(match.round))} teams={teams} t={t} finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />}
       {tab === "Fixtures" && (season.matches.length
-        ? <FixtureSections key={keyFor(season)} matches={season.matches} teams={teams} t={t} />
+        ? <FixtureSections matches={season.matches} teams={teams} t={t} />
         : <Empty t={t}>No fixtures in this edition.</Empty>)}
       {tab === "Seasons" && state.seasons.map((item) => {
         const decidingMatch = seasonFinal(item.matches);

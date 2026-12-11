@@ -115,23 +115,24 @@ function BracketMatch({ match, teams, t, label }) {
   const description = [label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`,
     scored ? `${match.hs} - ${match.as}` : null, metadata, match.venueName].filter(Boolean).join(", ");
   return <Link href={`/match/${match.id}`} aria-label={description} title={description}
-    className="flex flex-col items-center rounded-lg border px-1.5 py-1.5 text-center leading-tight hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+    className="flex flex-col items-center rounded-md border px-1 py-[3px] text-center leading-tight hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
     style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: t.card, borderColor: t.divider, color: t.text }}>
-    <div className="grid w-full grid-cols-2 gap-1">
+    <div className="grid w-full grid-cols-2 gap-0.5">
       {["home", "away"].map((side) => {
         const id = match[side];
         const name = teamName(teams, id);
-        return <div key={side} className="flex min-w-0 flex-col items-center gap-0.5">
-          <TeamMark id={id} teams={teams} t={t} size={21} />
-          <strong title={name} className={`block w-full truncate text-[10px] font-semibold ${id && id === loser ? "line-through" : ""}`}
-            style={{ color: id && id === loser ? t.dim : t.text }}>{name}</strong>
+        const displayName = teams[id]?.short?.trim() || name;
+        return <div key={side} className="flex min-w-0 flex-col items-center gap-px">
+          <TeamMark id={id} teams={teams} t={t} size={18} />
+          <strong title={name} className={`block w-full truncate text-[10px] leading-[11px] font-semibold ${id && id === loser ? "line-through" : ""}`}
+            style={{ color: id && id === loser ? t.dim : t.text }}>{displayName}</strong>
         </div>;
       })}
     </div>
     {scored && <span className="mt-0.5 text-[13px] font-semibold tabular-nums leading-none">{match.hs} - {match.as}</span>}
-    <span className="mt-1 block w-full truncate text-[9px] tabular-nums" style={{ color: t.dim }}>{metadata}</span>
-    {match.venueName && <span className="block w-full truncate text-[9px]" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</span>}
-    {label && <span className={`mt-auto rounded px-1 py-0.5 text-[9px] font-bold leading-none ${label === "FINAL" ? "bg-[#f5d86e] text-[#392c03]" : "bg-[#69bce8] text-[#12394d]"}`}>{label}</span>}
+    <span className="mt-0.5 block w-full truncate text-[9px] leading-[10px] tabular-nums" style={{ color: t.dim }}>{metadata}</span>
+    {match.venueName && <span className="block w-full truncate text-[9px] leading-[10px]" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</span>}
+    {label && <span className={`mt-auto rounded px-1 py-px text-[9px] font-bold leading-none ${label === "FINAL" ? "bg-[#f5d86e] text-[#392c03]" : "bg-[#69bce8] text-[#12394d]"}`}>{label}</span>}
   </Link>;
 }
 
@@ -155,7 +156,7 @@ function Knockout({ matches, teams, t, finalTrophy }) {
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
           {paths.map(({ from, to, d }) => <path key={`${from}:${to}`} d={d} fill="none" stroke={t.divider} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />)}
         </svg>
-        <div className="absolute flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: centerX, bottom: height - centerY + BRACKET.cardHeight / 2 + 18 }}>
+        <div className="absolute flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: centerX, bottom: height - centerY + BRACKET.cardHeight / 2 + 12 }}>
           {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-[52px] w-auto object-contain" />
             : <Trophy aria-hidden="true" strokeWidth={1.4} className="h-[52px] w-[52px]" style={{ color: winner ? "#d7ae49" : t.dim, opacity: winner ? 1 : 0.48 }} />}
           <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: t.dim }}>Champion</span>

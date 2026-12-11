@@ -16,6 +16,10 @@ for (const [count, thirds] of [[2, 0], [3, 2], [4, 0], [6, 4], [8, 0], [9, 6], [
   assert.equal([...actual.status.values()].filter((status) => status === "third").length, thirds);
 }
 assert.equal(qualification(groups(3), 7, true).wanted, 1);
+assert.equal(qualification(groups(4), 12, false).wanted, 0);
+assert.equal(qualification(groups(4), 8, false).status.get("0:2"), undefined);
+assert.equal(qualification(groups(4), 8, false).roundLabel, "1/8");
+assert.equal(qualification(groups(3), 8, false).roundLabel, "1/8");
 assert.equal(qualification(groups(3), null, false).status.get("0:2"), "possible");
 const tied = groups(3);
 tied[1].rows[2].pts = tied[2].rows[2].pts;

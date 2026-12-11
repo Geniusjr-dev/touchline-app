@@ -7,7 +7,7 @@ import { ChevronLeft, Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
-import { fixtureStages, knockoutRound, matchWinner, qualification, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
+import { editionQualification, fixtureStages, knockoutRound, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
 const tabs = ["Group Tables", "Knockout", "Fixtures", "Seasons"];
 const finished = (match) => ["ft", "awarded", "cancelled"].includes(match.status);
@@ -25,7 +25,7 @@ function Controls({ label, options, selected, onChange, t }) {
   </div>;
 }
 
-function GroupCard({ title, rows, statuses, directOnly = false, view, t }) {
+function GroupCard({ title, rows, statuses, view, t }) {
   const columns = view === "Short" ? ["PL", "GD", "PTS"] : view === "Form" ? ["PL", "Form", "PTS"] : ["PL", "W", "D", "L", "+/-", "GD", "PTS"];
   const widths = { PL: "7%", W: "6%", D: "6%", L: "6%", "+/-": "10%", GD: "9%", PTS: "9%", Form: "32%" };
   return <section className="mb-4 overflow-hidden rounded-2xl" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
@@ -37,7 +37,7 @@ function GroupCard({ title, rows, statuses, directOnly = false, view, t }) {
       </tr></thead>
       <tbody>{rows.map((row, index) => {
         const status = statuses.get(row.id);
-        const directPlace = status === "direct" || (directOnly && status === "provisional");
+        const directPlace = status === "direct" || status === "provisional";
         const color = directPlace ? "#23ad67" : status ? "#f5c518" : "transparent";
         const gd = row.gf - row.ga;
         const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "┬À" };
@@ -57,26 +57,18 @@ function GroupCard({ title, rows, statuses, directOnly = false, view, t }) {
   </section>;
 }
 
-function Standings({ season, t, isImec }) {
+function Standings({ season, t }) {
   const [view, setView] = useState("Full");
   const groups = season.groupTables || [];
-  const groupMatches = season.matches.filter((match) => match.groupNumber && !knockoutRound(match.round));
-  const complete = season.completed || (groupMatches.length > 0 && groupMatches.every(finished) &&
-    groups.every(({ rows }) => rows.length > 1 && rows.every((row) => row.pl >= rows.length - 1)));
-  const result = qualification(groups, season.knockout_slots, complete);
-  const directOnly = Number(season.knockout_slots) === groups.length * 2;
-  const qualificationLabel = isImec ? "Qualification to 1/8 Finals"
-    : directOnly && groups.length === 4 ? "Qualification to the quarter-finals"
-    : "Qualification to the next stage";
+  const result = editionQualification(season);
   if (!groups.length) return <Empty t={t}>No group standings yet.</Empty>;
   return <>
     <div className="mb-4"><Controls label="Table view" options={["Short", "Full", "Form"]} selected={view} onChange={setView} t={t} /></div>
-    {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} directOnly={directOnly} view={view} t={t} />)}
+    {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} view={view} t={t} />)}
     {result.ranked.length > 0 && <GroupCard title="Best third-placed teams" rows={result.ranked} statuses={result.status} view={view} t={t} />}
     <div translate="no" className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
-      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />{qualificationLabel}</p>
-      {(isImec ? result.wanted > 0 : !directOnly) && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />{isImec ? "Possible qualification to 1/8 Finals" : "Third-place or provisional qualification"}</p>}
-      {!isImec && result.wanted > 0 && <p>{result.wanted} third-placed {result.wanted === 1 ? "team advances" : "teams advance"}; ranked by points, goal difference, then goals scored.</p>}
+      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />Qualification to {result.roundLabel}</p>
+      {result.wanted > 0 && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />Possible qualification to {result.roundLabel}</p>}
     </div>
   </>;
 }
@@ -250,7 +242,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
       </div>
     </header>
     <main className={`mx-auto px-3 py-4 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
-      {tab === "Group Tables" && <Standings season={season} t={t} isImec={competition.id === IMEC_ID} />}
+      {tab === "Group Tables" && <Standings season={season} t={t} />}
       {tab === "Knockout" && <Knockout key={keyFor(season)} matches={season.matches.filter((match) => knockoutRound(match.round))} teams={teams} t={t} finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />}
       {tab === "Fixtures" && (season.matches.length
         ? <FixtureSections matches={season.matches} teams={teams} t={t} />

@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { Crest, BottomNav } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { TournamentKnockout } from "@/components/TournamentCentre";
-import { knockoutRound } from "@/lib/tournament.mjs";
+import { editionQualification, knockoutRound } from "@/lib/tournament.mjs";
 
 const TABS_PRE = ["Preview", "Lineup", "Table", "Stats", "H2H"];
 const TABS_LIVE = ["Facts", "Commentary", "Lineup", "Table", "Stats", "H2H"];
@@ -386,7 +386,7 @@ export default function MatchCentre({ id }) {
       {activeTab === "Commentary" && <Commentary t={t} m={m} d={d} h={h} a={a} />}
       {activeTab === "Lineup" && <LineupTab t={t} mode={mode} m={m} h={h} a={a} lineups={d?.lineups || {}} events={d?.events || []} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Stats" && <StatsTab t={t} stats={d?.stats} homeColor={homeKitColor} awayColor={awayKitColor} />}
-      {activeTab === "Table" && <TableTab t={t} m={m} rows={d?.table || []} />}
+      {activeTab === "Table" && <TableTab key={m.id} t={t} m={m} rows={d?.table || []} />}
       {activeTab === "H2H" && <H2H t={t} h={h} a={a} homeId={m.home} awayId={m.away} meetings={d?.h2h || []} />}
       </div>
       )}
@@ -1222,6 +1222,18 @@ function Commentary({ t, m, d, h, a }) {
 function TableTab({ t, m, rows }) {
   const [view, setView] = useState("full");
   const [scope, setScope] = useState("overall");
+  const [qualification, setQualification] = useState(null);
+  const { competitionId, competitionType, editionId } = m;
+  useEffect(() => {
+    if (competitionType !== "tournament" || !competitionId) return;
+    let active = true;
+    withDeadline(getLeagueCentre(competitionId)).then((state) => {
+      const season = state?.seasons?.find((item) => (item.id || null) === (editionId || null));
+      if (active && season) setQualification(editionQualification(season));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [competitionId, competitionType, editionId, rows]);
+
   if (!rows.length) return <Empty t={t} title="Competition table" note="The table will appear when this competition has fixtures." />;
 
   const hi = [m.home, m.away];
@@ -1329,18 +1341,15 @@ function TableTab({ t, m, rows }) {
         {scopedRows.map((tm, index) => {
           const goalDifference = tm.gf - tm.ga;
           const highlighted = hi.includes(tm.id);
-          // IMEC archive qualification markers
-          const isImecArchive = m.competitionId === "013f3c6e-4aa1-486f-a0f9-1d031265655e" && Boolean(m.editionId);
-          const qualifies = m.competitionType === "tournament" &&
-            (isImecArchive
-              ? scope === "overall" && index < 2
-              : index < Math.min(4, scopedRows.length));
+          const status = scope === "overall" ? qualification?.status.get(tm.id) : null;
+          const qualifies = status === "direct" || status === "provisional";
+          const possible = status === "third" || status === "possible";
           const championPosition = m.competitionType === "league" && index === 0;
           const form = (tm.form || []).slice(-5);
           return (
             <div key={tm.id} className="flex items-center px-3" style={{ minHeight: 54, background: highlighted ? t.hl : "transparent" }}>
               <div className="flex items-center" style={{ width: 28, alignSelf: "stretch" }}>
-                <span style={{ width: 3, height: "100%", maxHeight: 46, borderRadius: 2, background: championPosition ? t.yellow : qualifies ? t.accent : "transparent", marginRight: 6 }} />
+                <span style={{ width: 3, height: "100%", maxHeight: 46, borderRadius: 2, background: championPosition || possible ? t.yellow : qualifies ? t.accent : "transparent", marginRight: 6 }} />
                 <span className="league-table-number" style={{ color: t.dim, fontSize: "var(--type-body)" }}>{index + 1}</span>
               </div>
               <div className="flex-1 flex items-center gap-2 min-w-0 pl-1">
@@ -1391,12 +1400,10 @@ function TableTab({ t, m, rows }) {
           );
         })}
       </div>
-      {m.competitionType === "tournament" && (
-        <div className="flex items-center gap-2 px-4 py-2">
-          <span style={{ width: 10, height: 10, borderRadius: 2, background: t.accent }} />
-          <span style={{ color: t.dim, fontSize: "var(--type-label)" }}>Advances to the knockout stage</span>
-        </div>
-      )}
+      {qualification && scope === "overall" && <div translate="no" className="px-4 py-2 text-sm" style={{ color: t.dim }}>
+        <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: t.accent }} />Qualification to {qualification.roundLabel}</p>
+        {qualification.wanted > 0 && <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: t.yellow }} />Possible qualification to {qualification.roundLabel}</p>}
+      </div>}
       {m.competitionType === "league" && (
         <div className="flex items-center gap-2 px-4 py-2">
           <span style={{ width: 10, height: 10, borderRadius: 2, background: t.yellow }} />

@@ -3,15 +3,15 @@
 import FollowButton from "@/components/FollowButton";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
+import { BRACKET, buildKnockoutLayout } from "@/lib/knockout-layout.mjs";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
-import { editionQualification, fixtureStages, knockoutRound, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
+import { editionQualification, fixtureStages, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
 const tabs = ["Group Tables", "Knockout", "Fixtures", "Seasons"];
-const finished = (match) => ["ft", "awarded", "cancelled"].includes(match.status);
 const teamName = (teams, id) => teams[id]?.name || "TBD";
 const keyFor = (season) => season.id || "legacy";
 
@@ -41,7 +41,7 @@ function GroupCard({ title, rows, statuses, view, t }) {
         const directPlace = status === "direct" || status === "provisional";
         const color = directPlace ? "#23ad67" : status ? "#f5c518" : "transparent";
         const gd = row.gf - row.ga;
-        const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "┬À" };
+        const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "\u00B7" };
         return <tr key={row.id}>
           <th scope="row" className="relative text-left font-medium">
             <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 rounded-full" style={{ background: color }} />
@@ -107,111 +107,64 @@ function FixtureSections({ matches, teams, t }) {
 function BracketMatch({ match, teams, t, label }) {
   const loser = shootoutLoser(match);
   const scored = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
-  const date = dated(match.date);
-  return <Link href={`/match/${match.id}`} aria-label={[label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`].filter(Boolean).join(", ")}
-    className="block w-44 rounded-xl border px-2 py-2 text-center leading-tight shadow-sm hover:brightness-95 sm:w-48"
-    style={{ background: t.card, borderColor: t.divider }}>
-    <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-      {[["home", "hs"], ["away", "as"]].map(([side, score]) => {
+  const date = dated(match.date, { fallback: "TBD" });
+  const kickoff = !scored && match.time ? String(match.time).slice(0, 5) : null;
+  const status = match.abandoned ? "Abandoned" : match.shootout ? "PEN" :
+    match.status === "postponed" ? "Postponed" : match.status === "cancelled" ? "Cancelled" : null;
+  const metadata = [status, date, kickoff].filter(Boolean).join(" \u00B7 ");
+  const description = [label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`,
+    scored ? `${match.hs} - ${match.as}` : null, metadata, match.venueName].filter(Boolean).join(", ");
+  return <Link href={`/match/${match.id}`} aria-label={description} title={description}
+    className="flex flex-col items-center rounded-lg border px-1.5 py-1.5 text-center leading-tight hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+    style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: t.card, borderColor: t.divider, color: t.text }}>
+    <div className="grid w-full grid-cols-2 gap-1">
+      {["home", "away"].map((side) => {
         const id = match[side];
         const name = teamName(teams, id);
-        return <div key={side} className="row-span-3 grid min-w-0 grid-rows-subgrid justify-items-center">
-          <TeamMark id={id} teams={teams} t={t} size={22} />
-          <strong title={name} className={`w-full break-words text-xs ${id && id === loser ? "line-through" : ""}`}
+        return <div key={side} className="flex min-w-0 flex-col items-center gap-0.5">
+          <TeamMark id={id} teams={teams} t={t} size={21} />
+          <strong title={name} className={`block w-full truncate text-[10px] font-semibold ${id && id === loser ? "line-through" : ""}`}
             style={{ color: id && id === loser ? t.dim : t.text }}>{name}</strong>
-          {scored && <span className="text-xs font-bold tabular-nums">{match[score]}</span>}
         </div>;
       })}
     </div>
-    <p className="mt-1 text-[10px]" style={{ color: t.dim }}>{[match.abandoned ? "Abandoned" : match.shootout ? "PEN" : null, date, !scored && match.time].filter(Boolean).join(" ┬À ")}</p>
-    {match.venueName && <p className="mt-0.5 text-[10px]" style={{ color: t.dim }}>{match.venueName}</p>}
-    {label && <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${label === "Final" ? "bg-amber-200 text-amber-950" : "bg-sky-200 text-sky-950"}`}>{label}</span>}
+    {scored && <span className="mt-0.5 text-[13px] font-semibold tabular-nums leading-none">{match.hs} - {match.as}</span>}
+    <span className="mt-1 block w-full truncate text-[9px] tabular-nums" style={{ color: t.dim }}>{metadata}</span>
+    {match.venueName && <span className="block w-full truncate text-[9px]" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</span>}
+    {label && <span className={`mt-auto rounded px-1 py-0.5 text-[9px] font-bold leading-none ${label === "FINAL" ? "bg-[#f5d86e] text-[#392c03]" : "bg-[#69bce8] text-[#12394d]"}`}>{label}</span>}
   </Link>;
 }
 
 function Knockout({ matches, teams, t, finalTrophy }) {
   const viewport = useRef(null);
-  const stages = fixtureStages(matches);
-  const finals = stages.find(({ title }) => title === "Final")?.matches || [];
-  const bronze = stages.find(({ title }) => title === "Bronze final")?.matches || [];
-  const rounds = stages.filter(({ title }) => title !== "Final" && title !== "Bronze final");
-  const winner = finals.length === 1 ? matchWinner(finals[0]) : null;
-  const columnCount = rounds.length * 2 + 1;
-  const columns = Array.from({ length: columnCount }, () => []);
-  const links = [];
-  let targets = finals.map((match) => ({ match, column: rounds.length, side: null }));
-  columns[rounds.length] = targets;
-
-  // Place confirmed feeders by winner. Before teams qualify, use the scheduled
-  // order only for a complete round feeding still-vacant slots.
-  for (let index = rounds.length - 1; index >= 0; index--) {
-    const round = rounds[index];
-    const next = [];
-    const remaining = targets.flatMap((target) => ["home", "away"].map((slot) => ({ target, slot })));
-    const feeds = round.matches.map((match) => {
-      const qualified = matchWinner(match);
-      const slot = qualified ? remaining.findIndex(({ target, slot }) => target.match[slot] === qualified) : -1;
-      return slot < 0 ? null : remaining.splice(slot, 1)[0];
-    });
-    const canPlacePending = targets.length * 2 === round.matches.length;
-    round.matches.forEach((match, position) => {
-      const pending = canPlacePending && !matchWinner(match) && !finished(match);
-      const free = pending ? remaining.findIndex(({ target, slot }) => !target.match[slot]) : -1;
-      const feed = feeds[position] || (free < 0 ? null : remaining.splice(free, 1)[0]);
-      const side = feed?.target.side ?? (feed ? (feed.slot === "home" ? -1 : 1) : position < Math.ceil(round.matches.length / 2) ? -1 : 1);
-      const column = rounds.length + side * (rounds.length - index);
-      const order = feed ? targets.indexOf(feed.target) * 2 + Number(feed.slot === "away") : targets.length * 2 + position;
-      const entry = { match, column, side, order };
-      next.push(entry);
-      columns[column].push(entry);
-      if (feed) links.push({ from: entry, to: feed.target });
-    });
-    targets = next.sort((a, b) => a.order - b.order);
-  }
-
-  const cardSpacing = 188;
-  const height = Math.max(500, ...columns.map((entries) => entries.length * cardSpacing + 20),
-    (finals.length + bronze.length) * cardSpacing * 2);
-  columns.forEach((entries, column) => {
-    if (column === rounds.length) return;
-    entries.sort((a, b) => a.order - b.order);
-    entries.forEach((entry, index) => { entry.y = height * (index + 0.5) / entries.length; });
-  });
-  columns[rounds.length].forEach((entry, index) => { entry.y = height / 2 + index * cardSpacing; });
-
-  useEffect(() => {
+  const layout = useMemo(() => buildKnockoutLayout(matches), [matches]);
+  const { width, height, centerX, centerY, entries, paths, hasFinal, winner } = layout;
+  const hasMatches = entries.length > 0;
+  // Centre the final before paint on first open or when the round count changes.
+  // Live updates keep the user's current scroll position.
+  useLayoutEffect(() => {
     const element = viewport.current;
-    if (element) element.scrollLeft = (element.scrollWidth - element.clientWidth) / 2;
-  }, [columnCount]);
+    if (element) element.scrollLeft = Math.max(0, (element.scrollWidth - element.clientWidth) / 2);
+  }, [width, hasMatches]);
 
-  if (!stages.length) return <Empty t={t}>No knockout matches yet.</Empty>;
-  const x = (entry) => 100 * (entry.column + 0.5) / columnCount;
+  if (!hasMatches) return <Empty t={t}>No knockout matches yet.</Empty>;
   return <div ref={viewport} tabIndex={0} aria-label="Knockout bracket, scroll horizontally to see all rounds"
-    className="overflow-x-auto rounded-2xl border" style={{ background: t.card, borderColor: t.divider }}>
-    <div className="relative" style={{ minWidth: columnCount * 208, height: height + 36 }}>
-      <div className="grid h-9 items-center text-center text-[11px] font-bold" style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`, color: t.dim }}>
-        {[...rounds, { title: "Final" }, ...rounds.slice().reverse()].map(({ title }, index) => <span key={index}>{title}</span>)}
-      </div>
-      <div className="relative" style={{ height }}>
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none">
-          {links.map(({ from, to }) => {
-            const middle = (x(from) + x(to)) / 2;
-            return <path key={from.match.id} d={`M ${x(from)} ${from.y} H ${middle} V ${to.y} H ${x(to)}`}
-              fill="none" stroke={t.divider} strokeWidth={2} vectorEffect="non-scaling-stroke" />;
-          })}
+    className="w-full min-w-0 overflow-x-auto rounded-xl" style={{ background: t.card, overscrollBehaviorX: "contain" }}>
+    <div style={{ width: "max-content", minWidth: "100%" }}>
+      <div className="relative mx-auto" style={{ width, height }}>
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+          {paths.map(({ from, to, d }) => <path key={`${from}:${to}`} d={d} fill="none" stroke={t.divider} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />)}
         </svg>
-        <div className="absolute left-1/2 flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ bottom: height / 2 + 98 }}>
-          {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-24 w-auto object-contain drop-shadow-md" />
-            : <Trophy aria-hidden="true" className="h-16 w-16" style={{ color: t.dim }} />}
-          <span className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: t.dim }}>Champion</span>
-          {winner && <><TeamMark id={winner} teams={teams} t={t} size={22} /><strong className="text-xs">{teamName(teams, winner)}</strong></>}
+        <div className="absolute flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: centerX, bottom: height - centerY + BRACKET.cardHeight / 2 + 18 }}>
+          {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-[52px] w-auto object-contain" />
+            : <Trophy aria-hidden="true" strokeWidth={1.4} className="h-[52px] w-[52px]" style={{ color: winner ? "#d7ae49" : t.dim, opacity: winner ? 1 : 0.48 }} />}
+          <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: t.dim }}>Champion</span>
+          {winner && <div className="flex w-full items-center justify-center gap-1"><TeamMark id={winner} teams={teams} t={t} size={19} /><strong className="truncate text-[10px]" title={teamName(teams, winner)}>{teamName(teams, winner)}</strong></div>}
         </div>
-        {columns.flat().map((entry) => <div key={entry.match.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x(entry)}%`, top: entry.y }}>
-          <BracketMatch match={entry.match} teams={teams} t={t} label={entry.side === null ? "Final" : null} />
+        {!hasFinal && <span className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center text-[10px]" style={{ left: centerX, top: centerY, color: t.dim }}>Final not scheduled</span>}
+        {entries.map(({ match, x, y, label }) => <div key={match.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: x, top: y }}>
+          <BracketMatch match={match} teams={teams} t={t} label={label} />
         </div>)}
-        {bronze.length > 0 && <div className="absolute left-1/2 flex -translate-x-1/2 flex-col gap-3" style={{ top: height / 2 + Math.max(1, finals.length) * cardSpacing - 80 }}>
-          {bronze.map((match) => <BracketMatch key={match.id} match={match} teams={teams} t={t} label="Bronze final" />)}
-        </div>}
       </div>
     </div>
   </div>;
@@ -246,7 +199,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
     </header>
     <main className={`mx-auto px-3 py-4 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
       {tab === "Group Tables" && <Standings season={season} t={t} />}
-      {tab === "Knockout" && <Knockout key={keyFor(season)} matches={season.matches.filter((match) => knockoutRound(match.round))} teams={teams} t={t} finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />}
+      {tab === "Knockout" && <TournamentKnockout season={season} competition={competition} teams={teams} t={t} />}
       {tab === "Fixtures" && (season.matches.length
         ? <FixtureSections matches={season.matches} teams={teams} t={t} />
         : <Empty t={t}>No fixtures in this edition.</Empty>)}
@@ -271,7 +224,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
 
 export function TournamentKnockout({ season, competition, teams, t }) {
   return <Knockout key={season.id || "legacy"}
-    matches={season.matches.filter((match) => knockoutRound(match.round))}
+    matches={season.matches}
     teams={teams} t={t}
     finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />;
 }

@@ -64,7 +64,7 @@ export default function FollowingCentre() {
           {feed && !fixtures.length && <p style={{ color: t.dim }}>No live or upcoming fixtures.</p>}
           {fixtures.map((match) => <Link href={`/match/${match.id}`} key={match.id} className="flex min-h-12 items-center gap-3 border-b py-2 last:border-b-0" style={{ borderColor: t.divider }}>
             {isLive(match) ? <StatusChip m={match} t={t} now={now} /> : <span className="shrink-0 text-xs" style={{ color: t.dim }}>{formatMatchDate(match.date)} {match.time}</span>}
-            <span className="min-w-0 flex-1 text-sm font-semibold">{teamName(match.home)} {isLive(match) ? `${match.hs ?? 0} – ${match.as ?? 0}` : "vs"} {teamName(match.away)}</span>
+            <span className="min-w-0 flex-1 text-sm font-semibold">{teamName(match.home)} {isLive(match) ? `${match.hs ?? 0} - ${match.as ?? 0}` : "vs"} {teamName(match.away)}</span>
           </Link>)}
         </section>
         {sections.map(([type, title, href]) => {

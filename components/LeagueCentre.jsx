@@ -48,7 +48,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
   const load = useCallback((force = false) => {
     withDeadline(getLeagueCentre(id, { force: force === true }))
       .then((result) => {
-        setState(result);
+        if (result) setState(result);
         setLoadError(result ? "" : "This competition is unavailable.");
       })
       .catch(() => setLoadError("This competition could not be loaded."));

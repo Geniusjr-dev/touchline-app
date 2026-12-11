@@ -1,4 +1,5 @@
 "use client";
+import FollowButton from "@/components/FollowButton";
 import lineupStyles from "./MatchLineup.module.css";
 import { shootoutProgress } from "@/lib/live-shootout.mjs";
 import { useCallback, useState, useEffect, useRef } from "react";
@@ -318,6 +319,7 @@ export default function MatchCentre({ id }) {
             <button aria-label="Share match" onClick={shareMatch} className="flex items-center justify-center" style={{ width: 48, height: 48 }}>
               <Share2 size={21} color={t.text} />
             </button>
+            <FollowButton type="match" id={m.id} name={`${h.name} vs ${a.name}`} iconOnly className="h-10 w-10" />
             <MatchNotificationButton key={m.id} matchId={m.id} status={m.status} color={t.text} />
           </div>
         </div>

@@ -36,13 +36,13 @@ export function PitchIcon({ color }) {
   );
 }
 
-export function BottomNav({ t, active = "Matches", showNews = true }) {
+export function BottomNav({ t, active = "Matches" }) {
   const items = [
     { label: "Matches", href: "/", icon: (color) => <PitchIcon color={color} /> },
-    { label: "News", href: null, icon: (color) => <Newspaper size={22} color={color} strokeWidth={2.1} /> },
+    { label: "News", href: "/news", icon: (color) => <Newspaper size={22} color={color} strokeWidth={2.1} /> },
     { label: "Leagues", href: "/leagues", icon: (color) => <Trophy size={22} color={color} strokeWidth={2.1} /> },
-    { label: "Following", href: null, icon: (color) => <Star size={22} color={color} strokeWidth={2.1} /> },
-  ].filter((item) => showNews || item.label !== "News");
+    { label: "Following", href: "/following", icon: (color) => <Star size={22} color={color} strokeWidth={2.1} /> },
+  ];
   return (
     <div
       className="touchline-bottom-nav flex items-center gap-2 z-40 pointer-events-none"
@@ -56,7 +56,7 @@ export function BottomNav({ t, active = "Matches", showNews = true }) {
             <span className={`public-nav-label${selected ? " is-active" : ""}`} style={{ fontSize: "var(--type-caption)", color, fontWeight: selected ? 700 : 600 }}>{item.label}</span>
           </>;
           const styles = { background: selected ? t.pill : "transparent", boxShadow: selected ? `inset 0 0 0 1px ${t.pillBorder}` : "none" };
-          return item.href ? (
+          return (
             <Link
               key={item.label}
               href={item.href}
@@ -66,16 +66,7 @@ export function BottomNav({ t, active = "Matches", showNews = true }) {
             >
               {contents}
             </Link>
-          ) : (
-            <button
-              key={item.label}
-              type="button"
-              aria-disabled="true"
-              className="flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-full"
-              style={styles}
-            >
-              {contents}
-            </button>
+
           );
         })}
       </div>

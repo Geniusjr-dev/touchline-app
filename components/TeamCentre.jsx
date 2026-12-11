@@ -1,5 +1,6 @@
 "use client";
 
+import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -77,7 +78,6 @@ export default function TeamCentre({ id, initialTab = "Overview" }) {
   const router = useRouter();
   const [state, setState] = useState(() => peekTeamCentre(id));
   const [tab, setTab] = useState(initialTab);
-  const [following, setFollowing] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
   const load = useCallback((force = false) => {
@@ -126,9 +126,8 @@ export default function TeamCentre({ id, initialTab = "Overview" }) {
           <div className="flex items-center rounded-full" style={{ height: 40, padding: 3, background: headerTint, border: `1px solid ${headerBorder}` }}>
             <span className="flex items-center justify-center" style={{ width: 34 }}><ShieldCheck size={19} /></span>
             <MatchNotificationButton key={team.id} teamId={team.id} color={headerText} compact />
-            <button aria-pressed={following} onClick={() => setFollowing((value) => !value)} className="rounded-full" style={{ height: 32, padding: "0 15px", background: headerText, color: lightClub ? "#FFFFFF" : "#000000", fontWeight: 850, fontSize: "var(--type-label)" }}>
-              {following ? "Following" : "Follow"}
-            </button>
+            <FollowButton type="team" id={team.id} name={team.name} logoUrl={team.logoUrl}
+              style={{ height: 32, padding: "0 12px", background: headerText, color: lightClub ? "#FFFFFF" : "#000000", fontSize: "var(--type-label)" }} />
           </div>
         </div>
         <div className="touchline-header-inner flex items-center gap-4 px-5" style={{ minHeight: 132, paddingBottom: 18 }}>

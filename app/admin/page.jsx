@@ -6,6 +6,7 @@ export default function AdminHome() {
   const { role } = useAuth();
   const cards = role === "admin"
     ? [
+        { href: "/admin/news", title: "News", desc: "Publish announcements and reports to the public News tab." },
         { href: "/admin/teams", title: "Teams", desc: "Add and manage the teams in your tournaments." },
         { href: "/admin/matches", title: "Matches", desc: "Create fixtures, assign scorers and open the live scorer." },
       ]

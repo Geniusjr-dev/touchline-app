@@ -1,10 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import CompetitionTable from "@/components/CompetitionTable";
 import TournamentCentre from "@/components/TournamentCentre";
 import { BottomNav, Crest, StatusChip } from "@/components/ui";
@@ -41,7 +42,6 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
   const [state, setState] = useState(() => peekLeagueCentre(id));
   const [tab, setTab] = useState("Table");
   const [loadError, setLoadError] = useState("");
-  const [following, setFollowing] = useState(false);
   const [now, setNow] = useState(0);
   const tabRefs = useRef({});
 
@@ -105,10 +105,8 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
           <select aria-label="Season" value={id} onChange={(event) => router.push(`/league/${event.target.value}`)} style={{ ...heroPill, width: 104, marginLeft: "auto" }}>
             {state.seasons.map((season) => <option key={season.id} value={season.id}>{season.label}</option>)}
           </select>
-          <button type="button" aria-label={following ? "Turn off competition notifications" : "Turn on competition notifications"} aria-pressed={following} onClick={() => setFollowing((value) => !value)} className="flex items-center justify-center gap-1.5 rounded-full" style={{ ...heroPill, minWidth: 86, padding: "0 10px", background: following ? "#FFFFFF" : heroPill.background, color: following ? themeColor : "#FFFFFF" }}>
-            <Bell size={15} fill={following ? "currentColor" : "none"} />
-            <span>{following ? "Following" : "Follow"}</span>
-          </button>
+          <FollowButton type="competition" id={id} name={state.competition.name} logoUrl={state.competition.logoUrl}
+            style={{ ...heroPill, minWidth: 86, color: "#FFFFFF" }} />
         </div>
 
         <div className="flex items-center px-4" style={{ height: 54, gap: 11 }}>
@@ -147,7 +145,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
         {tab === "Seasons" && <Seasons seasons={state.seasons} competition={state.competition} t={t} />}
       </main>
 
-      <div className="league-mobile-navigation"><BottomNav t={t} active="Leagues" showNews={false} /></div>
+      <div className="league-mobile-navigation"><BottomNav t={t} active="Leagues" /></div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import FollowButton from "@/components/FollowButton";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -237,6 +238,8 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
           </select>
         </div>
         <nav aria-label="Tournament sections" className="mt-4 grid grid-cols-4">
+          <FollowButton type="competition" id={competition.id} name={competition.name} logoUrl={competition.logoUrl}
+            iconOnly className="h-10 w-10 border border-white/30" />
           {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className="min-h-14 min-w-0 border-b-[3px] px-1 py-2 text-base font-bold leading-tight sm:min-h-16 sm:text-lg" style={{ borderColor: tab === item ? "#64d99e" : "transparent", opacity: tab === item ? 1 : 0.8 }}>{item}</button>)}
         </nav>
       </div>

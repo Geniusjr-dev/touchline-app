@@ -1,4 +1,5 @@
 "use client";
+import lineupStyles from "./MatchLineup.module.css";
 import { shootoutProgress } from "@/lib/live-shootout.mjs";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -159,7 +160,7 @@ function scorerSummary(events, side, lineup) {
 }
 
 export default function MatchCentre({ id }) {
-  const { t, mode } = useTheme();
+  const { t } = useTheme();
   const router = useRouter();
   const [state, setState] = useState(null);
   const [tab, setTab] = useState(null);
@@ -380,11 +381,11 @@ export default function MatchCentre({ id }) {
       {activeTab === "Knockout" ? (
         <MatchKnockout key={`${m.competitionId}:${m.editionId || "legacy"}`} competitionId={m.competitionId} editionId={m.editionId} t={t} />
       ) : (
-      <div className="touchline-public-content" onTouchStart={startTabSwipe} onTouchEnd={finishTabSwipe} style={{ minHeight: "calc(100vh - 220px)", touchAction: "pan-y" }}>
+      <div className={activeTab === "Lineup" ? lineupStyles.content : "touchline-public-content"} onTouchStart={startTabSwipe} onTouchEnd={finishTabSwipe} style={{ minHeight: "calc(100vh - 220px)", touchAction: "pan-y" }}>
       {/* content */}
       {(activeTab === "Preview" || activeTab === "Facts") && <FactsPreview t={t} m={m} d={d} started={started} />}
       {activeTab === "Commentary" && <Commentary t={t} m={m} d={d} h={h} a={a} />}
-      {activeTab === "Lineup" && <LineupTab t={t} mode={mode} m={m} h={h} a={a} lineups={d?.lineups || {}} events={d?.events || []} homeColor={homeKitColor} awayColor={awayKitColor} />}
+      {activeTab === "Lineup" && <LineupTab t={t} m={m} h={h} a={a} lineups={d?.lineups || {}} events={d?.events || []} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Stats" && <StatsTab t={t} stats={d?.stats} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Table" && <TableTab key={m.id} t={t} m={m} rows={d?.table || []} />}
       {activeTab === "H2H" && <H2H t={t} h={h} a={a} homeId={m.home} awayId={m.away} meetings={d?.h2h || []} />}
@@ -543,21 +544,19 @@ function StatValue({ value, leading, color, textColor, side, theme }) {
   );
 }
 
-function LineupTab({ t, mode, m, h, a, lineups, events, homeColor, awayColor }) {
+function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
   const homeLineup = lineups[m.home] || { formation: null, starters: [], substitutes: [] };
   const awayLineup = lineups[m.away] || { formation: null, starters: [], substitutes: [] };
   const hasStarters = homeLineup.starters.length || awayLineup.starters.length;
   const hasSubstitutes = homeLineup.substitutes.length || awayLineup.substitutes.length;
-  const pitchHeader = "#078F59";
-  const pitchBackground = "linear-gradient(180deg, #0AA466 0%, #07975E 52%, #0AA466 100%)";
   if (!hasStarters && !hasSubstitutes) return null;
   return (
     <div style={{ paddingTop: 8 }}>
       {hasStarters ? (
-        <div style={{ width: "100%", overflow: "hidden", background: pitchHeader }}>
-          <LineupTeamHeading team={h} formation={homeLineup.formation} color={homeColor} background={pitchHeader} side="home" />
-          <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 2", background: pitchBackground, overflow: "hidden" }}>
-            <PublicPitchMarkings line={t.pitchLine} />
+        <div className={lineupStyles.board}>
+          <LineupTeamHeading team={h} formation={homeLineup.formation} color={homeColor} side="home" />
+          <div className={lineupStyles.field}>
+            <div className={lineupStyles.markings}><PublicPitchMarkings line="rgba(124, 219, 164, .19)" /></div>
             {homeLineup.starters.map((player, fallbackIndex) => (
               <TacticalLineupPlayer
                 key={`home-${player.id}`}
@@ -565,7 +564,7 @@ function LineupTab({ t, mode, m, h, a, lineups, events, homeColor, awayColor }) 
                 fallbackIndex={fallbackIndex}
                 formation={homeLineup.formation}
                 side="home"
-                mode={mode}
+
                 events={events}
               />
             ))}
@@ -576,26 +575,34 @@ function LineupTab({ t, mode, m, h, a, lineups, events, homeColor, awayColor }) 
                 fallbackIndex={fallbackIndex}
                 formation={awayLineup.formation}
                 side="away"
-                mode={mode}
+
                 events={events}
               />
             ))}
           </div>
-          <LineupTeamHeading team={a} formation={awayLineup.formation} color={awayColor} background={pitchHeader} side="away" />
+          <LineupTeamHeading team={a} formation={awayLineup.formation} color={awayColor} side="away" />
         </div>
       ) : null}
 
+      {(h.coach?.name || a.coach?.name) && <Card t={t}>
+        <h2 className="px-4 pt-4 font-bold">Coach</h2>
+        <div className="grid grid-cols-2 gap-3 p-4">
+          {[h.coach, a.coach].map((coach, index) => <div key={index} className="flex min-w-0 flex-col items-center gap-1 text-center text-sm">
+            {coach?.name ? <><LineupAvatar photoUrl={coach.photoUrl} /><strong>{coach.name}</strong></> : <span style={{ color: t.dim }}>TBD</span>}
+          </div>)}
+        </div>
+      </Card>}
       {hasSubstitutes ? (
         <Card t={t} style={{ overflow: "hidden", borderRadius: 13 }}>
-          <div className="px-3 py-2.5" style={{ color: t.text, fontSize: "var(--type-label)", fontWeight: 800, background: t.groupHead, borderBottom: `1px solid ${t.divider}` }}>Substitutes</div>
+          <div className="px-3 py-2.5" style={{ color: t.text, fontSize: "var(--type-label)", fontWeight: 800, background: t.groupHead, borderBottom: `1px solid ${t.divider}` }}>Bench</div>
           <div className="grid grid-cols-2" style={{ minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
               <SubstituteTeamHeading team={h} color={homeColor} t={t} />
               <SubstituteList players={homeLineup.substitutes} side="home" events={events} t={t} />
             </div>
-            <div style={{ minWidth: 0, borderLeft: `1px solid ${t.divider}` }}>
+            <div style={{ minWidth: 0 }}>
               <SubstituteTeamHeading team={a} color={awayColor} t={t} away />
-              <SubstituteList players={awayLineup.substitutes} side="away" events={events} t={t} away />
+              <SubstituteList players={awayLineup.substitutes} side="away" events={events} t={t} />
             </div>
           </div>
         </Card>
@@ -604,10 +611,10 @@ function LineupTab({ t, mode, m, h, a, lineups, events, homeColor, awayColor }) 
   );
 }
 
-function LineupTeamHeading({ team, formation, color, background, side }) {
+function LineupTeamHeading({ team, formation, color, side }) {
   const away = side === "away";
   return (
-    <div className={`flex items-center gap-2.5 px-4 ${away ? "flex-row-reverse text-right" : ""}`} style={{ minHeight: 46, background }}>
+    <div className={`flex items-center gap-2.5 px-4 ${away ? `${lineupStyles.awayHeading} flex-row-reverse text-right` : lineupStyles.homeHeading}`} style={{ minHeight: 46 }}>
       <Crest color={color} logo={team.logoUrl} label={team.name} size={24} ring="rgba(255,255,255,.22)" />
       <strong className="truncate" style={{ color: "#FFFFFF", fontSize: "var(--type-body)", fontWeight: 750 }}>{team.name}</strong>
       <span style={{ color: "rgba(255,255,255,.72)", fontSize: "var(--type-label)", fontWeight: 650 }}>{formation || DEFAULT_FORMATION}</span>
@@ -636,11 +643,11 @@ function PublicPitchMarkings({ line }) {
 
 function lineupHalfPosition(slotY) {
   const anchors = [
-    { y: 92, position: 12 },
-    { y: 70, position: 22 },
-    { y: 48, position: 32 },
-    { y: 30, position: 38.5 },
-    { y: 10, position: 45 },
+    { y: 92, position: 6 },
+    { y: 70, position: 16 },
+    { y: 48, position: 26 },
+    { y: 30, position: 36 },
+    { y: 10, position: 44 },
   ];
   const y = Math.max(10, Math.min(92, Number(slotY)));
   for (let index = 0; index < anchors.length - 1; index += 1) {
@@ -654,7 +661,7 @@ function lineupHalfPosition(slotY) {
   return y >= anchors[0].y ? anchors[0].position : anchors.at(-1).position;
 }
 
-function TacticalLineupPlayer({ player, fallbackIndex, formation, side, mode, events }) {
+function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events }) {
   const slots = getFormationSlots(formation || DEFAULT_FORMATION);
   const slotIndex = Number.isInteger(player.slotIndex) ? player.slotIndex : fallbackIndex;
   const slot = slots[slotIndex] || slots[fallbackIndex] || slots[0];
@@ -663,36 +670,30 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, mode, ev
   const halfPosition = lineupHalfPosition(slot.y);
   const top = side === "away" ? 100 - halfPosition : halfPosition;
   return (
-    <div style={{ position: "absolute", left: `${left}%`, top: `${top}%`, width: 78, transform: "translate(-50%, -50%)", textAlign: "center", zIndex: 2 }}>
+    <div className={lineupStyles.player} style={{ "--lineup-across": `${left}%`, "--lineup-depth": `${top}%` }} title={player.displayName || player.name}>
       <span className="inline-flex relative">
-        {player.photoUrl ? (
-          <span className="inline-flex rounded-full overflow-hidden" style={{ width: 50, height: 50, background: mode === "light" ? "rgba(255,255,255,.22)" : "#414141", border: "2px solid rgba(255,255,255,.48)", boxShadow: "0 3px 8px rgba(0,0,0,.40)" }}>
-            {/* Supabase public media URLs are administrator controlled player assets. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={player.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          </span>
-        ) : (
-          <NeutralPlayerAvatar size={50} />
-        )}
+        <LineupAvatar photoUrl={player.photoUrl} />
         <LineupEventBadges player={player} side={side} events={events} />
       </span>
-      <strong style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", marginTop: 4, color: "#FFFFFF", fontSize: "var(--type-caption)", lineHeight: 1.15, fontWeight: 700, textShadow: "0 1px 4px rgba(0,0,0,.95)" }}>
+      <strong style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", marginTop: 4, color: "#FFFFFF", fontSize: "var(--type-caption)", lineHeight: 1.15, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>
         {player.number != null ? `${player.number} ` : ""}{player.displayName || player.name}
       </strong>
     </div>
   );
 }
 
-function NeutralPlayerAvatar({ size = 50 }) {
-  return (
-    <span className="inline-flex rounded-full overflow-hidden" style={{ width: size, height: size, background: "#E5E6E8", border: "1px solid rgba(255,255,255,.50)", boxShadow: "0 3px 8px rgba(0,0,0,.28)" }}>
-      <svg aria-hidden="true" viewBox="0 0 50 50" width={size} height={size}>
-        <circle cx="25" cy="25" r="25" fill="#E5E6E8" />
-        <circle cx="25" cy="18" r="9" fill="#C9CBCE" />
-        <path d="M8 48c1.5-11 8-17 17-17s15.5 6 17 17H8z" fill="#C9CBCE" />
+function LineupAvatar({ photoUrl }) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  return <span className={lineupStyles.avatar}>
+    {photoUrl && photoUrl !== failedUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={photoUrl} alt="" onError={() => setFailedUrl(photoUrl)} />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 50 50" width="100%" height="100%">
+        <path fill="#d9ddda" d="M25 7c-7 0-12 6-12 13 0 6 3 10 7 13v4c-7 2-12 7-14 13h38c-2-6-7-11-14-13v-4c4-3 7-7 7-13 0-7-5-13-12-13Z" />
       </svg>
-    </span>
-  );
+    )}
+  </span>;
 }
 
 function normalizedLineupName(value) {
@@ -770,30 +771,19 @@ function SubstituteTeamHeading({ team, color, t, away = false }) {
   );
 }
 
-function SubstituteList({ players, side, events, t, away = false }) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      {players.map((player, index) => (
-        <div key={player.id} className={`flex items-center gap-2 px-3 py-2 ${away ? "flex-row-reverse text-right" : ""}`} style={{ minHeight: 46, borderBottom: index === players.length - 1 ? "none" : `1px solid ${t.divider}` }}>
-          <span className="inline-flex relative" style={{ flex: "0 0 auto" }}>
-            {player.photoUrl ? (
-              <span className="inline-flex rounded-full overflow-hidden" style={{ width: 30, height: 30, background: t.chip }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={player.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              </span>
-            ) : (
-              <NeutralPlayerAvatar size={30} />
-            )}
-            <LineupEventBadges player={player} side={side} events={events} compact />
-          </span>
-          <span style={{ minWidth: 0 }}>
-            <strong className="block truncate" style={{ color: t.text, fontSize: "var(--type-caption)" }}>{player.displayName || player.name}</strong>
-            <span className="block truncate" style={{ color: t.dim, fontSize: "var(--type-badge)" }}>{player.position || "Substitute"}</span>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+function SubstituteList({ players, side, events, t }) {
+  return <div className="space-y-3 py-3">
+    {players.map((player) => (
+      <div key={player.id} className="flex min-w-0 flex-col items-center gap-1 px-2 text-center">
+        <span className="relative inline-flex">
+          <LineupAvatar photoUrl={player.photoUrl} />
+          <LineupEventBadges player={player} side={side} events={events} compact />
+        </span>
+        <strong className="break-words text-sm" style={{ color: t.text }}>{player.number != null ? `${player.number} ` : ""}{player.displayName || player.name}</strong>
+        <span className="text-xs" style={{ color: t.dim }}>{player.position || "Substitute"}</span>
+      </div>
+    ))}
+  </div>;
 }
 
 // ---------- Facts / Preview ----------

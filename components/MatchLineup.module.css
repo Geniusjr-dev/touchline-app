@@ -1,0 +1,62 @@
+.content {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+}
+
+.board {
+  display: grid;
+  grid-template-areas: "home" "field" "away";
+  overflow: hidden;
+  border-radius: 14px;
+  background: #107f55;
+}
+
+.homeHeading { grid-area: home; }
+.awayHeading { grid-area: away; }
+
+.field {
+  position: relative;
+  grid-area: field;
+  min-height: 900px;
+  aspect-ratio: 1 / 2.15;
+  overflow: hidden;
+  background: #087e51;
+  container-type: size;
+}
+
+.markings { position: absolute; inset: 0; pointer-events: none; }
+
+.player {
+  position: absolute;
+  left: var(--lineup-across);
+  top: var(--lineup-depth);
+  width: clamp(53px, 16%, 90px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 1;
+}
+
+.avatar {
+  display: inline-flex;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f4f6f3;
+}
+
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (min-width: 900px) {
+  .content { padding-inline: 16px; }
+  .board { grid-template-areas: "home away" "field field"; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field { min-height: 548px; aspect-ratio: 1.72; }
+  .markings {
+    inset: 50% auto auto 50%;
+    width: 100cqh;
+    height: 100cqw;
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+  .player { left: var(--lineup-depth); top: var(--lineup-across); width: 84px; }
+}

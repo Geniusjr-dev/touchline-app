@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 
 import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
@@ -63,7 +64,7 @@ function Photo({ src, name, size = 40, color = "#30343A" }) {
       {src ? (
         // Supabase public media URLs are administrator-controlled team assets.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={src} width={size} height={size} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : initials}
     </span>
   );
@@ -172,7 +173,7 @@ function TeamPageShell({ t, onBack, error, onRetry }) {
     <div style={{ height: 48, background: t.card }} />
     {error && <div className="mx-3 mt-4 rounded-2xl" style={{ padding: 18, background: t.card }}>
       <div style={{ fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{error}</div>
-      <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: 9, background: t.accent, color: "#07130B", fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
+      <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: 9, background: t.accent, color: contrastInk(t.accent), fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
     </div>}
     <BottomNav t={t} active="Matches" />
   </div>;
@@ -203,7 +204,7 @@ function Overview({ state, t, onMatches }) {
           <SectionTitle t={t}>Next match</SectionTitle>
           <div className="flex items-center justify-between px-5" style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700 }}>
             <span>{dayLabel(nextMatch.date)}</span>
-            <span className="rounded-full" style={{ background: t.chip, padding: "5px 10px", textTransform: "uppercase", fontSize: "var(--type-badge)" }}>{nextMatch.competitionName}</span>
+            <span className="rounded-full" style={{ background: t.chip, padding: "5px 10px", fontSize: "var(--type-badge)" }}>{nextMatch.competitionName}</span>
           </div>
           <TeamMatchLine match={nextMatch} teams={teams} t={t} large />
         </Card>
@@ -300,7 +301,7 @@ function Stats({ state, t }) {
         <h2 style={{ margin: "0 0 12px", fontSize: "var(--type-subheading)", fontWeight: 800 }}>Team statistics</h2>
         <div style={{ color: t.dim, fontSize: "var(--type-label)", marginBottom: 8 }}>Average possession</div>
         {s.statMatches ? <div className="rounded-full overflow-hidden" style={{ height: 24, background: t.track }}>
-          <div className="flex items-center px-3 h-full" style={{ width: `${Math.max(0, Math.min(100, s.averagePossession))}%`, background: t.accent, color: "#07130B", fontWeight: 900 }}>{s.averagePossession}%</div>
+          <div className="flex items-center px-3 h-full" style={{ width: `${Math.max(0, Math.min(100, s.averagePossession))}%`, background: t.accent, color: contrastInk(t.accent), fontWeight: 900 }}>{s.averagePossession}%</div>
         </div> : <p style={{ color: t.dim }}>No match statistics recorded.</p>}
         <p className="tl-profile-note" style={{ color: t.dim }}>All recorded competitions. Averages cover {s.statMatches || 0} completed matches with statistics.</p>
       </Card>
@@ -323,7 +324,7 @@ function Squad({ state, t }) {
   const grouped = order.map((name) => [name, state.players.filter((player) => squadPosition(player.position) === name)]).filter(([, players]) => players.length);
   return (
     <>
-      <p className="tl-profile-note" style={{ color: t.dim }}>Current registered squad · {state.players.length} players</p>
+      <p className="tl-profile-note" style={{ color: t.dim }}>Current squad ({state.players.length} players)</p>
       {state.team.coach && (
         <Card t={t}>
           <div className="flex justify-between px-4 pt-4"><strong style={{ fontSize: "var(--type-emphasis)" }}>Coach</strong><span style={{ color: t.dim, fontSize: "var(--type-caption)" }}>Age</span></div>

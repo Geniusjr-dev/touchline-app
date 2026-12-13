@@ -60,7 +60,7 @@ export default function FollowingCentre() {
     <DiscoveryHeader title="Following" t={t}><Link href="/search" className="tl-discovery-header-action" style={{ color: t.accent }}>Add favourites</Link></DiscoveryHeader>
     <main className="tl-discovery-width tl-discovery-main">
       <DiscoveryTabs items={['Matches', 'Favourites', 'News']} value={tab} setValue={(value) => { previousTab = value; setTab(value); }} t={t} label="Following sections"/>
-      {!hasItems ? <div className="tl-discovery-state" style={{ ...cardStyle, color: t.dim }}><Star size={32}/><strong style={{ color: t.text }}>Your football, your way</strong><p>Follow teams and competitions to see their matches and news.</p><Link href="/search" className="tl-discovery-cta" style={{ background: t.accent, color: t.bg === '#101211' ? '#101211' : '#fff' }}>Find favourites</Link></div> : <>
+      {!hasItems ? <div className="tl-discovery-state" style={{ ...cardStyle, color: t.dim }}><Star size={32}/><strong style={{ color: t.text }}>No favourites yet</strong><p>Follow teams and competitions to see their matches and news.</p><Link href="/search" className="tl-discovery-cta" style={{ background: t.accent, color: t.bg === '#101211' ? '#101211' : '#fff' }}>Find favourites</Link></div> : <>
         {tab === 'Matches' && <>
           {failed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>Fixtures could not be refreshed.</DiscoveryState>}
           {!feed && !failed && <DiscoverySkeleton t={t}/>}

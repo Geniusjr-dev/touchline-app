@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 
 import Link from "next/link";
 import { Crest } from "@/components/ui";
@@ -26,7 +27,7 @@ export default function StandingsCard({ title = "Team", rows, view, markerFor, t
         const highlighted = highlightIds.includes(row.id);
         return <tr key={row.id} style={highlighted ? { background: `color-mix(in srgb, ${t.green} 6%, ${t.card})` } : undefined}>
           <th scope="row" className="tl-standings-team-cell">
-            {marker && <span className="tl-standings-marker" aria-hidden="true" style={{ background: marker.kind === "direct" ? t.green : t.yellow }} />}
+            {marker && <span className="tl-standings-marker" data-qualification={marker.kind === "direct" ? "direct" : "secondary"} aria-hidden="true" style={{ background: marker.kind === "direct" ? t.green : t.yellow }} />}
             <Link href={`/team/${row.id}`} title={row.name} className="tl-standings-team">
               <span className="tl-standings-rank" style={{ color: t.dim }}>{index + 1}</span>
               <Crest logo={row.logoUrl} size={22} ring={t.divider} />
@@ -36,7 +37,7 @@ export default function StandingsCard({ title = "Team", rows, view, markerFor, t
             </Link>
           </th>
           {columns.map((col) => <td key={col} className={col === "PTS" ? "tl-standings-points" : undefined} style={{ color: col === "PTS" ? t.text : t.dim }}>
-            {col === "Form" ? <span className="tl-standings-form">{values.Form.length ? values.Form.map((result, n) => <span key={n} title={result === "W" ? "Win" : result === "D" ? "Draw" : "Loss"} style={{ background: result === "W" ? t.win : result === "D" ? t.drawPill : t.loss, color: "#FFFFFF" }}>{result}</span>) : <span className="tl-no-form" style={{ color: t.dim }}>No results</span>}</span> : values[col]}
+            {col === "Form" ? <span className="tl-standings-form">{values.Form.length ? values.Form.map((result, n) => <span key={n} title={result === "W" ? "Win" : result === "D" ? "Draw" : "Loss"} style={{ background: result === "W" ? t.win : result === "D" ? t.drawPill : t.loss, color: contrastInk(result === "W" ? t.win : result === "D" ? t.drawPill : t.loss) }}>{result}</span>) : <span className="tl-no-form" style={{ color: t.dim }}>No results</span>}</span> : values[col]}
           </td>)}
         </tr>;
       })}</tbody>

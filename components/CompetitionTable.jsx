@@ -16,6 +16,6 @@ export default function CompetitionTable({ t, competition, rows }) {
       </select>
     </StandingsControls>
     <StandingsCard rows={leagueScopedRows(rows, scope)} view={view} t={t} markerFor={(_, index) => champion && index === 0 ? { kind: "champion", label: "champion position" } : null} />
-    {champion && <div className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Champion position</div>}
+    {champion && <div className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Champion position</div>}
   </div>;
 }

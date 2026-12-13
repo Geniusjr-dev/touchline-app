@@ -156,7 +156,7 @@ function CompetitionMark({ competition, t }) {
     return (
       <span aria-hidden="true" className="relative inline-block shrink-0 overflow-hidden rounded-full" style={{ width: 30, height: 30 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={competition.logoUrl} alt="" style={{ position: "absolute", width: 64, height: 64, maxWidth: "none", left: -17, top: -10 }} />
+        <img src={competition.logoUrl} width={64} height={64} alt="" style={{ position: "absolute", width: 64, height: 64, maxWidth: "none", left: -17, top: -10 }} />
       </span>
     );
   }
@@ -165,7 +165,7 @@ function CompetitionMark({ competition, t }) {
       <span className="inline-flex items-center justify-center shrink-0" style={{ width: 22, height: 22 }}>
         {/* Competition media is uploaded and controlled by administrators. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={competition.logoUrl} alt="" style={{ width: 20, height: 20, objectFit: "contain" }} />
+        <img src={competition.logoUrl} width={20} height={20} alt="" style={{ width: 20, height: 20, objectFit: "contain" }} />
       </span>
     );
   }

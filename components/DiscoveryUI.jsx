@@ -37,13 +37,13 @@ export function NewsImage({ url, t, large = false }) {
   if (!src || failed === src) return null;
   return <span className={`tl-news-image${large ? ' tl-news-image-large' : ''}`} style={{ background: t.pill }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={src} alt="" loading={large ? 'eager' : 'lazy'} referrerPolicy="no-referrer" onError={() => setFailed(src)}/>
+    <img src={src} width={large ? 640 : 120} height={large ? 360 : 90} alt="" loading={large ? 'eager' : 'lazy'} referrerPolicy="no-referrer" onError={() => setFailed(src)}/>
   </span>;
 }
 export function NewsStory({ post, t, featured = false, from }) {
   return <Link href={`/news/${post.id}${from === "following" ? "?from=following" : ""}`} onPointerDown={() => warmNewsArticle(post.id)} onFocus={() => warmNewsArticle(post.id)} className={`tl-news-story${featured ? ' tl-news-featured' : ''}`} style={{ borderColor: t.divider }}>
     {featured && <NewsImage url={post.cover_image_url} t={t} large/>}
-    <div className="tl-news-story-text"><div className="tl-news-meta">{featured && <span style={{ color: t.accent }}>Latest story</span>}<NewsDate value={post.published_at} t={t}/></div><h2>{post.title}</h2>{featured && <p style={{ color: t.dim }}>{newsExcerpt(post.body, 210)}</p>}</div>
+    <div className="tl-news-story-text"><div className="tl-news-meta"><NewsDate value={post.published_at} t={t}/></div><h2>{post.title}</h2>{featured && <p style={{ color: t.dim }}>{newsExcerpt(post.body, 210)}</p>}</div>
     {!featured && <><NewsImage url={post.cover_image_url} t={t}/><ChevronRight size={16} aria-hidden="true" style={{ color: t.dim, flexShrink: 0 }}/></>}
   </Link>;
 }

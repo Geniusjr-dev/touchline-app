@@ -126,7 +126,7 @@ textarea {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 a { color: inherit; text-decoration: none; }
 
-html[data-theme="light"] { --tl-focus: #00834B; --tl-crest-bg: #E8EBE9; --tl-crest-ink: #626C66; }
+html[data-theme="light"] { --tl-focus: #006F40; --tl-crest-bg: #E8EBE9; --tl-crest-ink: #626C66; }
 html[data-theme="light"] body { background: #F3F4F5; }
 
 /* Older admin screens use inline dark palette values. These scoped overrides make
@@ -333,12 +333,7 @@ html[data-theme="light"] body { background: #F3F4F5; }
   .fixture-match-row { min-height: 72px !important; }
 }
 
-@keyframes touchline-skeleton-pulse {
-  0%, 100% { opacity: 0.52; }
-  50% { opacity: 0.9; }
-}
-
-.touchline-skeleton { animation: touchline-skeleton-pulse 1.35s ease-in-out infinite; }
+.touchline-skeleton { opacity: .75; }
 
 /* Desktop league tabs and standings controls */
 @media (min-width: 900px) {
@@ -778,3 +773,37 @@ html:has(.touchline-bottom-nav) { scroll-padding-bottom: var(--tl-nav-clearance)
   *, *::before, *::after { scroll-behavior: auto !important; }
   .touchline-public-shell .animate-pulse, .touchline-public-shell .animate-spin { animation: none !important; }
 }
+
+/* Touchline brand audit: readable labels, useful motion and accessible controls. */
+html { --tl-focus-outer: #000000; --tl-focus-inner: #FFFFFF; }
+html[data-theme="dark"] { --tl-focus-outer: #FFFFFF; --tl-focus-inner: #000000; }
+::selection { color: #FFFFFF; background: #006F40; }
+.touchline-public-shell :is(a[href], button:not(:disabled), select:not(:disabled)) { cursor: pointer; }
+.touchline-public-shell :is(a[href], button, select, input, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--tl-focus-outer); outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--tl-focus-inner);
+}
+.touchline-public-shell :is(.tl-competition-tabrail, .touchline-bottom-nav, .tl-standings-card) :focus-visible { outline-offset: -3px; }
+.touchline-public-shell :is(.tl-competition-season, .tl-competition-follow, .tl-competition-tabrail > button,
+  .tl-standings-segment > button, .tl-standings-scope, .tl-discovery-tabs button,
+  .tl-discovery-state button, .tl-discovery-state a, .tl-discovery-header-action,
+  .tl-profile-section-head select, .tl-refresh-notice button) { min-height: 44px; }
+.tl-discovery-header-action { display: inline-flex; align-items: center; }
+.tl-standings-team { min-height: 44px; }
+.tl-standings-marker, .tl-standings-legend > span { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%); }
+html[data-theme="light"] [data-qualification="secondary"] { box-shadow: inset 0 0 0 1px #796000; }
+.tl-news-body { font-size: 16px; line-height: 1.65; max-width: 65ch; }
+.tl-news-featured p { font-size: 14px; }
+.tl-news-date, .tl-news-meta, .tl-profile-person-meta, .tl-profile-club small { font-size: 12px; }
+.tl-news-article h1, .tl-discovery-header h1 { text-wrap: balance; }
+.tl-profile-avatar { background: var(--tl-crest-bg); color: var(--tl-crest-ink); }
+@media (hover: hover) {
+  .touchline-public-shell :is(.tl-discovery-result-link, .tl-news-story, .tl-profile-person, .tl-standings-team):hover { background: rgb(127 127 127 / 7%); }
+  .touchline-public-shell :is(.tl-discovery-header-action, .tl-news-related a):hover { text-decoration: underline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touchline-public-shell *, .touchline-public-shell *::before, .touchline-public-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+.touchline-public-shell :is(.tl-competition-header, .tl-profile-header) :focus-visible { outline-color: #FFFFFF; box-shadow: 0 0 0 2px #000000; }
+.tl-news-body { margin-inline: auto; }

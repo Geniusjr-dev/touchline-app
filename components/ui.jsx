@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 import { useState } from "react";
 import Link from "next/link";
 import { Shield } from "lucide-react";
@@ -21,7 +22,7 @@ export function Crest({ logo, size = 26, ring, label = "" }) {
       {showLogo ? (
         // Supabase public media URLs are administrator-controlled team assets.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt={label ? `${label} logo` : ""} onError={() => setFailedLogo(logo)} style={{ width: "100%", height: "100%", objectFit: "contain", background: "transparent", filter: "none" }} />
+        <img src={logo} width={size} height={size} alt={label ? `${label} logo` : ""} onError={() => setFailedLogo(logo)} style={{ width: "100%", height: "100%", objectFit: "contain", background: "transparent", filter: "none" }} />
       ) : <Shield aria-hidden="true" size={size * 0.56} strokeWidth={1.7} />}
     </span>
   );
@@ -61,7 +62,7 @@ export function BottomNav({ t, active = "Matches" }) {
           </Link>
         ))}
       </div>
-      <Link href="/search" aria-label="Search teams, competitions and players" className="touchline-nav-search pointer-events-auto">
+      <Link href="/search" aria-label="Search teams, competitions and players" aria-current={active === "Search" ? "page" : undefined} className="touchline-nav-search pointer-events-auto">
         <NavigationIcon name="Search" />
       </Link>
     </nav>
@@ -81,12 +82,12 @@ export function StatusChip({ m, t, now }) {
     whiteSpace: "nowrap",
   };
   if (m.status === "live" || m.status === "et_live") return (
-    <span className="inline-flex items-center justify-center" style={{ ...base, color: "#07130B", background: t.green, fontSize: "var(--type-label)" }}>
+    <span className="inline-flex items-center justify-center" style={{ ...base, color: contrastInk(t.green), background: t.green, fontSize: "var(--type-label)" }}>
       {m.status === "et_live" ? "ET " : ""}{liveMinute(m, now)}
     </span>
   );
-  if (m.status === "ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.yellow, background: t.chip }}>HT</span>;
-  if (m.status === "et_ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.yellow, background: t.chip }}>ET HT</span>;
+  if (m.status === "ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.warningText, background: t.chip }}>HT</span>;
+  if (m.status === "et_ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.warningText, background: t.chip }}>ET HT</span>;
   if (m.status === "ft") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.dim, background: t.chip }}>FT</span>;
   if (m.status === "awarded") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.text, background: t.chip }}>AWD</span>;
   if (m.status === "postponed") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.dim, background: t.chip }}>PP</span>;

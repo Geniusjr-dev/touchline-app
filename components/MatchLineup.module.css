@@ -24,8 +24,10 @@
   min-height: 720px;
   aspect-ratio: 1 / 1.88;
   overflow: hidden;
-  --stripe-direction: 0deg;
-  background: repeating-linear-gradient(var(--stripe-direction), #087e51 0%, #087e51 10%, #0b8153 10%, #0b8153 20%);
+  background-color: #087e51;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath fill='%230b8153' d='M0 0H2V1H0Z'/%3E%3C/svg%3E");
+  background-size: 100% 20%;
+  background-repeat: repeat-y;
   container-type: size;
 }
 
@@ -103,7 +105,7 @@
 @media (min-width: 900px) {
   .content { width: min(100%, 64rem); padding-inline: 16px; }
   .board { grid-template-areas: "home away" "field field"; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .field { min-height: 548px; aspect-ratio: 1.72; --stripe-direction: 90deg; }
+  .field { min-height: 548px; aspect-ratio: 1.72; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath fill='%230b8153' d='M1 0H2V2H1Z'/%3E%3C/svg%3E"); background-size: 20% 100%; background-repeat: repeat-x; }
   .markings {
     inset: 50% auto auto 50%;
     width: 100cqh;

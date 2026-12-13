@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 /* eslint-disable @next/next/no-img-element */
 
 import CompetitionLink from "@/components/CompetitionLink";
@@ -69,7 +70,7 @@ export default function LeaguesHome() {
         {loadError && (
           <div className="rounded-2xl text-center" style={{ background: t.card, padding: 24 }}>
             <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{loadError}</div>
-            <button type="button" onClick={() => load(true)} className="rounded-full" style={{ marginTop: 12, background: t.accent, color: "#07130B", padding: "9px 16px", fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
+            <button type="button" onClick={() => load(true)} className="rounded-full" style={{ marginTop: 12, background: t.accent, color: contrastInk(t.accent), padding: "9px 16px", fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
           </div>
         )}
         {data && competitions.length === 0 && (
@@ -102,7 +103,7 @@ export default function LeaguesHome() {
               <span className="block truncate" style={{ color: t.text, fontSize: "var(--type-emphasis)" }}>{competition.name}</span>
             </span>
             {competition.liveCount > 0 && (
-              <span className="rounded-full" style={{ color: "#07130B", background: t.accent, padding: "5px 8px", fontSize: "var(--type-badge)", fontWeight: 900, marginRight: 5 }}>LIVE</span>
+              <span className="rounded-full" style={{ color: contrastInk(t.accent), background: t.accent, padding: "5px 8px", fontSize: "var(--type-badge)", fontWeight: 900, marginRight: 5 }}>LIVE</span>
             )}
           </CompetitionLink>
             ))}

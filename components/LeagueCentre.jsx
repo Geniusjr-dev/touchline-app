@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 /* eslint-disable @next/next/no-img-element */
 
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
@@ -236,7 +237,7 @@ function RankingCard({ title, records, valueKey, suffix = "", accent, kind, t, o
           <span className="min-w-0" style={{ flex: 1 }}>
             <span className="block truncate" style={{ fontSize: "var(--type-body)" }}>{record.name}</span>
           </span>
-          <span className={index === 0 ? "rounded-full" : ""} style={{ minWidth: 40, textAlign: "center", background: index === 0 ? accent : "transparent", color: index === 0 ? "#FFFFFF" : t.text, padding: index === 0 ? "5px 8px" : "5px 2px", fontSize: "var(--type-body)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
+          <span className={index === 0 ? "rounded-full" : ""} style={{ minWidth: 40, textAlign: "center", background: index === 0 ? accent : "transparent", color: index === 0 ? contrastInk(accent) : t.text, padding: index === 0 ? "5px 8px" : "5px 2px", fontSize: "var(--type-body)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
         </div>
       ))}
     </button>
@@ -330,7 +331,7 @@ function TeamOfWeek({ rounds, t }) {
         <div><h2 style={{ margin: 0, fontSize: "var(--type-subheading)" }}>Team of the Week</h2><div style={{ color: t.dim, fontSize: "var(--type-caption)", marginTop: 3 }}>Touchline rating</div></div>
         <select value={selectedRound.label} onChange={(event) => setRoundLabel(event.target.value)} style={filterSelect(t)}>{rounds.map((round) => <option key={round.label} value={round.label}>{round.label}</option>)}</select>
       </div>
-      <div className="relative overflow-hidden rounded-2xl" style={{ minHeight: 610, padding: "30px 10px 24px", background: "linear-gradient(90deg, #087447 0 50%, #0A7D4C 50% 100%)", border: "1px solid rgba(255,255,255,0.18)" }}>
+      <div className="relative overflow-hidden rounded-2xl" style={{ minHeight: 610, padding: "30px 10px 24px", background: "#087447", border: "1px solid rgba(255,255,255,0.18)" }}>
         <PitchLines />
         <TotwRow players={groups.forward} t={t} />
         <TotwRow players={groups.midfielder} t={t} />
@@ -348,7 +349,7 @@ function TotwRow({ players, t }) {
     <div key={player.id} className="flex flex-col items-center" style={{ width: `${Math.min(30, 94 / players.length)}%`, minWidth: 62 }}>
       <div className="relative">
         <PlayerPhoto player={player} size={54} t={t} light />
-        <span className="absolute rounded-full" style={{ right: -9, top: -5, background: player.rating >= 8 ? "#1275DF" : player.rating >= 7 ? "#20A867" : "#E08B21", color: "#FFFFFF", padding: "4px 6px", fontSize: "var(--type-badge)", fontWeight: 900, border: "2px solid rgba(255,255,255,0.8)" }}>{player.rating.toFixed(1)}</span>
+        <span className="absolute rounded-full" style={{ right: -9, top: -5, background: player.rating >= 8 ? "#1275DF" : player.rating >= 7 ? "#20A867" : "#E08B21", color: contrastInk(player.rating >= 8 ? "#1275DF" : player.rating >= 7 ? "#20A867" : "#E08B21"), padding: "4px 6px", fontSize: "var(--type-badge)", fontWeight: 900, border: "2px solid rgba(255,255,255,0.8)" }}>{player.rating.toFixed(1)}</span>
       </div>
       <div className="flex items-center gap-1 rounded-full" style={{ marginTop: 5, padding: "4px 7px", background: "rgba(0,0,0,0.62)", maxWidth: "100%" }}>
         {player.team && <Crest color={player.team.color} logo={player.team.logoUrl} label={player.team.name} size={15} ring="rgba(255,255,255,0.3)" />}
@@ -458,7 +459,7 @@ function LeagueShell({ t, error, onRetry }) {
         <main className="mx-auto max-w-4xl px-4 py-6">
           <div className="rounded-2xl p-5 text-center" style={{ background: t.card }}>
             <p role="alert">{error}</p>
-            <button type="button" onClick={() => onRetry(true)} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: t.accent, color: "#07130B" }}>Try again</button>
+            <button type="button" onClick={() => onRetry(true)} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: t.accent, color: contrastInk(t.accent) }}>Try again</button>
             <Link href="/leagues" className="mt-3 block text-sm font-semibold">Back to leagues</Link>
           </div>
         </main>

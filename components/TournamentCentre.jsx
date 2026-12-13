@@ -33,7 +33,7 @@ function Standings({ season, t }) {
     {groups.map(({ group, rows }) => <StandingsCard key={group} title={`Group ${String.fromCharCode(64 + group)}`} rows={rows} markerFor={markerFor} view={view} t={t} />)}
     {result.ranked.length > 0 && <StandingsCard title="Best third-placed teams" rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
     <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(result.roundLabel)}</div>
-    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
+    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
   </div>;
 }
 
@@ -109,7 +109,7 @@ function Knockout({ matches, teams, t, finalTrophy }) {
         <div className="absolute flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: centerX, bottom: height - centerY + BRACKET.cardHeight / 2 + 12 }}>
           {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-[52px] w-auto object-contain" />
             : <Trophy aria-hidden="true" strokeWidth={1.4} className="h-[52px] w-[52px]" style={{ color: winner ? "#d7ae49" : t.dim, opacity: winner ? 1 : 0.48 }} />}
-          <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: t.dim }}>Champion</span>
+          <span className="text-[12px] font-semibold" style={{ color: t.dim }}>Champion</span>
           {winner && <div className="flex w-full items-center justify-center gap-1"><TeamMark id={winner} teams={teams} t={t} size={19} /><strong className="truncate text-[10px]" title={teamName(teams, winner)}>{teamName(teams, winner)}</strong></div>}
         </div>
         {!hasFinal && <span className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center text-[10px]" style={{ left: centerX, top: centerY, color: t.dim }}>Final not scheduled</span>}

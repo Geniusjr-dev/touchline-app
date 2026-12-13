@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
 import { leagueScopedRows, qualificationMarker, qualificationDisplayLabel } from "@/lib/standings-display.mjs";
 import { competitionPagePath } from "@/lib/home-fixtures.mjs";
@@ -41,14 +42,7 @@ function hasKnownScorer(player) {
   return Boolean(name && !["unknown", "unknown scorer", "unknown player", "n/a", "na"].includes(name));
 }
 
-function readableTextColor(color) {
-  const hex = String(color || "").replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(hex)) return "#FFFFFF";
-  const red = parseInt(hex.slice(0, 2), 16);
-  const green = parseInt(hex.slice(2, 4), 16);
-  const blue = parseInt(hex.slice(4, 6), 16);
-  return (red * 299 + green * 587 + blue * 114) / 1000 > 155 ? "#07130B" : "#FFFFFF";
-}
+const readableTextColor = contrastInk;
 
 function MonoFootball({ size = 14, color = "#FFFFFF" }) {
   return (
@@ -135,7 +129,7 @@ function LiveMatchClock({ match, theme, announcedStoppage }) {
   }, []);
   return (
     <span className="inline-flex items-center gap-1.5" style={{ color: theme.red, fontSize: "var(--type-caption)", fontWeight: 700, marginTop: 3 }}>
-      <span className="inline-block rounded-full animate-pulse" style={{ width: 6, height: 6, background: theme.red }} />
+      <span className="inline-block rounded-full" style={{ width: 6, height: 6, background: theme.red }} />
       {match.status === "et_live" ? "ET " : ""}{formatMatchClock(match, clockNow)}{announcedStoppage ? ` · +${announcedStoppage} added` : ""}
     </span>
   );
@@ -512,7 +506,7 @@ function MatchPageShell({ t, onBack, error, onRetry }) {
       {error && (
         <div className="mx-3 mt-4 rounded-2xl" style={{ padding: 18, background: t.card, color: t.text }}>
           <div style={{ fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{error}</div>
-          <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: 9, background: t.accent, color: "#07130B", fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
+          <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: 9, background: t.accent, color: contrastInk(t.accent), fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
         </div>
       )}
       <BottomNav t={t} active="Matches" />
@@ -712,7 +706,7 @@ function LineupAvatar({ photoUrl }) {
   return <span className={lineupStyles.avatar}>
     {photoUrl && photoUrl !== failedUrl ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={photoUrl} alt="" onError={() => setFailedUrl(photoUrl)} />
+      <img src={photoUrl} width={64} height={64} alt="" onError={() => setFailedUrl(photoUrl)} />
     ) : (
       <svg aria-hidden="true" viewBox="0 0 50 50" width="100%" height="100%">
         <path fill="#d9ddda" d="M25 7c-7 0-12 6-12 13 0 6 3 10 7 13v4c-7 2-12 7-14 13h38c-2-6-7-11-14-13v-4c4-3 7-7 7-13 0-7-5-13-12-13Z" />
@@ -934,10 +928,10 @@ function Ev({ e, t }) {
   if (e.type === "goal") return <GoalEvent e={e} t={t} />;
   const icon = e.type === "yellow" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.yellow, display: "inline-block" }} />
     : e.type === "red" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.red, display: "inline-block" }} />
-    : e.type === "miss" ? <span className="inline-flex items-center justify-center" style={{ position: "relative", width: 18, height: 18 }}><MonoFootball size={15} color={t.text} /><span className="inline-flex items-center justify-center rounded-full" style={{ position: "absolute", right: -4, bottom: -3, width: 10, height: 10, background: t.red }}><X size={8} color="#fff" strokeWidth={4} /></span></span>
+    : e.type === "miss" ? <span className="inline-flex items-center justify-center" style={{ position: "relative", width: 18, height: 18 }}><MonoFootball size={15} color={t.text} /><span className="inline-flex items-center justify-center rounded-full" style={{ position: "absolute", right: -4, bottom: -3, width: 10, height: 10, background: t.red }}><X size={8} color={contrastInk(t.red)} strokeWidth={4} /></span></span>
     : <span className="inline-flex flex-col items-center" style={{ gap: 2 }}>
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.green }}><ArrowUp size={10} color="#fff" strokeWidth={3} /></span>
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.red }}><ArrowDown size={10} color="#fff" strokeWidth={3} /></span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.green }}><ArrowUp size={10} color={contrastInk(t.green)} strokeWidth={3} /></span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.red }}><ArrowDown size={10} color={contrastInk(t.red)} strokeWidth={3} /></span>
       </span>;
   const body = (align) => {
     if (e.type === "sub") {
@@ -1273,9 +1267,9 @@ function TableTab({ t, m, rows }) {
     <StandingsCard title={title} rows={scopedRows} view={view} t={t} markerFor={markerFor} highlightIds={[m.home, m.away]} liveHighlight={live} />
     {qualification && scope === "overall" && <>
       <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>
-      {qualification.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>}
+      {qualification.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>}
     </>}
-    {competitionType === "league" && <div className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Champion position</div>}
+    {competitionType === "league" && <div className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Champion position</div>}
   </div>;
 }
 
@@ -1296,7 +1290,7 @@ function H2H({ t, h, a, homeId, awayId, meetings }) {
       <Card t={t} style={{ overflow: "hidden", padding: "18px 14px 16px" }}>
         <div className="grid grid-cols-3" style={{ gap: 8 }}>
           <H2HCount value={record.homeWins} label="Won" color={h.color} textColor={readableTextColor(h.color)} t={t} />
-          <H2HCount value={record.draws} label="Drawn" color={t.drawPill} textColor="#FFFFFF" t={t} />
+          <H2HCount value={record.draws} label="Drawn" color={t.drawPill} textColor={contrastInk(t.drawPill)} t={t} />
           <H2HCount value={record.awayWins} label="Won" color={a.color} textColor={readableTextColor(a.color)} t={t} />
         </div>
         <div className="flex overflow-hidden" style={{ height: 5, borderRadius: 99, marginTop: 16, background: t.track }}>
@@ -1314,7 +1308,7 @@ function H2H({ t, h, a, homeId, awayId, meetings }) {
             <Link key={meeting.id} href={`/match/${meeting.id}`} style={{ display: "block", padding: "13px 12px", borderBottom: index === meetings.length - 1 ? "none" : `1px solid ${t.divider}` }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
                 <span style={{ color: t.dim, fontSize: "var(--type-badge)", fontWeight: 650 }}>{formatH2HDate(meeting.date)}</span>
-                <span style={{ color: t.dim, background: t.chip, borderRadius: 99, padding: "4px 8px", fontSize: "var(--type-badge)", fontWeight: 800, textTransform: "uppercase" }}>{meeting.competitionName}</span>
+                <span style={{ color: t.dim, background: t.chip, borderRadius: 99, padding: "4px 8px", fontSize: "var(--type-badge)", fontWeight: 600 }}>{meeting.competitionName}</span>
               </div>
               <div className="grid items-center" style={{ gridTemplateColumns: "32px minmax(0, 1fr)", columnGap: 5 }}>
                 <span className="inline-flex items-center justify-center rounded-full" style={{ width: 30, height: 22, background: t.chip, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }}>FT</span>

@@ -1,4 +1,5 @@
 "use client";
+import { contrastInk } from "@/lib/design-system.mjs";
 
 import { useEffect, useMemo, useRef } from "react";
 import { X } from "lucide-react";
@@ -74,7 +75,7 @@ export default function MatchDateCalendar({ open, selectedDate, oldestMatchDate,
           <button type="button" onClick={onClose} aria-label="Close calendar" className="flex items-center justify-center rounded-full" style={{ width: 46, height: 46, background: t.pill, color: t.text }}>
             <X size={25} />
           </button>
-          <button type="button" onClick={() => { onSelect(todayKey); onClose(); }} className="rounded-full" style={{ height: 46, minWidth: 104, padding: "0 24px", background: t.accent, color: "#07130B", fontSize: "var(--type-emphasis)" }}>
+          <button type="button" onClick={() => { onSelect(todayKey); onClose(); }} className="rounded-full" style={{ height: 46, minWidth: 104, padding: "0 24px", background: t.accent, color: contrastInk(t.accent), fontSize: "var(--type-emphasis)" }}>
             Today
           </button>
         </div>
@@ -103,7 +104,7 @@ export default function MatchDateCalendar({ open, selectedDate, oldestMatchDate,
                         aria-pressed={selectedDay}
                         onClick={() => { onSelect(dayKey); onClose(); }}
                         className="justify-self-center rounded-full"
-                        style={{ width: 42, height: 42, color: selectedDay ? "#07130B" : t.text, background: selectedDay ? t.accent : "transparent", border: currentDay && !selectedDay ? `1px solid ${t.accent}` : "1px solid transparent", fontSize: "var(--type-emphasis)" }}
+                        style={{ width: 42, height: 42, color: selectedDay ? contrastInk(t.accent) : t.text, background: selectedDay ? t.accent : "transparent", border: currentDay && !selectedDay ? `1px solid ${t.accent}` : "1px solid transparent", fontSize: "var(--type-emphasis)" }}
                       >
                         {day.getDate()}
                       </button>

@@ -2,6 +2,7 @@
 
 import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
+import CompetitionLink from "@/components/CompetitionLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ShieldCheck, Trophy } from "lucide-react";
@@ -412,7 +413,7 @@ function Trophies({ state, t }) {
             <div className="flex items-center gap-3 p-4" style={{ background: t.chip }}>
               {group.imageUrl ? <Photo src={group.imageUrl} name={group.name} size={32} color="transparent" /> : <Trophy size={28} color={t.yellow} />}
               <div>
-                <h2 className="font-bold">{group.competitionId ? <Link href={`/league/${group.competitionId}`}>{group.name}</Link> : group.name}</h2>
+                <h2 className="font-bold">{group.competitionId ? <CompetitionLink competitionId={group.competitionId} href={`/league/${group.competitionId}`}>{group.name}</CompetitionLink> : group.name}</h2>
                 {group.country && <p style={{ color: t.dim }}>{group.country}</p>}
               </div>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import Link from "next/link";
+import CompetitionLink from "@/components/CompetitionLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, Trophy } from "lucide-react";
 import { BottomNav } from "@/components/ui";
@@ -83,7 +83,8 @@ export default function LeaguesHome() {
           return <section key={type} className="mb-5">
             <h2 className="mb-3 px-1" style={{ fontSize: "var(--type-subheading)" }}>{type === "league" ? "Leagues" : "Tournaments"}</h2>
             {entries.map((competition) => (
-          <Link
+          <CompetitionLink
+            competitionId={competition.id}
             href={`/league/${competition.id}`}
             key={competition.id}
             className="flex items-center rounded-2xl active:opacity-70"
@@ -100,7 +101,7 @@ export default function LeaguesHome() {
             {competition.liveCount > 0 && (
               <span className="rounded-full" style={{ color: "#07130B", background: t.accent, padding: "5px 8px", fontSize: "var(--type-badge)", fontWeight: 900, marginRight: 5 }}>LIVE</span>
             )}
-          </Link>
+          </CompetitionLink>
             ))}
           </section>;
         })}

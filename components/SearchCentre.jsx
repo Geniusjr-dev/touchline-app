@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import CompetitionLink from "@/components/CompetitionLink";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Search, X } from "lucide-react";
 import { Crest } from "@/components/ui";
@@ -99,7 +100,9 @@ export default function SearchCentre() {
                   {row.detail && <span className="block text-sm" style={{ color: t.dim }}>{row.detail}</span>}
                 </span></>;
                 const classes = "flex min-h-14 items-center gap-3 px-3 py-2";
-                return <li key={row.id}>{row.href ? <Link href={row.href} className={classes}>{contents}</Link>
+                const isCompetition = title === "Competitions";
+                const ResultLink = isCompetition ? CompetitionLink : Link;
+                return <li key={row.id}>{row.href ? <ResultLink {...(isCompetition ? { competitionId: row.id } : {})} href={row.href} className={classes}>{contents}</ResultLink>
                   : <div className={classes}>{contents}</div>}</li>;
               })}
             </ul>

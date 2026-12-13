@@ -3,6 +3,7 @@
 
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
 import CompetitionHeader from "@/components/CompetitionHeader";
+import CompetitionLink, { warmCompetition } from "@/components/CompetitionLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,7 +41,8 @@ function dateLabel(date, includeYear = true) {
 export default function LeagueCentre({ id, tournamentView, tournamentEdition }) {
   const { t } = useTheme();
   const router = useRouter();
-  const [state, setState] = useState(() => peekLeagueCentre(id));
+  const openSeason = (seasonId) => { warmCompetition(seasonId); router.push(`/league/${seasonId}`); };
+  const [state, setState] = useState(() => peekLeagueCentre(id, { allowStale: true }));
   const [tab, setTab] = useState("Table");
   const [loadError, setLoadError] = useState("");
   const [now, setNow] = useState(0);
@@ -94,13 +96,13 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
         <div><Link href="/">Matches</Link><Link href="/leagues">Leagues</Link></div>
       </nav>
       <CompetitionHeader competition={state.competition} seasons={state.seasons} seasonKey={(season) => season.id} seasonValue={id}
-        onSeasonChange={(seasonId) => router.push(`/league/${seasonId}`)} followId={id} tabs={TABS} tab={tab} onTabChange={setTab} t={t} />
+        onSeasonChange={openSeason} followId={id} tabs={TABS} tab={tab} onTabChange={setTab} t={t} />
 
       <main className="touchline-public-content" style={{ paddingTop: 6 }}>
         {tab === "Table" && <CompetitionTable t={t} competition={state.competition} rows={state.table} />}
         {tab === "Fixtures" && <Fixtures matches={state.matches} teams={state.teams} t={t} now={now} />}
-        {tab === "Player stats" && <PlayerStatistics records={state.playerStats} t={t} competition={state.competition} seasons={state.seasons} seasonId={id} themeColor={themeColor} onSeasonChange={(seasonId) => router.push(`/league/${seasonId}`)} />}
-        {tab === "Team stats" && <TeamStatistics records={state.teamStats} t={t} competition={state.competition} seasons={state.seasons} seasonId={id} themeColor={themeColor} onSeasonChange={(seasonId) => router.push(`/league/${seasonId}`)} />}
+        {tab === "Player stats" && <PlayerStatistics records={state.playerStats} t={t} competition={state.competition} seasons={state.seasons} seasonId={id} themeColor={themeColor} onSeasonChange={openSeason} />}
+        {tab === "Team stats" && <TeamStatistics records={state.teamStats} t={t} competition={state.competition} seasons={state.seasons} seasonId={id} themeColor={themeColor} onSeasonChange={openSeason} />}
         {tab === "Transfers" && <div style={{ minHeight: "64vh" }} />}
         {tab === "TOTW" && <TeamOfWeek rounds={state.teamOfWeek} t={t} />}
         {tab === "Seasons" && <Seasons seasons={state.seasons} competition={state.competition} t={t} />}
@@ -362,8 +364,9 @@ function Seasons({ seasons, t }) {
   return (
     <div className="league-seasons-grid">
       {seasons.map((season) => (
-        <Link
+        <CompetitionLink
           key={season.id}
+          competitionId={season.id}
           href={`/league/${season.id}`}
           className="league-season-card block rounded-2xl active:opacity-70"
           style={{ background: t.card, border: `1px solid ${t.divider}` }}
@@ -381,7 +384,7 @@ function Seasons({ seasons, t }) {
               No standings recorded yet.
             </p>
           )}
-        </Link>
+        </CompetitionLink>
       ))}
       <style jsx global>{`
         .league-seasons-grid {
@@ -447,17 +450,25 @@ function EmptyCard({ t, children }) {
 function LeagueShell({ t, error, onRetry }) {
   return (
     <div style={{ background: t.bg, color: t.text, minHeight: "100vh", paddingBottom: 82 }}>
-      <main className="mx-auto max-w-4xl px-4 py-6">
-        <Link href="/leagues" className="inline-flex min-h-11 items-center gap-2 font-semibold">
-          <ChevronLeft size={20} aria-hidden="true" /> Competitions
-        </Link>
-        {error ? (
-          <div className="mt-4 rounded-2xl p-5 text-center" style={{ background: t.card }}>
+      {error ? (
+        <main className="mx-auto max-w-4xl px-4 py-6">
+          <div className="rounded-2xl p-5 text-center" style={{ background: t.card }}>
             <p role="alert">{error}</p>
-            <button type="button" onClick={onRetry} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: t.accent, color: "#07130B" }}>Try again</button>
+            <button type="button" onClick={() => onRetry(true)} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: t.accent, color: "#07130B" }}>Try again</button>
+            <Link href="/leagues" className="mt-3 block text-sm font-semibold">Back to leagues</Link>
           </div>
-        ) : null}
-      </main>
+        </main>
+      ) : (
+        <main aria-busy="true" aria-label="Loading competition" className="mx-auto max-w-4xl px-3 py-4">
+          <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
+            <div className="h-28 rounded-xl" style={{ background: t.seg }} />
+            <div className="h-10 rounded-full" style={{ background: t.seg }} />
+            <div className="rounded-xl p-3" style={{ background: t.card }}>
+              {[0, 1, 2, 3].map((row) => <div key={row} className="my-3 h-7 rounded-md" style={{ background: t.seg }} />)}
+            </div>
+          </div>
+        </main>
+      )}
       <BottomNav t={t} active="Leagues" />
     </div>
   );

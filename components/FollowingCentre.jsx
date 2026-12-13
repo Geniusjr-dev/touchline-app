@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CompetitionLink from "@/components/CompetitionLink";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { BottomNav, Crest, StatusChip } from "@/components/ui";
@@ -75,10 +76,11 @@ export default function FollowingCentre() {
             {saved.map((item) => {
               const current = type === "team" ? feed?.teams?.[item.id] : type === "competition" ? feed?.competitions?.find((entry) => entry.id === item.id) : null;
               const name = current?.name || item.name;
+              const SavedLink = type === "competition" ? CompetitionLink : Link;
               return <div key={item.id} className="flex min-h-12 items-center gap-2">
-                <Link href={href + encodeURIComponent(item.id)} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
+                <SavedLink {...(type === "competition" ? { competitionId: item.id } : {})} href={href + encodeURIComponent(item.id)} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
                   {type !== "match" && <Crest logo={current?.logoUrl || item.logoUrl} size={25} />}{name}
-                </Link>
+                </SavedLink>
                 <button type="button" className="grid h-10 w-10 shrink-0 place-items-center rounded-full" aria-label={`Unfollow ${name}`} onClick={() => {
                   if (!toggleFollow(item)) setFailed(true);
                 }}><X size={17} /></button>

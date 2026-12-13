@@ -2,6 +2,7 @@
 import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
 import { leagueScopedRows, qualificationMarker, qualificationDisplayLabel } from "@/lib/standings-display.mjs";
 import { competitionPagePath } from "@/lib/home-fixtures.mjs";
+import CompetitionLink, { warmCompetition } from "@/components/CompetitionLink";
 import FollowButton from "@/components/FollowButton";
 import lineupStyles from "./MatchLineup.module.css";
 import { shootoutProgress } from "@/lib/live-shootout.mjs";
@@ -255,6 +256,12 @@ export default function MatchCentre({ id }) {
       tableRequestRef.current = "";
     });
   }, [state?.match]);
+
+  const competitionId = state?.match?.competitionId;
+  const competitionType = state?.match?.competitionType;
+  useEffect(() => {
+    if (["league", "tournament"].includes(competitionType)) warmCompetition(competitionId);
+  }, [competitionId, competitionType]);
 
   if (!state) return <MatchPageShell t={t} onBack={goBack} error={loadError} onRetry={load} />;
   const { match: m, teams, detail: d } = state;
@@ -825,7 +832,7 @@ function FactsPreview({ t, m, d, started }) {
       <Card t={t}>
         <div className="px-4 py-3 flex items-center gap-3"><Calendar size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 650 }}>{matchDateLabel(m.date, m.time)}</span></div>
         <div style={{ height: 1, background: t.divider }} />
-        <div className="px-4 py-3 flex items-center gap-3"><>{competitionHref ? <Link href={competitionHref} className="tl-match-competition-link" style={{ color: t.text }}>{competition}<span aria-hidden="true">›</span></Link> : <span style={{ color: t.text, fontSize: "var(--type-body)" }}>{competition}</span>}</></div>
+        <div className="px-4 py-3 flex items-center gap-3"><>{competitionHref ? <CompetitionLink competitionId={m.competitionId} href={competitionHref} className="tl-match-competition-link" style={{ color: t.text }}>{competition}<span aria-hidden="true">›</span></CompetitionLink> : <span style={{ color: t.text, fontSize: "var(--type-body)" }}>{competition}</span>}</></div>
         {m.refereeName && <div style={{ height: 1, background: t.divider }} />}
         {m.refereeName && <div className="px-4 py-3 flex items-center gap-3"><Disc3 size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}>Referee <b>{m.refereeName}</b></span></div>}
       </Card>

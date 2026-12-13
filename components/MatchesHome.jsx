@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import Link from "next/link";
+import CompetitionLink from "@/components/CompetitionLink";
 import { Menu, ChevronUp, ChevronDown, Trophy, Zap } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { getHome, getMatch } from "@/lib/db";
@@ -128,7 +129,7 @@ function Group({ c, teams, t, now }) {
   return (
     <section className="fixture-group" style={{ background: t.card, borderColor: t.divider }} aria-label={heading}>
       <div className="fixture-group-header" style={{ background: t.groupHead }}>
-        {href ? <Link href={href} aria-label={`Open ${heading}`} title={heading} className="fixture-competition-link">{title}</Link>
+        {href ? <CompetitionLink competitionId={c.id} href={href} aria-label={`Open ${heading}`} title={heading} className="fixture-competition-link">{title}</CompetitionLink>
           : <div className="fixture-competition-link" title={heading}>{title}</div>}
         <button type="button" aria-label={`${open ? "Collapse" : "Expand"} ${heading} fixtures`} aria-expanded={open} aria-controls={fixturesId}
           onClick={() => setOpen((value) => !value)} className="fixture-collapse-button" style={{ color: t.dim }}>

@@ -1,9 +1,10 @@
 "use client";
+import { editionGroups } from "@/lib/admin-match-navigation.mjs";
 import { competitionLabel } from "@/lib/competition-name.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { createMatch, listCompetitionTeams, listCompetitions, listMatches, listTeams } from "@/lib/db";
+import { createMatch, listAdminTournamentEditions, listAdminEditionTeams, listCompetitionTeams, listCompetitions, listMatches, listTeams } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
 
@@ -15,6 +16,9 @@ export default function Matches() {
   const [home, setHome] = useState("");
   const [away, setAway] = useState("");
   const [comp, setComp] = useState("");
+  const [edition, setEdition] = useState("");
+  const [editions, setEditions] = useState([]);
+  const [editionsReady, setEditionsReady] = useState(false);
   const [groupNumber, setGroupNumber] = useState("");
   const [competitionTeams, setCompetitionTeams] = useState([]);
   const [matchDate, setMatchDate] = useState("");
@@ -45,23 +49,42 @@ export default function Matches() {
   }, [activeOrganizationId, role, user]);
   useEffect(() => { load(); }, [load]);
 
+  const selectedCompetition = comps.find((competition) => competition.id === comp);
+  const tournament = selectedCompetition?.competition_type === "tournament";
   useEffect(() => {
     let alive = true;
-    if (!comp) { setCompetitionTeams([]); return undefined; }
-    listCompetitionTeams(comp)
+    setEditions([]);
+    setEditionsReady(false);
+    if (!comp || !tournament) return undefined;
+    listAdminTournamentEditions(comp).then((rows) => {
+      if (!alive) return;
+      setEditions(editionGroups(rows, []));
+      setEditionsReady(true);
+    }).catch((error) => { if (alive) setErr(error.message || "Could not load tournament seasons."); });
+    return () => { alive = false; };
+  }, [comp, tournament]);
+
+  useEffect(() => {
+    let alive = true;
+    setCompetitionTeams([]);
+    if (!comp || (tournament && (!editionsReady || (editions.length && !edition)))) return undefined;
+    const request = tournament && edition ? listAdminEditionTeams(edition) : listCompetitionTeams(comp);
+    request
       .then((entries) => { if (alive) setCompetitionTeams(entries); })
       .catch((error) => { if (alive) setErr(error.message || "Could not load competition teams."); });
     return () => { alive = false; };
-  }, [comp]);
+  }, [comp, tournament, edition, editionsReady, editions.length]);
 
   async function make(e) {
     e.preventDefault();
     setErr("");
     if (!comp) return setErr("Choose a friendly, league or tournament competition.");
+    if (tournament && (!editionsReady || (editions.length && !editions.some((item) => item.id === edition)))) return setErr("Choose the tournament season.");
     if (!home || !away || home === away) return setErr("Pick two different teams.");
     if (!matchDate) return setErr("Choose the match date.");
     if (!kickoff) return setErr("Choose the kick-off time.");
     if (selectedCompetition?.competition_type === "tournament" && !groupNumber) return setErr("Choose the tournament group for this match.");
+    if (!eligibleTeams.some((team) => team.id === home) || !eligibleTeams.some((team) => team.id === away)) return setErr("Choose teams registered for the selected competition and group.");
     const { error } = await createMatch(
       activeOrganizationId,
       comp,
@@ -70,12 +93,11 @@ export default function Matches() {
       kickoff,
       matchDate,
       groupNumber ? Number(groupNumber) : null,
-      { round: matchRound, venueName, venueLocation, venueCapacity, venueSurface, weather, refereeName }
+      { editionId: edition || null, round: matchRound, venueName, venueLocation, venueCapacity, venueSurface, weather, refereeName }
     );
     if (error) return setErr(error.message);
     setHome(""); setAway(""); setKickoff(""); setMatchRound(""); setVenueName(""); setVenueLocation(""); setVenueCapacity(""); setVenueSurface("Grass"); setWeather(""); setRefereeName(""); load();
   }
-  const selectedCompetition = comps.find((competition) => competition.id === comp);
   const selectedHomeTeam = teams.find((team) => team.id === home) || null;
   const selectedAwayTeam = teams.find((team) => team.id === away) || null;
   const registeredTeamIds = new Set(competitionTeams
@@ -88,11 +110,11 @@ export default function Matches() {
     const grouped = comps.map((competition) => ({
       ...competition,
       matches: matches.filter((match) => match.competition_id === competition.id),
-    })).filter((competition) => competition.matches.length > 0);
+    })).filter((competition) => competition.matches.length > 0 || (role === "admin" && competition.competition_type === "tournament"));
     const unmatched = matches.filter((match) => !comps.some((competition) => competition.id === match.competition_id));
     if (unmatched.length) grouped.push({ id: "unassigned", name: "Unassigned matches", competition_type: "other", matches: unmatched });
     return grouped;
-  }, [comps, matches]);
+  }, [comps, matches, role]);
 
   return (
     <div>
@@ -103,16 +125,22 @@ export default function Matches() {
           <div className="admin-section-title" style={h3}>Create a new match</div>
           <div className="admin-match-form-grid">
           <Field label="Competition" className="admin-field-wide">
-            <select value={comp} onChange={(e) => { setComp(e.target.value); setGroupNumber(""); setHome(""); setAway(""); }} style={inp}>
+            <select value={comp} onChange={(e) => { setComp(e.target.value); setEdition(""); setEditions([]); setEditionsReady(false); setGroupNumber(""); setHome(""); setAway(""); }} style={inp}>
               <option value="">Choose format and competition</option>
               {comps.map((c) => <option key={c.id} value={c.id}>{competitionLabel(c.name, c.id)} · {c.competition_type || "tournament"}{c.sub ? ` · ${c.sub}` : ""}</option>)}
             </select>
           </Field>
+          {tournament && editions.length > 0 && <Field label="Tournament season" className="admin-field-wide">
+            <select value={edition} onChange={(event) => { setEdition(event.target.value); setGroupNumber(""); setHome(""); setAway(""); }} style={inp}>
+              <option value="">Choose season</option>
+              {editions.map((item) => <option key={item.id} value={item.id}>{item.label}{item.completed ? " (completed)" : ""}</option>)}
+            </select>
+          </Field>}
           {selectedCompetition?.competition_type === "tournament" && (
             <Field label="Tournament group">
               <select value={groupNumber} onChange={(e) => { setGroupNumber(e.target.value); setHome(""); setAway(""); }} style={inp}>
                 <option value="">Choose group</option>
-                {Array.from({ length: Number(selectedCompetition.group_count) || 0 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>Group {String.fromCharCode(64 + number)}</option>)}
+                {(edition ? [...new Set(competitionTeams.map((entry) => Number(entry.group_number)).filter((number) => number > 0))].sort((a, b) => a - b) : Array.from({ length: Number(selectedCompetition.group_count) || 0 }, (_, index) => index + 1)).map((number) => <option key={number} value={number}>Group {String.fromCharCode(64 + number)}</option>)}
               </select>
             </Field>
           )}
@@ -183,7 +211,7 @@ export default function Matches() {
       {err && <div style={{ color: "#F04444", background: "#301719", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 12 }}>{err}</div>}
 
       <div>
-        <div className="admin-section-title" style={{ ...h3, marginBottom: 10 }}>{role === "admin" ? "Matches by competition" : "Assigned matches by competition"}</div>
+        <div className="admin-section-title" style={{ ...h3, marginBottom: 10 }}>{role === "admin" ? "Matches by competition and season" : "Assigned matches by competition and season"}</div>
         {matches.length === 0 && <div style={{ ...card, color: "#8E939B", fontSize: 14 }}>{role === "admin" ? "No matches yet." : "No matches have been assigned to you."}</div>}
         <div className="admin-competition-grid">
         {competitionGroups.map((competition) => {
@@ -191,7 +219,7 @@ export default function Matches() {
           return (
             <Link key={competition.id} href={`/admin/matches/competition/${competition.id}`} className="admin-competition-card w-full flex items-center" style={{ ...card, padding: "16px 18px", gap: 14, color: "#FFFFFF", textAlign: "left", textDecoration: "none" }}>
                 <span className="inline-flex items-center justify-center rounded-full" style={{ width: 36, height: 36, background: "#22252A", color: "#4FC263", fontSize: 16 }}>🏆</span>
-                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "#8E939B", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled</span></span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "#8E939B", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled{competition.competition_type === "tournament" ? " · Select season" : ""}</span></span>
                 <ChevronRight size={22} color="#8E939B" />
             </Link>
           );

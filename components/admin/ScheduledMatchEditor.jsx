@@ -3,9 +3,11 @@
 import { competitionLabel } from "@/lib/competition-name.mjs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { matchReturnPath } from "@/lib/admin-match-navigation.mjs";
+import { knockoutRound } from "@/lib/tournament.mjs";
 import { ChevronLeft } from "lucide-react";
-import { deleteScheduledMatch, getMatchRaw, listCompetitionTeams, listCompetitions, listTeams, updateScheduledMatch } from "@/lib/db";
+import { deleteScheduledMatch, getMatchRaw, listCompetitionTeams, listAdminEditionTeams, listCompetitions, listTeams, updateScheduledMatch } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
 
@@ -29,6 +31,7 @@ function formValues(match) {
 
 export default function ScheduledMatchEditor({ id }) {
   const router = useRouter();
+  const origin = useSearchParams().get("returnTo");
   const { activeOrganizationId, role } = useAuth();
   const [match, setMatch] = useState(null);
   const [teams, setTeams] = useState([]);
@@ -65,18 +68,22 @@ export default function ScheduledMatchEditor({ id }) {
   useEffect(() => {
     let alive = true;
     if (!values?.competitionId) { setCompetitionTeams([]); return undefined; }
-    listCompetitionTeams(values.competitionId).then((entries) => { if (alive) setCompetitionTeams(entries); }).catch(() => { if (alive) setCompetitionTeams([]); });
+    const request = match?.edition_id && values.competitionId === match.competition_id ? listAdminEditionTeams(match.edition_id) : listCompetitionTeams(values.competitionId);
+    request.then((entries) => { if (alive) setCompetitionTeams(entries); }).catch(() => { if (alive) setCompetitionTeams([]); });
     return () => { alive = false; };
-  }, [values?.competitionId]);
+  }, [values?.competitionId, match?.edition_id, match?.competition_id]);
 
   const selectedCompetition = competitions.find((competition) => competition.id === values?.competitionId);
+  const backPath = matchReturnPath(match, origin);
+  const isKnockout = selectedCompetition?.competition_type === "tournament" && Boolean(knockoutRound(values?.round));
+  const groupNumbers = [...new Set([...competitionTeams.map((entry) => Number(entry.group_number)), Number(values?.groupNumber)].filter((number) => number > 0))].sort((a, b) => a - b);
   const selectedHome = teams.find((team) => team.id === values?.homeId) || null;
   const selectedAway = teams.find((team) => team.id === values?.awayId) || null;
   const eligibleTeams = useMemo(() => {
     if (!selectedCompetition || selectedCompetition.competition_type === "friendly") return teams;
-    const registered = new Set(competitionTeams.filter((entry) => selectedCompetition.competition_type !== "tournament" || Number(entry.group_number) === Number(values?.groupNumber)).map((entry) => entry.team_id));
-    return teams.filter((team) => registered.has(team.id));
-  }, [competitionTeams, selectedCompetition, teams, values?.groupNumber]);
+    const registered = new Set(competitionTeams.filter((entry) => selectedCompetition.competition_type !== "tournament" || isKnockout || Number(entry.group_number) === Number(values?.groupNumber)).map((entry) => entry.team_id));
+    return teams.filter((team) => registered.has(team.id) || team.id === values?.homeId || team.id === values?.awayId);
+  }, [competitionTeams, selectedCompetition, teams, values?.groupNumber, values?.homeId, values?.awayId, isKnockout]);
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
 
   async function save(event) {
@@ -84,9 +91,9 @@ export default function ScheduledMatchEditor({ id }) {
     setMessage("");
     setError("");
     if (role !== "admin") { setError("Only an administrator can edit a scheduled match."); return; }
-    if (!values.competitionId || !values.homeId || !values.awayId || values.homeId === values.awayId) { setError("Choose a competition and two different teams."); return; }
+    if (!values.competitionId || (!isKnockout && (!values.homeId || !values.awayId)) || (values.homeId && values.homeId === values.awayId)) { setError("Choose a competition and two different teams."); return; }
     if (!values.matchDate || !values.kickoff) { setError("Choose the date and kick-off time."); return; }
-    if (selectedCompetition?.competition_type === "tournament" && !values.groupNumber) { setError("Choose the tournament group."); return; }
+    if (selectedCompetition?.competition_type === "tournament" && !isKnockout && !values.groupNumber) { setError("Choose the tournament group."); return; }
     setBusy(true);
     const { data, error: saveError } = await updateScheduledMatch(id, values);
     setBusy(false);
@@ -101,13 +108,13 @@ export default function ScheduledMatchEditor({ id }) {
     const { error: deleteError } = await deleteScheduledMatch(id);
     setBusy(false);
     if (deleteError) { setError(deleteError.message); return; }
-    router.push("/admin/matches");
+    router.push(backPath);
   }
 
   return (
     <div>
       <div className="flex items-center gap-3" style={{ marginBottom: 18 }}>
-        <Link href="/admin/matches" aria-label="Back to matches" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "#1B1D20", border: "1px solid #2A2C30" }}><ChevronLeft size={20} /></Link>
+        <Link href={backPath} aria-label="Back to competition matches" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "#1B1D20", border: "1px solid #2A2C30" }}><ChevronLeft size={20} /></Link>
         <span><h1 style={{ fontSize: 20, margin: 0 }}>Edit scheduled match</h1><span className="block" style={{ color: "#8E939B", fontSize: 12, marginTop: 3 }}>Changes are allowed only before kick-off.</span></span>
       </div>
 
@@ -122,10 +129,10 @@ export default function ScheduledMatchEditor({ id }) {
             <SelectedTeam team={selectedAway} fallback="Choose away team" away />
           </div>
           <div style={formGrid}>
-            <Field label="Competition"><select value={values.competitionId} onChange={(event) => setValues((current) => ({ ...current, competitionId: event.target.value, groupNumber: "", homeId: "", awayId: "" }))} style={inp}><option value="">Choose competition</option>{competitions.map((competition) => <option key={competition.id} value={competition.id}>{competitionLabel(competition.name, competition.id)} · {competition.competition_type}</option>)}</select></Field>
-            {selectedCompetition?.competition_type === "tournament" && <Field label="Tournament group"><select value={values.groupNumber} onChange={(event) => setValues((current) => ({ ...current, groupNumber: event.target.value, homeId: "", awayId: "" }))} style={inp}><option value="">Choose group</option>{Array.from({ length: Number(selectedCompetition.group_count) || 0 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>Group {String.fromCharCode(64 + number)}</option>)}</select></Field>}
-            <Field label="Home team"><select value={values.homeId} onChange={(event) => set("homeId", event.target.value)} style={inp}><option value="">Choose home team</option>{eligibleTeams.map((team) => <option key={team.id} value={team.id}>{team.display_name || team.name}</option>)}</select></Field>
-            <Field label="Away team"><select value={values.awayId} onChange={(event) => set("awayId", event.target.value)} style={inp}><option value="">Choose away team</option>{eligibleTeams.filter((team) => team.id !== values.homeId).map((team) => <option key={team.id} value={team.id}>{team.display_name || team.name}</option>)}</select></Field>
+            <Field label="Competition"><select value={values.competitionId} disabled={Boolean(match?.edition_id)} onChange={(event) => setValues((current) => ({ ...current, competitionId: event.target.value, groupNumber: "", homeId: "", awayId: "" }))} style={inp}><option value="">Choose competition</option>{competitions.map((competition) => <option key={competition.id} value={competition.id}>{competitionLabel(competition.name, competition.id)} · {competition.competition_type}</option>)}</select></Field>
+            {selectedCompetition?.competition_type === "tournament" && !isKnockout && <Field label="Tournament group"><select value={values.groupNumber} onChange={(event) => setValues((current) => ({ ...current, groupNumber: event.target.value, homeId: "", awayId: "" }))} style={inp}><option value="">Choose group</option>{(match?.edition_id ? groupNumbers : Array.from({ length: Number(selectedCompetition.group_count) || 0 }, (_, index) => index + 1)).map((number) => <option key={number} value={number}>Group {String.fromCharCode(64 + number)}</option>)}</select></Field>}
+            <Field label="Home team"><select value={values.homeId} onChange={(event) => set("homeId", event.target.value)} style={inp}><option value="">{isKnockout ? "TBD" : "Choose home team"}</option>{eligibleTeams.map((team) => <option key={team.id} value={team.id}>{team.display_name || team.name}</option>)}</select></Field>
+            <Field label="Away team"><select value={values.awayId} onChange={(event) => set("awayId", event.target.value)} style={inp}><option value="">{isKnockout ? "TBD" : "Choose away team"}</option>{eligibleTeams.filter((team) => team.id !== values.homeId).map((team) => <option key={team.id} value={team.id}>{team.display_name || team.name}</option>)}</select></Field>
             <Field label="Match date"><input type="date" required value={values.matchDate} onChange={(event) => set("matchDate", event.target.value)} style={pickerInput} /></Field>
             <Field label="Kick-off time"><input type="time" required step="300" value={values.kickoff} onChange={(event) => set("kickoff", event.target.value)} style={pickerInput} /></Field>
             <Field label="Round or stage"><input value={values.round} onChange={(event) => set("round", event.target.value)} placeholder="Round 2" style={inp} /></Field>

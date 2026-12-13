@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { matchReturnPath } from "@/lib/admin-match-navigation.mjs";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { readAdminMatch } from "@/lib/matchCache";
@@ -110,6 +111,7 @@ function withDeadline(promise, milliseconds = 6000) {
 
 export default function Scorer() {
   const { id } = useParams();
+  const origin = useSearchParams().get("returnTo");
   const { role } = useAuth();
   const [m, setM] = useState(null);
   const [events, setEvents] = useState([]);
@@ -256,7 +258,8 @@ export default function Scorer() {
     kitInitializedFor.current = m.id;
   }, [m, teams]);
 
-  if (!m) return <AdminMatchShell error={error} onRetry={load} />;
+  const backPath = matchReturnPath(m, origin);
+  if (!m) return <AdminMatchShell error={error} onRetry={load} backPath={backPath} />;
   const homeTeam = teams[m.home_id] || { name: "Home", color: "#18A558" };
   const awayTeam = teams[m.away_id] || { name: "Away", color: "#2563EB" };
   const home = { ...homeTeam, color: homeKitColor || m.home_kit_color || homeTeam.color };
@@ -719,7 +722,7 @@ export default function Scorer() {
 
   return (
     <div className="admin-match-workspace">
-      <Link href="/admin/matches" style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← All matches</Link>
+      <Link href={backPath} style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
 
       <div className="admin-scoreboard" style={{ ...card, textAlign: "center", margin: "12px 0" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
@@ -1062,9 +1065,9 @@ export default function Scorer() {
   );
 }
 
-function AdminMatchShell({ error, onRetry }) {
+function AdminMatchShell({ error, onRetry, backPath }) {
   return <div>
-    <Link href="/admin/matches" style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← All matches</Link>
+    <Link href={backPath} style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
     <div style={{ ...card, textAlign: "center", margin: "12px 0" }}>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 18 }}>
         <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#24262A" }} />

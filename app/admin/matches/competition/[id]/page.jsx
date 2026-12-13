@@ -3,14 +3,16 @@
 import { competitionLabel } from "@/lib/competition-name.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { useParams, useSearchParams } from "next/navigation";
+import { ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
+import { adminMatchPath, adminMatchStages, competitionMatchesPath, editionGroups } from "@/lib/admin-match-navigation.mjs";
 import { cacheAdminMatch } from "@/lib/matchCache";
 import {
   deleteScheduledMatch,
   listCompetitions,
+  listAdminTournamentEditions,
   listMatches,
   listMatchScorers,
   listScorers,
@@ -20,9 +22,13 @@ import {
 export default function CompetitionMatchesPage() {
   const params = useParams();
   const competitionId = params.id;
+  const editionId = useSearchParams().get("edition");
+  const returnPath = competitionMatchesPath(competitionId, editionId);
   const { user, role, activeOrganizationId } = useAuth();
   const [competitions, setCompetitions] = useState([]);
   const [matches, setMatches] = useState([]);
+  const [editions, setEditions] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [scorers, setScorers] = useState([]);
   const [assignments, setAssignments] = useState({});
   const [error, setError] = useState("");
@@ -30,6 +36,7 @@ export default function CompetitionMatchesPage() {
   const load = useCallback(async () => {
     if (!activeOrganizationId) return;
     setError("");
+    setLoaded(false);
     try {
       const [nextCompetitions, allMatches] = await Promise.all([
         listCompetitions(activeOrganizationId),
@@ -38,8 +45,11 @@ export default function CompetitionMatchesPage() {
       const nextMatches = competitionId === "unassigned"
         ? allMatches.filter((match) => !nextCompetitions.some((competition) => competition.id === match.competition_id))
         : allMatches.filter((match) => match.competition_id === competitionId);
+      const selected = nextCompetitions.find((item) => item.id === competitionId);
+      const nextEditions = selected?.competition_type === "tournament" ? await listAdminTournamentEditions(competitionId) : [];
       setCompetitions(nextCompetitions);
       setMatches(nextMatches);
+      setEditions(nextEditions);
       if (role === "admin") {
         const [nextScorers, nextAssignments] = await Promise.all([
           listScorers(activeOrganizationId),
@@ -50,7 +60,7 @@ export default function CompetitionMatchesPage() {
       }
     } catch (loadError) {
       setError(loadError.message || "Could not load competition matches.");
-    }
+    } finally { setLoaded(true); }
   }, [activeOrganizationId, competitionId, role, user]);
 
   useEffect(() => { load(); }, [load]);
@@ -60,6 +70,14 @@ export default function CompetitionMatchesPage() {
     [competitionId, competitions]
   );
   const competitionName = competitionLabel(competition?.name, competitionId) || (competitionId === "unassigned" ? "Unassigned matches" : "Competition matches");
+
+  const tournament = competition?.competition_type === "tournament";
+  const seasons = useMemo(() => editionGroups(editions, matches, competition?.sub || "Unassigned season", role === "admin"), [editions, matches, competition?.sub, role]);
+  const selectedSeason = tournament ? seasons.find((season) => season.id === editionId) : null;
+  const visibleMatches = tournament ? selectedSeason?.matches || [] : matches;
+  const stages = tournament ? adminMatchStages(visibleMatches) : [{ title: "", matches: visibleMatches }];
+  const seasonSelection = tournament && !editionId;
+  const backPath = tournament && editionId ? competitionMatchesPath(competitionId) : "/admin/matches";
 
   async function assignScorer(matchId, scorerId) {
     setError("");
@@ -80,15 +98,15 @@ export default function CompetitionMatchesPage() {
 
   return (
     <div>
-      <Link href="/admin/matches" className="inline-flex items-center" style={{ minHeight: 42, gap: 7, color: "#8E939B", marginBottom: 10 }}>
-        <ArrowLeft size={18} /> All competitions
+      <Link href={backPath} className="inline-flex items-center" style={{ minHeight: 42, gap: 7, color: "#8E939B", marginBottom: 10 }}>
+        <ArrowLeft size={18} /> {tournament && editionId ? "All seasons" : "All competitions"}
       </Link>
 
       <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ margin: 0 }}>{competitionName}</h1>
+          <h1 style={{ margin: 0 }}>{competitionName}{selectedSeason ? ` ${selectedSeason.label}` : ""}</h1>
           <p style={{ color: "#8E939B", fontSize: 15, margin: "7px 0 0" }}>
-            {matches.length} {matches.length === 1 ? "match" : "matches"}. Open a match to score it or use its controls to edit a scheduled fixture.
+            {seasonSelection ? "Select a season to view and manage its matches." : `${visibleMatches.length} ${visibleMatches.length === 1 ? "match" : "matches"}. Open a match to score it or use its controls to edit a scheduled fixture.`}
           </p>
         </div>
         {role === "admin" && <Link href="/admin/matches" style={primaryButton}>Create another match</Link>}
@@ -96,11 +114,24 @@ export default function CompetitionMatchesPage() {
 
       {error && <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 12, padding: 13, fontSize: 14, marginBottom: 14 }}>{error}</div>}
 
-      {matches.length === 0 ? (
-        <div style={card}>No matches are available in this competition.</div>
+      {!loaded ? <div className="touchline-skeleton" style={{ ...card, height: 90 }} /> : seasonSelection ? (
+        <div className="admin-competition-grid">
+          {seasons.map((season) => <Link key={season.id} href={competitionMatchesPath(competitionId, season.id)} className="admin-competition-card flex items-center" style={{ ...card, gap: 12, color: "#fff", textDecoration: "none" }}>
+            <CalendarDays size={24} color="#4FC263" />
+            <span style={{ flex: 1, minWidth: 0 }}><strong className="block">{competitionName} {season.label}</strong><span style={{ color: "#8E939B", fontSize: 13 }}>{season.matches.length} matches · {season.matches.filter((match) => match.status === "scheduled").length} scheduled</span></span>
+            <ChevronRight size={20} color="#8E939B" />
+          </Link>)}
+          {!seasons.length && <div style={card}>No seasons are available.</div>}
+        </div>
+      ) : tournament && !selectedSeason ? (
+        <div style={card}>This season is not available. <Link href={backPath} style={{ color: "#4FC263" }}>Select another season</Link></div>
+      ) : visibleMatches.length === 0 ? (
+        <div style={card}>No matches are available in this {tournament ? "season" : "competition"}.</div>
       ) : (
-        <div style={{ display: "grid", gap: 12 }}>
-          {matches.map((match) => {
+        <div style={{ display: "grid", gap: 16 }}>
+          {stages.map((stage) => <section key={stage.title || "matches"} style={{ display: "grid", gap: 12 }}>
+          {stage.title && <h2 className="admin-section-title" style={{ margin: "6px 0 0", fontSize: 15 }}>{stage.title}</h2>}
+          {stage.matches.map((match) => {
             const homeName = teamName(match.home, "Home team");
             const awayName = teamName(match.away, "Away team");
             return (
@@ -128,17 +159,18 @@ export default function CompetitionMatchesPage() {
                 <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
                   {role === "admin" && match.status === "scheduled" && (
                     <>
-                      <Link href={`/admin/matches/${match.id}`} style={secondaryButton}>Edit</Link>
+                      <Link href={adminMatchPath(match.id, returnPath, true)} style={secondaryButton}>Edit</Link>
                       <button type="button" onClick={() => removeScheduledMatch(match)} style={dangerButton}>Delete</button>
                     </>
                   )}
-                  <Link href={`/admin/match/${match.id}`} onPointerDown={() => cacheAdminMatch(match)} onClick={() => cacheAdminMatch(match)} style={primaryButton}>
+                  <Link href={adminMatchPath(match.id, returnPath)} onPointerDown={() => cacheAdminMatch(match)} onClick={() => cacheAdminMatch(match)} style={primaryButton}>
                     {["live", "ht", "et_live", "et_ht"].includes(match.status) ? "Score match" : "Open match"}
                   </Link>
                 </div>
               </article>
             );
           })}
+          </section>)}
         </div>
       )}
     </div>

@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getLeagueCentre, getMatch, getTeamCentre } from "@/lib/db";
+import { getLeagueCentre, getMatch, getTeamCentre, getPlayerCentre } from "@/lib/db";
 
-const loaders = { league: getLeagueCentre, team: getTeamCentre, match: getMatch };
+const loaders = { league: getLeagueCentre, team: getTeamCentre, match: getMatch, player: getPlayerCentre };
 
 export default function NavigationWarmup() {
   const router = useRouter();
@@ -17,7 +17,7 @@ export default function NavigationWarmup() {
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin || !["https:", "http:"].includes(url.protocol)) return;
       if (url.pathname === location.pathname && url.search === location.search) return;
-      const detail = url.pathname.match(/^\/(league|team|match)\/([a-z0-9-]+)\/?$/i);
+      const detail = url.pathname.match(/^\/(league|team|match|player)\/([a-z0-9-]+)\/?$/i);
       if (!detail && !/^\/(?:leagues|search)?\/?$/.test(url.pathname)) return;
       router.prefetch(url.pathname + url.search);
       if (detail && loaders[detail[1]]) void loaders[detail[1]](detail[2]).catch(() => {});

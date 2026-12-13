@@ -42,7 +42,7 @@ async function searchNames(query, signal) {
     }))),
     group("Players", merge(requests.slice(3, 5)).map((row) => ({
       id: row.id, name: label(row), image: row.photo_url, detail: row.team ? label(row.team) : null,
-      href: row.team_id ? `/team/${row.team_id}?tab=squad` : null,
+      href: `/player/${row.id}`,
     }))),
   ].filter(({ rows }) => rows.length);
 }

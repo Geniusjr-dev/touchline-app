@@ -213,6 +213,8 @@ export default function MatchCentre({ id }) {
   }
 
   useEffect(() => {
+    const savedTab = new URLSearchParams(window.location.search).get("tab");
+    setTab([...TABS_PRE, ...TABS_LIVE, "Knockout"].find((item) => item.toLowerCase() === savedTab) || null);
     const cached = readPublicMatch(id);
     if (cached?.match) setState(cached);
     load();
@@ -288,6 +290,9 @@ export default function MatchCentre({ id }) {
   const activeTab = tab && tabs.includes(tab) ? tab : defaultTab;
   const selectTab = (next) => {
     setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next.toLowerCase());
+    window.history.replaceState(null, "", url);
     window.requestAnimationFrame(() => {
       const rail = tabStripRef.current;
       const button = rail?.querySelector(`[data-match-tab="${next}"]`);
@@ -686,7 +691,7 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events }
   const halfPosition = lineupHalfPosition(slot.y);
   const top = side === "away" ? 100 - halfPosition : halfPosition;
   return (
-    <div className={lineupStyles.player} style={{ "--lineup-across": `${left}%`, "--lineup-depth": `${top}%` }} title={player.displayName || player.name}>
+    <Link href={`/player/${player.id}`} className={lineupStyles.player} style={{ "--lineup-across": `${left}%`, "--lineup-depth": `${top}%` }} title={player.displayName || player.name}>
       <span className="inline-flex relative">
         <LineupAvatar photoUrl={player.photoUrl} />
         <LineupEventBadges player={player} side={side} events={events} />
@@ -694,7 +699,7 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events }
       <strong className={lineupStyles.playerName}>
         {player.number != null && String(player.number).trim() !== "" && <span className={lineupStyles.shirtNumber}>{player.number}{" "}</span>}{player.displayName || player.name}
       </strong>
-    </div>
+    </Link>
   );
 }
 
@@ -791,7 +796,7 @@ function SubstituteList({ players, side, events, t }) {
   if (!players.length) return <div className="px-3 py-3" style={{ color: t.dim, fontSize: "var(--type-caption)" }}>No substitutes listed</div>;
   return <div className={lineupStyles.benchList} style={{ "--lineup-divider": t.divider }}>
     {players.map((player) => (
-      <div key={player.id} className={lineupStyles.benchRow}>
+      <Link href={`/player/${player.id}`} key={player.id} className={lineupStyles.benchRow}>
         <span className="relative inline-flex shrink-0">
           <LineupAvatar photoUrl={player.photoUrl} />
           <LineupEventBadges player={player} side={side} events={events} compact />
@@ -803,7 +808,7 @@ function SubstituteList({ players, side, events, t }) {
           </div>
           <div className={lineupStyles.benchPosition} style={{ color: t.dim }}>{player.position || "Substitute"}</div>
         </div>
-      </div>
+      </Link>
     ))}
   </div>;
 }

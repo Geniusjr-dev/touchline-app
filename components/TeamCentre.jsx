@@ -3,9 +3,9 @@
 import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
 import CompetitionLink from "@/components/CompetitionLink";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, ShieldCheck, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { getTeamCentre, liveMinute, peekTeamCentre } from "@/lib/db";
 import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +13,11 @@ import { useTheme } from "@/lib/theme";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { formatMatchDate } from "@/lib/match-date.mjs";
 import { matchWinner } from "@/lib/tournament.mjs";
+import { competitionHeaderColour } from "@/lib/design-system.mjs";
+import { playerAge, squadPosition, profileSeasons, profileSeasonKey } from "@/lib/player-profile.mjs";
+import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
+import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
+import ProfileAvatar from "@/components/ProfileAvatar";
 import { BottomNav, Crest } from "@/components/ui";
 
 const TABS = ["Overview", "Matches", "Table", "Stats", "Squad", "Trophies"];
@@ -36,17 +41,6 @@ function flagFor(country) {
   const code = COUNTRY_CODES[country?.trim().toLowerCase()];
   if (!code) return "🌍";
   return String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0)));
-}
-
-function ageFromDate(date) {
-  if (!date) return null;
-  const birth = new Date(`${date}T12:00:00`);
-  if (Number.isNaN(birth.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const beforeBirthday = today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
-  if (beforeBirthday) age -= 1;
-  return age >= 0 ? age : null;
 }
 
 function matchSortValue(match) {
@@ -77,13 +71,30 @@ function Photo({ src, name, size = 40, color = "#30343A" }) {
 export default function TeamCentre({ id, initialTab = "Overview" }) {
   const { t } = useTheme();
   const router = useRouter();
-  const [state, setState] = useState(() => peekTeamCentre(id));
+  const [state, setState] = useState(() => peekTeamCentre(id, { allowStale: true }));
   const [tab, setTab] = useState(initialTab);
   const [loadError, setLoadError] = useState(false);
+  const rail = useRef(null);
+  function selectTab(value) {
+    setTab(value);
+    const url = new URL(window.location.href);
+    if (value === "Overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", value.toLowerCase());
+    window.history.replaceState(null, "", url);
+  }
+  const hasState = Boolean(state);
+  useEffect(() => {
+    const parent = rail.current;
+    const item = parent?.querySelector('[aria-pressed="true"]');
+    if (parent && item) {
+      const offset = item.getBoundingClientRect().left - parent.getBoundingClientRect().left;
+      if (offset < 0 || offset + item.offsetWidth > parent.clientWidth) parent.scrollLeft += offset - (parent.clientWidth - item.offsetWidth) / 2;
+    }
+  }, [tab, hasState]);
 
   const load = useCallback((force = false) => {
     withDeadline(getTeamCentre(id, { force: force === true }))
-      .then((result) => { setState(result); setLoadError(!result); })
+      .then((result) => { if (result) setState(result); setLoadError(!result); })
       .catch(() => setLoadError(true));
   }, [id]);
 
@@ -104,52 +115,34 @@ export default function TeamCentre({ id, initialTab = "Overview" }) {
   }, [id, load]);
 
   if (!state) {
-    return <TeamPageShell t={t} onBack={() => router.back()} error={loadError ? "This team could not be opened." : ""} onRetry={load} />;
+    return <TeamPageShell t={t} onBack={() => window.history.length > 1 ? router.back() : router.push("/search")} error={loadError ? "This team could not be opened." : ""} onRetry={() => load(true)} />;
   }
 
   const { team } = state;
   const tabs = TABS.filter((item) => (item !== "Table" || state.tableCompetition) && (item !== "Trophies" || state.trophies.length));
-  const clubColor = /^#[0-9a-f]{6}$/i.test(team.color || "") ? team.color : "#253448";
-  const channels = clubColor.slice(1).match(/../g).map((channel) => parseInt(channel, 16) / 255)
-    .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-  const lightClub = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 > 0.179;
-  const headerText = lightClub ? "#000000" : "#FFFFFF";
-  const headerTint = lightClub ? "rgb(0 0 0 / 9%)" : "rgb(255 255 255 / 12%)";
-  const headerBorder = lightClub ? "rgb(0 0 0 / 28%)" : "rgb(255 255 255 / 30%)";
   const activeTab = tabs.includes(tab) ? tab : "Overview";
   return (
-    <div className="touchline-public-shell" style={{ minHeight: "100vh", maxWidth: 480, margin: "0 auto", background: t.bg, color: t.text, paddingBottom: 82 }}>
-      <header className="touchline-public-header" style={{ background: `linear-gradient(155deg, transparent, ${lightClub ? "rgb(255 255 255 / 15%)" : "rgb(0 0 0 / 18%)"}), ${clubColor}`, color: headerText }}>
-        <div className="touchline-header-inner flex items-center justify-between px-3" style={{ height: 56 }}>
-          <button onClick={() => router.back()} aria-label="Go back" className="flex items-center justify-center rounded-full" style={{ width: 38, height: 38, background: headerTint, border: `1px solid ${headerBorder}` }}>
-            <ChevronLeft size={22} />
-          </button>
-          <div className="flex items-center rounded-full" style={{ height: 40, padding: 3, background: headerTint, border: `1px solid ${headerBorder}` }}>
-            <span className="flex items-center justify-center" style={{ width: 34 }}><ShieldCheck size={19} /></span>
-            <MatchNotificationButton key={team.id} teamId={team.id} color={headerText} compact />
-            <FollowButton type="team" id={team.id} name={team.name} logoUrl={team.logoUrl}
-              style={{ height: 32, padding: "0 12px", background: headerText, color: lightClub ? "#FFFFFF" : "#000000", fontSize: "var(--type-label)" }} />
+    <div className="touchline-public-shell tl-profile-shell" style={{ background: t.bg, color: t.text }}>
+      <header className="touchline-public-header tl-profile-header" style={{ background: competitionHeaderColour(team.color), color: "#fff" }}>
+        <div className="tl-competition-inner">
+          <div className="tl-competition-toolbar">
+            <button onClick={() => window.history.length > 1 ? router.back() : router.push("/search")} aria-label="Go back" className="tl-competition-back"><ChevronLeft size={22} /></button>
+            <div className="flex-1" />
+            <MatchNotificationButton key={team.id} teamId={team.id} color="#fff" compact />
+            <FollowButton type="team" id={team.id} name={team.name} logoUrl={team.logoUrl} className="tl-competition-follow" />
           </div>
-        </div>
-        <div className="touchline-header-inner flex items-center gap-4 px-5" style={{ minHeight: 132, paddingBottom: 18 }}>
-          <Crest color={team.color} logo={team.logoUrl} label={team.name} size={64} ring={t.divider} />
-          <div className="min-w-0">
-            <h1 style={{ fontSize: "var(--type-title)", fontWeight: 850, lineHeight: 1.1, margin: 0 }}>{team.fullName}</h1>
-            <div style={{ fontSize: "var(--type-emphasis)", fontWeight: 650, marginTop: 6 }}>{team.country}</div>
+          <div className="tl-profile-identity">
+            <Crest logo={team.logoUrl} label={team.name} size={54} />
+            <div className="min-w-0 flex-1"><h1>{team.fullName || team.name}</h1><p>{team.country}</p></div>
           </div>
+          <nav ref={rail} aria-label="Club sections" className="touchline-competition-tabs tl-competition-tabrail">
+            {tabs.map((item) => <button key={item} aria-pressed={activeTab === item} onClick={() => selectTab(item)}>{item}</button>)}
+          </nav>
         </div>
-        <nav aria-label="Club sections" className="flex items-center overflow-x-auto no-scrollbar" style={{ height: 48 }}>
-          {tabs.map((item) => (
-            <button key={item} aria-pressed={activeTab === item} onClick={() => setTab(item)} className="relative h-full shrink-0" style={{ padding: "0 14px", color: headerText, fontSize: "var(--type-emphasis)", fontWeight: activeTab === item ? 800 : 600 }}>
-              {item}
-              {activeTab === item && <span className="absolute left-3 right-3 bottom-0 rounded-full" style={{ height: 3, background: headerText }} />}
-            </button>
-          ))}
-        </nav>
       </header>
-
-      <main className="touchline-public-content" style={{ paddingTop: 10 }}>
-        {activeTab === "Overview" && <Overview state={state} t={t} onMatches={() => setTab("Matches")} />}
+      <main className="touchline-public-content tl-profile-main">
+        {loadError && <p role="status" className="tl-profile-empty" style={{ color: t.dim }}>Could not refresh. <button onClick={() => load(true)}>Retry</button></p>}
+        {activeTab === "Overview" && <Overview state={state} t={t} onMatches={() => selectTab("Matches")} />}
         {activeTab === "Matches" && <Matches state={state} t={t} />}
         {activeTab === "Table" && <Table state={state} t={t} />}
         {activeTab === "Stats" && <Stats state={state} t={t} />}
@@ -184,13 +177,13 @@ function TeamPageShell({ t, onBack, error, onRetry }) {
 }
 
 function Card({ t, children, style }) {
-  return <section className="mx-3 mb-3 overflow-hidden" style={{ background: t.card, borderRadius: 14, ...style }}>{children}</section>;
+  return <section className="tl-profile-card" style={{ background: t.card, borderColor: t.divider, ...style }}>{children}</section>;
 }
 
 function SectionTitle({ children, action, t }) {
   return (
-    <div className="flex items-center justify-between" style={{ padding: "15px 16px 10px" }}>
-      <h2 style={{ margin: 0, color: t.text, fontSize: "var(--type-subheading)", fontWeight: 800 }}>{children}</h2>
+    <div className="flex items-center justify-between" style={{ padding: "13px 14px 9px" }}>
+      <h2 style={{ margin: 0, color: t.text, fontSize: "var(--type-subheading)", fontWeight: 700 }}>{children}</h2>
       {action && <button onClick={action} aria-label="Open section"><ChevronRight size={19} color={t.dim} /></button>}
     </div>
   );
@@ -199,7 +192,7 @@ function SectionTitle({ children, action, t }) {
 function Overview({ state, t, onMatches }) {
   const { team, matches, teams } = state;
   const ordered = useMemo(() => [...matches].sort((a, b) => matchSortValue(a).localeCompare(matchSortValue(b))), [matches]);
-  const nextMatch = ordered.find((match) => match.status === "scheduled");
+  const nextMatch = ordered.find((match) => match.status === "scheduled" && match.date && match.date >= new Date().toISOString().slice(0, 10));
   const form = [...ordered].filter((match) => ["ft", "awarded"].includes(match.status)).slice(-5);
   return (
     <>
@@ -221,10 +214,10 @@ function Overview({ state, t, onMatches }) {
               const opponentId = match.home === team.id ? match.away : match.home;
               const opponent = teams[opponentId];
               const [scored, conceded] = scoreForTeam(match, team.id);
-              const resultColor = match.result === "W" ? t.green : match.result === "L" ? t.red : t.drawPill;
+              const resultColor = match.result === "W" ? "#16814d" : match.result === "L" ? "#b52d35" : "#616975";
               return (
                 <Link href={`/match/${match.id}`} key={match.id} onPointerDown={() => cachePublicMatch(match, teams)} onClick={() => cachePublicMatch(match, teams)} className="flex flex-col items-center shrink-0" style={{ gap: 8, width: 48 }}>
-                  <span className="rounded-md" style={{ background: resultColor, color: "#fff", padding: "4px 7px", fontSize: "var(--type-label)", fontWeight: 800, whiteSpace: "nowrap" }}>{scored} - {conceded}</span>
+                  <span className="rounded-md" style={{ background: resultColor, color: "#fff", padding: "4px 7px", fontSize: "var(--type-label)", fontWeight: 800, whiteSpace: "nowrap" }} title={`${match.result || "Result"}: ${opponent?.name || "Opponent"}`}>{scored} - {conceded}</span>
                   <Crest color={opponent?.color || "#555"} logo={opponent?.logoUrl} label={opponent?.name || "Team"} size={30} ring={t.divider} />
                 </Link>
               );
@@ -232,32 +225,24 @@ function Overview({ state, t, onMatches }) {
           </div>
         </Card>
       )}
-      {!nextMatch && form.length === 0 && <Card t={t} style={{ height: 150 }} />}
+      {!nextMatch && form.length === 0 && <Card t={t}><p className="tl-profile-empty" style={{ color: t.dim }}>No match records available.</p></Card>}
     </>
   );
 }
 
 function Matches({ state, t }) {
-  const ordered = [...state.matches].sort((a, b) => matchSortValue(a).localeCompare(matchSortValue(b)));
-  return ordered.length
-    ? <MatchList matches={ordered} teams={state.teams} t={t} />
-    : <Card t={t} style={{ height: 150 }} />;
-}
-
-function MatchList({ matches, teams, t }) {
-  return (
-    <Card t={t}>
-      {matches.map((match) => (
-        <div key={match.id}>
-          <div className="flex items-center justify-between px-4 pt-3" style={{ color: t.dim, fontSize: "var(--type-caption)", fontWeight: 650 }}>
-            <span>{dayLabel(match.date, false)}</span>
-            <span className="rounded-full" style={{ background: t.chip, padding: "4px 8px", textTransform: "uppercase", fontSize: "var(--type-badge)" }}>{match.competitionName}</span>
-          </div>
-          <TeamMatchLine match={match} teams={teams} t={t} />
-        </div>
-      ))}
-    </Card>
-  );
+  const [season, setSeason] = useState("all");
+  const seasons = profileSeasons(state.matches);
+  const filtered = state.matches.filter((match) => season === "all" || profileSeasonKey(match) === season);
+  const ordered = [...filtered].sort((a, b) => {
+    const upcoming = (match) => ["scheduled", "live", "ht", "et_live", "et_ht"].includes(match.status);
+    if (upcoming(a) !== upcoming(b)) return upcoming(a) ? -1 : 1;
+    return upcoming(a) ? matchSortValue(a).localeCompare(matchSortValue(b)) : matchSortValue(b).localeCompare(matchSortValue(a));
+  });
+  return <Card t={t}>
+    <div className="tl-profile-section-head"><h2>Fixtures and results</h2><select value={season} aria-label="Competition and season" onChange={(event) => setSeason(event.target.value)} style={{ color: t.text, background: t.pill, borderColor: t.divider }}><option value="all">All competitions</option>{seasons.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div>
+    {ordered.length ? ordered.map((match, index) => <CompetitionFixtureRow key={match.id} match={match} teams={state.teams} t={t} first={index === 0} detail={[dayLabel(match.date, false), match.competitionName, match.seasonLabel].filter(Boolean).join(" · ")} />) : <p className="tl-profile-empty" style={{ color: t.dim }}>No fixtures for this selection.</p>}
+  </Card>;
 }
 
 function TeamMatchLine({ match, teams, t, large = false }) {
@@ -294,27 +279,10 @@ function TeamMatchLine({ match, teams, t, large = false }) {
 }
 
 function Table({ state, t }) {
-  return (
-    <Card t={t}>
-      {state.tableCompetition && <SectionTitle t={t}>{state.tableCompetition.name}{state.tableCompetition.groupNumber > 0 ? ` · Group ${String.fromCharCode(64 + state.tableCompetition.groupNumber)}` : ""}</SectionTitle>}
-      {state.table.length > 0 && (
-        <div style={{ overflowX: "auto" }}>
-          <div className="grid items-center px-3 pb-2" style={{ minWidth: 440, gridTemplateColumns: "28px minmax(150px,1fr) repeat(6,34px) 72px", color: t.dim, fontSize: "var(--type-badge)" }}>
-            <span>#</span><span>Team</span><span>PL</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>PTS</span><span>Form</span>
-          </div>
-          {state.table.map((row, index) => (
-            <Link href={`/team/${row.id}`} key={row.id} className="grid items-center px-3" style={{ minWidth: 440, minHeight: 52, gridTemplateColumns: "28px minmax(150px,1fr) repeat(6,34px) 72px", background: row.id === state.team.id ? t.hl : "transparent", fontSize: "var(--type-label)" }}>
-              <span className="league-table-number">{index + 1}</span>
-              <span className="flex items-center gap-2 min-w-0"><Crest color={row.color} logo={row.logoUrl} label={row.name} size={26} ring={t.divider} /><span>{row.name}</span></span>
-              <span className="league-table-number">{row.pl}</span><span className="league-table-number">{row.w}</span><span className="league-table-number">{row.d}</span><span className="league-table-number">{row.l}</span><span className="league-table-number">{row.gf - row.ga}</span><span className="league-table-number">{row.pts}</span>
-              <span className="flex gap-1">{row.form.slice(-5).map((result, resultIndex) => <i key={`${result}-${resultIndex}`} className="rounded-full" style={{ width: 9, height: 9, background: result === "W" ? t.green : result === "L" ? t.red : t.drawPill }} />)}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-      {!state.table.length && <p className="px-4 pb-4" style={{ color: t.dim }}>No standings available for this club.</p>}
-    </Card>
-  );
+  const [view, setView] = useState("full");
+  const competition = state.tableCompetition;
+  const title = competition ? [competition.name, competition.sub, competition.groupNumber > 0 ? `Group ${String.fromCharCode(64 + competition.groupNumber)}` : null].filter(Boolean).join(" · ") : "Standings";
+  return <><Card t={t}><SectionTitle t={t}>{title}</SectionTitle></Card><StandingsControls view={view} onChange={setView} t={t} />{state.table.length ? <StandingsCard rows={state.table} view={view} t={t} highlightIds={[state.team.id]} /> : <Card t={t}><p className="tl-profile-empty" style={{ color: t.dim }}>No standings available for this club.</p></Card>}</>;
 }
 
 function Stats({ state, t }) {
@@ -322,22 +290,23 @@ function Stats({ state, t }) {
   const metrics = [
     ["Matches", s.played], ["Wins", s.wins], ["Draws", s.draws], ["Losses", s.losses],
     ["Goals scored", s.goalsFor], ["Goals conceded", s.goalsAgainst], ["Clean sheets", s.cleanSheets],
-    ["Avg. shots", s.averageShots], ["On target", s.averageShotsOnTarget], ["Avg. corners", s.averageCorners],
+    ["Avg. shots", s.statMatches ? s.averageShots : null], ["On target", s.statMatches ? s.averageShotsOnTarget : null], ["Avg. corners", s.statMatches ? s.averageCorners : null],
   ];
   return (
     <>
       <Card t={t} style={{ padding: 18 }}>
         <h2 style={{ margin: "0 0 12px", fontSize: "var(--type-subheading)", fontWeight: 800 }}>Team statistics</h2>
         <div style={{ color: t.dim, fontSize: "var(--type-label)", marginBottom: 8 }}>Average possession</div>
-        <div className="rounded-full overflow-hidden" style={{ height: 32, background: t.track }}>
-          <div className="flex items-center px-3 h-full" style={{ width: `${Math.max(4, Math.min(100, s.averagePossession))}%`, background: t.accent, color: "#07130B", fontWeight: 900 }}>{s.averagePossession}%</div>
-        </div>
+        {s.statMatches ? <div className="rounded-full overflow-hidden" style={{ height: 24, background: t.track }}>
+          <div className="flex items-center px-3 h-full" style={{ width: `${Math.max(0, Math.min(100, s.averagePossession))}%`, background: t.accent, color: "#07130B", fontWeight: 900 }}>{s.averagePossession}%</div>
+        </div> : <p style={{ color: t.dim }}>No match statistics recorded.</p>}
+        <p className="tl-profile-note" style={{ color: t.dim }}>All recorded competitions. Averages cover {s.statMatches || 0} completed matches with statistics.</p>
       </Card>
       <Card t={t} style={{ padding: 10 }}>
         <div className="grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
           {metrics.map(([label, value]) => (
             <div key={label} style={{ padding: "15px 12px", borderBottom: `1px solid ${t.divider}` }}>
-              <div style={{ fontSize: "var(--type-subheading)" }}>{value}</div>
+              <div style={{ fontSize: "var(--type-subheading)", fontWeight: 700 }}>{value ?? "Not recorded"}</div>
               <div style={{ color: t.dim, fontSize: "var(--type-label)", marginTop: 3 }}>{label}</div>
             </div>
           ))}
@@ -347,20 +316,12 @@ function Stats({ state, t }) {
   );
 }
 
-function squadGroup(position) {
-  const value = position?.toLowerCase() || "";
-  if (/goal|keeper|\bgk\b/.test(value)) return "Keepers";
-  if (/def|back/.test(value)) return "Defenders";
-  if (/mid/.test(value)) return "Midfielders";
-  if (/forward|striker|wing|attack/.test(value)) return "Forwards";
-  return "Squad";
-}
-
 function Squad({ state, t }) {
-  const order = ["Keepers", "Defenders", "Midfielders", "Forwards", "Squad"];
-  const grouped = order.map((name) => [name, state.players.filter((player) => squadGroup(player.position) === name)]).filter(([, players]) => players.length);
+  const order = ["Goalkeepers", "Defenders", "Midfielders", "Forwards", "Other players"];
+  const grouped = order.map((name) => [name, state.players.filter((player) => squadPosition(player.position) === name)]).filter(([, players]) => players.length);
   return (
     <>
+      <p className="tl-profile-note" style={{ color: t.dim }}>Current registered squad · {state.players.length} players</p>
       {state.team.coach && (
         <Card t={t}>
           <div className="flex justify-between px-4 pt-4"><strong style={{ fontSize: "var(--type-emphasis)" }}>Coach</strong><span style={{ color: t.dim, fontSize: "var(--type-caption)" }}>Age</span></div>
@@ -373,23 +334,19 @@ function Squad({ state, t }) {
           {players.map((player) => <PersonRow key={player.id} person={player} t={t} player />)}
         </Card>
       ))}
-      {!state.team.coach && grouped.length === 0 && <Card t={t} style={{ height: 150 }} />}
+      {!state.team.coach && grouped.length === 0 && <Card t={t}><p className="tl-profile-empty" style={{ color: t.dim }}>No squad registered yet.</p></Card>}
     </>
   );
 }
 
 function PersonRow({ person, t, player = false }) {
-  const age = ageFromDate(person.dateOfBirth);
-  return (
-    <div className="flex items-center gap-3 px-4" style={{ minHeight: 68 }}>
-      <Photo src={person.photoUrl} name={person.name} />
-      <div className="min-w-0 flex-1">
-        <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{player && person.number != null ? `${person.number} ` : ""}{person.name}</div>
-        {person.country && <div style={{ color: t.dim, fontSize: "var(--type-label)", marginTop: 3 }}>{flagFor(person.country)} <span style={{ marginLeft: 4 }}>{person.country}</span></div>}
-      </div>
-      <span style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 650 }}>{age ?? ""}</span>
-    </div>
-  );
+  const age = playerAge(person.dateOfBirth);
+  const content = <><ProfileAvatar src={person.photoUrl} size={36} />
+      <div className="min-w-0 flex-1"><strong className="tl-profile-person-name">{person.name}</strong>
+        <div className="tl-profile-person-meta" style={{ color: t.dim }}>{[person.country ? `${flagFor(person.country)} ${person.country}` : null, player ? person.position : null].filter(Boolean).join(" · ")}</div></div>
+      {player && person.number != null && <span className="tl-profile-shirt" style={{ color: t.dim, background: t.pill }}>{person.number}</span>}
+      <span className="tl-profile-age" style={{ color: t.dim }}>{age ?? ""}</span>{player && <ChevronRight size={16} color={t.dim} />}</>;
+  return player ? <Link href={`/player/${person.id}`} className="tl-profile-person" style={{ borderColor: t.divider }}>{content}</Link> : <div className="tl-profile-person" style={{ borderColor: t.divider }}>{content}</div>;
 }
 
 function Trophies({ state, t }) {
@@ -417,7 +374,7 @@ function Trophies({ state, t }) {
                 {group.country && <p style={{ color: t.dim }}>{group.country}</p>}
               </div>
             </div>
-            {["Winner", "Runner-up"].map((placement) => {
+            {[...group.results.keys()].map((placement) => {
               const entries = group.results.get(placement);
               if (!entries?.length) return null;
               const seasons = entries.map(({ season, wonOn }) => season || (wonOn ? dayLabel(wonOn, false) : null)).filter(Boolean);

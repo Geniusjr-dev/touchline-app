@@ -3,7 +3,7 @@
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
 import CompetitionHeader from "@/components/CompetitionHeader";
 import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
-import { qualificationMarker } from "@/lib/standings-display.mjs";
+import { qualificationMarker, qualificationDisplayLabel } from "@/lib/standings-display.mjs";
 import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -32,8 +32,8 @@ function Standings({ season, t }) {
     <StandingsControls view={view} onChange={setView} t={t} />
     {groups.map(({ group, rows }) => <StandingsCard key={group} title={`Group ${String.fromCharCode(64 + group)}`} rows={rows} markerFor={markerFor} view={view} t={t} />)}
     {result.ranked.length > 0 && <StandingsCard title="Best third-placed teams" rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
-    <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {result.roundLabel}</div>
-    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {result.roundLabel}</div>}
+    <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(result.roundLabel)}</div>
+    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
   </div>;
 }
 

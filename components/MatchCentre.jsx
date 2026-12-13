@@ -1,4 +1,7 @@
 "use client";
+import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
+import { leagueScopedRows, qualificationMarker, qualificationDisplayLabel } from "@/lib/standings-display.mjs";
+import { competitionPagePath } from "@/lib/home-fixtures.mjs";
 import FollowButton from "@/components/FollowButton";
 import lineupStyles from "./MatchLineup.module.css";
 import { shootoutProgress } from "@/lib/live-shootout.mjs";
@@ -309,29 +312,29 @@ export default function MatchCentre({ id }) {
   const countdownLabel = m.status === "scheduled" ? matchCountdownLabel(m.date) : "";
 
   return (
-    <div className="touchline-public-shell" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
+    <div className="touchline-public-shell tl-match-page" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
       <div className="match-centre-header" style={{ background: t.bg }}>
-        <div className="match-centre-toolbar flex items-center justify-between px-4" style={{ height: 64 }}>
-          <button aria-label="Return to matches" onClick={goBack} className="flex items-center justify-center rounded-full" style={{ width: 48, height: 48, background: t.pill, border: `1px solid ${t.pillBorder}`, boxShadow: "0 5px 16px rgba(0,0,0,0.08)" }}>
-            <ChevronLeft size={27} color={t.text} />
+        <div className="match-centre-toolbar flex items-center justify-between px-4" style={{ height: 54 }}>
+          <button aria-label="Return to matches" onClick={goBack} className="flex items-center justify-center rounded-full" style={{ width: 44, height: 44, background: t.pill, border: `1px solid ${t.pillBorder}` }}>
+            <ChevronLeft size={23} color={t.text} />
           </button>
-          <div className="flex items-center rounded-full" style={{ height: 48, background: t.pill, border: `1px solid ${t.pillBorder}`, boxShadow: "0 5px 16px rgba(0,0,0,0.08)" }}>
-            <button aria-label="Share match" onClick={shareMatch} className="flex items-center justify-center" style={{ width: 48, height: 48 }}>
-              <Share2 size={21} color={t.text} />
+          <div className="flex items-center rounded-full" style={{ height: 44, background: t.pill, border: `1px solid ${t.pillBorder}` }}>
+            <button aria-label="Share match" onClick={shareMatch} className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
+              <Share2 size={19} color={t.text} />
             </button>
             <FollowButton type="match" id={m.id} name={`${h.name} vs ${a.name}`} iconOnly className="h-10 w-10" />
             <MatchNotificationButton key={m.id} matchId={m.id} status={m.status} color={t.text} />
           </div>
         </div>
 
-        <div className="match-centre-identity grid items-start px-7 pb-4" style={{ gridTemplateColumns: "minmax(0, 1fr) 124px minmax(0, 1fr)", minHeight: 124, alignItems: "center" }}>
+        <div className="match-centre-identity grid items-start px-3 pb-3" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(90px, 30%) minmax(0, 1fr)", minHeight: 112, alignItems: "center" }}>
           <MatchHeaderTeam id={m.home} team={h} color={homeKitColor} t={t} />
           <div className="flex flex-col items-center min-w-0">
             {m.status === "scheduled"
-              ? <span className="match-centre-score" style={{ color: t.text, fontSize: 38, fontWeight: 700, letterSpacing: -1.2, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
+              ? <span className="match-centre-score" style={{ color: t.text, fontSize: "clamp(25px, 7vw, 32px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
               : unavailable
-                ? <span className="match-centre-score" style={{ color: t.text, fontSize: "var(--type-heading)", fontWeight: 800, textTransform: "uppercase", whiteSpace: "nowrap" }}>{m.status}</span>
-              : <span className="match-centre-score flex items-center gap-3" style={{ color: t.text, fontSize: 42, fontWeight: 700, letterSpacing: -1.2, whiteSpace: "nowrap" }}>{hs} <span style={{ color: t.dim }}>-</span> {as}</span>}
+                ? <span className="match-centre-score" style={{ color: t.text, fontSize: 12, fontWeight: 700, textTransform: "uppercase", overflowWrap: "anywhere" }}>{m.status}</span>
+              : <span className="match-centre-score flex items-center gap-1.5" style={{ color: t.text, fontSize: "clamp(27px, 7vw, 36px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{hs} <span style={{ color: t.dim }}>-</span> {as}</span>}
             {countdownLabel && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 650, marginTop: 4 }}>{countdownLabel}</span>}
             {m.status === "ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Half time · {breakClock(m)}</span>}
             {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break · {breakClock(m)}</span>}
@@ -368,12 +371,12 @@ export default function MatchCentre({ id }) {
           </div>
         )}
 
-        <div ref={tabStripRef} className="match-centre-tabs flex items-center gap-7 px-5 overflow-x-auto no-scrollbar" style={{ height: 54 }}>
+        <div ref={tabStripRef} className="match-centre-tabs flex items-center gap-5 px-3 overflow-x-auto no-scrollbar" style={{ height: 44 }}>
           {tabs.map((tb) => {
             const on = tb === activeTab;
             return (
-              <button data-match-tab={tb} key={tb} onClick={() => selectTab(tb)} className={`match-centre-tab shrink-0 relative h-full${on ? " is-active" : ""}`} style={{ color: on ? t.text : t.tab, fontSize: "var(--type-subheading)", fontWeight: on ? 800 : 650 }}>
-                {tb}{on && <span className="absolute left-0 right-0" style={{ bottom: 0, height: 4, background: t.text, borderRadius: 4 }} />}
+              <button data-match-tab={tb} key={tb} onClick={() => selectTab(tb)} className={`match-centre-tab shrink-0 relative h-full${on ? " is-active" : ""}`} style={{ color: on ? t.text : t.tab, fontSize: "var(--type-body)", fontWeight: on ? 700 : 550 }}>
+                {tb}{on && <span className="absolute left-0 right-0" style={{ bottom: 0, height: 3, background: t.accent, borderRadius: 4 }} />}
               </button>
             );
           })}
@@ -460,8 +463,8 @@ function MatchKnockout({ competitionId, editionId, t, visible }) {
 
 function MatchHeaderTeam({ id, team, color, t }) {
   const content = <>
-    <Crest color={color} logo={team.logoUrl} label={team.name} size={56} ring={t.divider} />
-    <span className="match-centre-team-name mt-2 text-center" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, lineHeight: 1.2, maxWidth: 140 }}>{team.name}</span>
+    <Crest color={color} logo={team.logoUrl} label={team.name} size={48} ring={t.divider} />
+    <span className="match-centre-team-name mt-2 text-center" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 600, lineHeight: 1.3, maxWidth: 140 }}>{team.name}</span>
   </>;
   const className = "flex min-w-0 flex-col items-center";
   return id ? <Link aria-label={team.name} href={`/team/${id}`} className={className}>{content}</Link>
@@ -494,7 +497,7 @@ function MatchPageShell({ t, onBack, error, onRetry }) {
   );
 }
 
-function Card({ t, children, style }) { return <div className="mx-3 my-3 overflow-hidden" style={{ background: t.card, borderRadius: 19, ...style }}>{children}</div>; }
+function Card({ t, children, style }) { return <div className="mx-2 my-2 overflow-hidden" style={{ background: t.card, borderRadius: 12, border: `1px solid ${t.divider}`, ...style }}>{children}</div>; }
 function Empty({ t, title, note }) {
   return <Card t={t} style={{ padding: "40px 16px" }}>
     <div className="text-center">
@@ -520,42 +523,27 @@ function StatsTab({ t, stats, homeColor, awayColor }) {
   return (
     <Card t={t} style={{ padding: "18px 16px 16px" }}>
       <div className="text-center" style={{ color: t.text, fontSize: "var(--type-body)", marginBottom: 8 }}>Ball possession</div>
-      <div className="flex overflow-hidden" style={{ height: 34, borderRadius: 18, marginBottom: 14 }}>
-        <div className="flex items-center px-3" style={{ width: `${s.home_possession}%`, background: homeColor, color: homeTextColor, fontSize: "var(--type-emphasis)", fontWeight: 850 }}>{s.home_possession}%</div>
-        <div className="flex items-center justify-end px-3" style={{ width: `${s.away_possession}%`, background: awayColor, color: awayTextColor, fontSize: "var(--type-emphasis)", fontWeight: 850 }}>{s.away_possession}%</div>
+      <div className="flex overflow-hidden" style={{ height: 30, borderRadius: 8, marginBottom: 14 }}>
+        <div className="flex items-center px-3" style={{ width: `${s.home_possession}%`, background: homeColor, color: homeTextColor, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{s.home_possession}%</div>
+        <div className="flex items-center justify-end px-3" style={{ width: `${s.away_possession}%`, background: awayColor, color: awayTextColor, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{s.away_possession}%</div>
       </div>
       {rows.map(([label, home, away]) => {
-        const homeLeads = Number(home) > Number(away);
-        const awayLeads = Number(away) > Number(home);
+        const total = Math.max(0, Number(home) || 0) + Math.max(0, Number(away) || 0);
         return (
-          <div key={label} className="grid items-center py-2" style={{ gridTemplateColumns: "44px 1fr 44px" }}>
-            <StatValue value={home} leading={homeLeads} color={homeColor} textColor={homeTextColor} side="home" theme={t} />
-            <span className="text-center" style={{ color: t.text, fontSize: "var(--type-body)" }}>{label}</span>
-            <StatValue value={away} leading={awayLeads} color={awayColor} textColor={awayTextColor} side="away" theme={t} />
+          <div key={label} className="tl-match-stat-row">
+            <div className="grid items-center" style={{ gridTemplateColumns: "42px 1fr 42px" }}>
+              <strong style={{ color: t.text, textAlign: "left" }}>{home}</strong>
+              <span className="text-center" style={{ color: t.dim }}>{label}</span>
+              <strong style={{ color: t.text, textAlign: "right" }}>{away}</strong>
+            </div>
+            <div className="tl-match-stat-tracks" aria-hidden="true">
+              <span style={{ background: t.track }}><i style={{ background: homeColor, width: `${total ? Math.max(0, Number(home) || 0) / total * 100 : 0}%` }} /></span>
+              <span style={{ background: t.track }}><i style={{ background: awayColor, width: `${total ? Math.max(0, Number(away) || 0) / total * 100 : 0}%` }} /></span>
+            </div>
           </div>
         );
       })}
     </Card>
-  );
-}
-
-function StatValue({ value, leading, color, textColor, side, theme }) {
-  return (
-    <span
-      className="inline-flex items-center justify-center rounded-full"
-      style={{
-        justifySelf: side === "home" ? "start" : "end",
-        minWidth: 30,
-        height: 24,
-        padding: "0 7px",
-        background: leading ? color : "transparent",
-        color: leading ? textColor : theme.text,
-        fontSize: "var(--type-body)",
-        fontWeight: leading ? 800 : 700,
-      }}
-    >
-      {value}
-    </span>
   );
 }
 
@@ -807,19 +795,20 @@ function FactsPreview({ t, m, d, started }) {
   const stage = matchStageLabel(m);
   const competition = [m.compName || "Match", stage].filter(Boolean).join(" · ");
   const capacity = Number(m.venueCapacity);
+  const competitionHref = competitionPagePath({ id: m.competitionId, competitionType: m.competitionType, editionId: m.editionId });
   return (
     <div style={{ paddingTop: 1 }}>
       {hasVenue && (
         <Card t={t}>
-          <div className="flex items-center justify-between px-4 pt-4 pb-3">
+          <div className="flex items-center justify-between px-3 py-3">
             <div className="flex items-center gap-3 min-w-0">
               <Disc3 size={20} color={t.dim} />
               <div className="min-w-0">
-                <div className="truncate" style={{ color: t.text, fontSize: "var(--type-subheading)", fontWeight: 750 }}>{m.venueName || "Match venue"}</div>
+                <div className="truncate" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 650 }}>{m.venueName || "Match venue"}</div>
                 {m.venueLocation && <div className="truncate" style={{ color: t.dim, fontSize: "var(--type-body)" }}>{m.venueLocation}</div>}
               </div>
             </div>
-            <span className="inline-flex items-center justify-center rounded-full shrink-0" style={{ width: 34, height: 34, background: t.chip }}><MapPin size={16} color={t.accent} /></span>
+            <MapPin size={17} color={t.dim} aria-hidden="true" />
           </div>
           {(m.venueCapacity || m.venueSurface) && <div style={{ height: 1, background: t.divider }} />}
           {(m.venueCapacity || m.venueSurface) && (
@@ -836,7 +825,7 @@ function FactsPreview({ t, m, d, started }) {
       <Card t={t}>
         <div className="px-4 py-3 flex items-center gap-3"><Calendar size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 650 }}>{matchDateLabel(m.date, m.time)}</span></div>
         <div style={{ height: 1, background: t.divider }} />
-        <div className="px-4 py-3 flex items-center gap-3"><span className="rounded-full px-3 py-1" style={{ background: t.chip, color: t.text, fontSize: "var(--type-body)", fontWeight: 650 }}>{competition}</span></div>
+        <div className="px-4 py-3 flex items-center gap-3"><>{competitionHref ? <Link href={competitionHref} className="tl-match-competition-link" style={{ color: t.text }}>{competition}<span aria-hidden="true">›</span></Link> : <span style={{ color: t.text, fontSize: "var(--type-body)" }}>{competition}</span>}</></div>
         {m.refereeName && <div style={{ height: 1, background: t.divider }} />}
         {m.refereeName && <div className="px-4 py-3 flex items-center gap-3"><Disc3 size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}>Referee <b>{m.refereeName}</b></span></div>}
       </Card>
@@ -1211,13 +1200,13 @@ function Commentary({ t, m, d, h, a }) {
     .sort((x, y) => y.sort - x.sort);
   return <div className="px-2 py-1">
     {lines.map((line, index) => (
-      <div key={`${line.sort}-${index}`} className="rounded-2xl px-4 py-4" style={{ background: t.card, marginBottom: 8 }}>
+      <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: t.card, borderColor: t.divider, gridTemplateColumns: line.m ? undefined : "minmax(0, 1fr)" }}>
         {line.m && (
-          <div style={{ color: t.text, fontSize: "var(--type-emphasis)", lineHeight: 1.2, fontWeight: 800, marginBottom: 12 }}>
+          <div style={{ color: t.text, fontSize: "var(--type-label)", lineHeight: 1.5, fontWeight: 700 }}>
             {fotMobMinuteLabel(line.m)}
           </div>
         )}
-        <div style={{ color: t.text, fontSize: "var(--type-emphasis)", lineHeight: 1.55, fontWeight: 600 }}>{line.text}</div>
+        <div style={{ color: t.text, fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
       </div>
     ))}
   </div>;
@@ -1240,200 +1229,31 @@ function TableTab({ t, m, rows }) {
   }, [competitionId, competitionType, editionId, rows]);
 
   if (!rows.length) return <Empty t={t} title="Competition table" note="The table will appear when this competition has fixtures." />;
-
-  const hi = [m.home, m.away];
-  const isLive = ["live", "ht", "et_live", "et_ht"].includes(m.status);
-  const scopedRows = rows
-    .map((team) => {
-      const record = scope === "home"
-        ? team.homeRecord || team
-        : scope === "away"
-          ? team.awayRecord || team
-          : team;
-      return { ...team, ...record };
-    })
-    .sort((a, b) => b.pts - a.pts
-      || (b.gf - b.ga) - (a.gf - a.ga)
-      || b.gf - a.gf
-      || a.name.localeCompare(b.name));
-
-  return (
-    <>
-      <div className="flex items-center gap-2 px-2 pt-2">
-        <div className="grid grid-cols-3 flex-1 rounded-full p-1" style={{ background: t.seg }}>
-          {["short", "full", "form"].map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setView(option)}
-              aria-pressed={view === option}
-              className="rounded-full"
-              style={{
-                minHeight: 38,
-                border: 0,
-                background: view === option ? t.segActive : "transparent",
-                color: view === option ? t.text : t.dim,
-                fontSize: "var(--type-body)",
-                fontWeight: 800,
-                cursor: "pointer",
-                textTransform: "capitalize",
-              }}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Table scope"
-          value={scope}
-          onChange={(event) => setScope(event.target.value)}
-          style={{
-            width: 112,
-            minHeight: 46,
-            borderRadius: 999,
-            border: `1px solid ${t.pillBorder}`,
-            background: t.pill,
-            color: t.text,
-            padding: "0 12px",
-            fontSize: "var(--type-body)",
-            fontWeight: 800,
-            outline: "none",
-            cursor: "pointer",
-          }}
-        >
-          <option value="overall">Overall</option>
-          <option value="home">Home</option>
-          <option value="away">Away</option>
-        </select>
-      </div>
-
-      <div className="mx-2 my-2 rounded-2xl overflow-hidden" style={{ background: t.card }}>
-        <div className="flex items-center gap-2 px-4 py-4">
-          {m.competitionLogoUrl && <Crest logo={m.competitionLogoUrl} label={m.compName || "Competition"} size={24} ring={t.divider} />}
-          <span className="truncate" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 850 }}>{m.compName || "Competition table"}</span>
-          {isLive && (
-            <span className="inline-flex items-center gap-1" style={{ color: t.accent, fontSize: "var(--type-badge)", fontWeight: 850, marginLeft: "auto", textTransform: "uppercase" }}>
-              <span className="rounded-full" style={{ width: 7, height: 7, background: t.accent }} />
-              Live
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center px-3 py-3" style={{ color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800, textTransform: "uppercase" }}>
-          <span style={{ width: 28 }} />
-          <span className="flex-1 pl-1">Team</span>
-          {view === "form" ? (
-            <span style={{ width: 126, textAlign: "right", paddingRight: 3 }}>Last matches</span>
-          ) : view === "short" ? (
-            <>
-              <TableHeading width={28}>PL</TableHeading>
-              <TableHeading width={38}>GD</TableHeading>
-              <TableHeading width={38}>PTS</TableHeading>
-            </>
-          ) : (
-            <>
-              <TableHeading width={26}>PL</TableHeading>
-              <TableHeading width={22}>W</TableHeading>
-              <TableHeading width={22}>D</TableHeading>
-              <TableHeading width={22}>L</TableHeading>
-              <TableHeading width={42}>+/-</TableHeading>
-              <TableHeading width={34}>GD</TableHeading>
-              <TableHeading width={34}>PTS</TableHeading>
-            </>
-          )}
-        </div>
-
-        {scopedRows.map((tm, index) => {
-          const goalDifference = tm.gf - tm.ga;
-          const highlighted = hi.includes(tm.id);
-          const status = scope === "overall" ? qualification?.status.get(tm.id) : null;
-          const qualifies = status === "direct" || status === "provisional";
-          const possible = status === "third" || status === "possible";
-          const championPosition = m.competitionType === "league" && index === 0;
-          const form = (tm.form || []).slice(-5);
-          return (
-            <div key={tm.id} className="flex items-center px-3" style={{ minHeight: 54, background: highlighted ? t.hl : "transparent" }}>
-              <div className="flex items-center" style={{ width: 28, alignSelf: "stretch" }}>
-                <span style={{ width: 3, height: "100%", maxHeight: 46, borderRadius: 2, background: championPosition || possible ? t.yellow : qualifies ? t.accent : "transparent", marginRight: 6 }} />
-                <span className="league-table-number" style={{ color: t.dim, fontSize: "var(--type-body)" }}>{index + 1}</span>
-              </div>
-              <div className="flex-1 flex items-center gap-2 min-w-0 pl-1">
-                <Crest color={tm.color} logo={tm.logoUrl} label={tm.name} size={24} ring={t.divider} />
-                <span className="truncate" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{tm.name}</span>
-                {isLive && highlighted && <span className="rounded-full" title="Playing now" style={{ width: 7, height: 7, background: t.accent, flex: "0 0 auto" }} />}
-              </div>
-
-              {view === "form" ? (
-                <span style={{ width: 126 }} className="flex gap-1.5 justify-end">
-                  {form.length ? form.map((result, resultIndex) => (
-                    <span
-                      key={`${result}-${resultIndex}`}
-                      title={result === "W" ? "Win" : result === "D" ? "Draw" : "Loss"}
-                      className="inline-flex items-center justify-center rounded-md"
-                      style={{
-                        width: 20,
-                        height: 22,
-                        background: result === "W" ? t.win : result === "D" ? t.drawPill : t.loss,
-                        color: "#FFFFFF",
-                        fontSize: "var(--type-badge)",
-                        fontWeight: 850,
-                        boxShadow: resultIndex === form.length - 1 ? `inset 0 -2px 0 ${t.accent}` : "none",
-                      }}
-                    >
-                      {result}
-                    </span>
-                  )) : <span style={{ color: t.faint, fontSize: "var(--type-label)" }}>No results</span>}
-                </span>
-              ) : view === "short" ? (
-                <>
-                  <TableValue width={28} color={t.text}>{tm.pl}</TableValue>
-                  <TableValue width={38} color={t.dim}>{signedNumber(goalDifference)}</TableValue>
-                  <TableValue width={38} color={t.text}>{tm.pts}</TableValue>
-                </>
-              ) : (
-                <>
-                  <TableValue width={26} color={t.text}>{tm.pl}</TableValue>
-                  <TableValue width={22} color={t.dim}>{tm.w}</TableValue>
-                  <TableValue width={22} color={t.dim}>{tm.d}</TableValue>
-                  <TableValue width={22} color={t.dim}>{tm.l}</TableValue>
-                  <TableValue width={42} color={t.dim}>{tm.gf}-{tm.ga}</TableValue>
-                  <TableValue width={34} color={t.dim}>{signedNumber(goalDifference)}</TableValue>
-                  <TableValue width={34} color={t.text}>{tm.pts}</TableValue>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {qualification && scope === "overall" && <div translate="no" className="px-4 py-2 text-sm" style={{ color: t.dim }}>
-        <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: t.accent }} />Qualification to {qualification.roundLabel}</p>
-        {qualification.wanted > 0 && <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: t.yellow }} />Possible qualification to {qualification.roundLabel}</p>}
-      </div>}
-      {m.competitionType === "league" && (
-        <div className="flex items-center gap-2 px-4 py-2">
-          <span style={{ width: 10, height: 10, borderRadius: 2, background: t.yellow }} />
-          <span style={{ color: t.dim, fontSize: "var(--type-label)" }}>Champion position</span>
-        </div>
-      )}
-    </>
-  );
-}
-
-function TableHeading({ width, children }) {
-  return <span style={{ width, textAlign: "center", flex: "0 0 auto" }}>{children}</span>;
-}
-
-function TableValue({ width, color, children }) {
-  return <span className="league-table-number" style={{ width, textAlign: "center", color, fontSize: "var(--type-label)", flex: "0 0 auto" }}>{children}</span>;
-}
-
-function signedNumber(value) {
-  return value > 0 ? `+${value}` : String(value);
+  const scopedRows = scope === "overall" ? rows : leagueScopedRows(rows, scope);
+  const group = Number(m.groupNumber);
+  const title = competitionType === "tournament" && group >= 1 && group <= 26 ? `Group ${String.fromCharCode(64 + group)}` : "Team";
+  const markerFor = (row, index) => competitionType === "league" && index === 0
+    ? { kind: "champion", label: "champion position" }
+    : scope === "overall" ? qualificationMarker(qualification?.status.get(row.id)) : null;
+  const live = ["live", "ht", "et_live", "et_ht"].includes(m.status);
+  return <div className="tl-standings-panel px-2">
+    <StandingsControls view={view} onChange={setView} t={t}>
+      <select aria-label="Table scope" className="tl-standings-scope" value={scope} onChange={(event) => setScope(event.target.value)} style={{ background: t.pill, borderColor: t.pillBorder, color: t.text }}>
+        <option value="overall">Overall</option><option value="home">Home</option><option value="away">Away</option>
+      </select>
+    </StandingsControls>
+    <StandingsCard title={title} rows={scopedRows} view={view} t={t} markerFor={markerFor} highlightIds={[m.home, m.away]} liveHighlight={live} />
+    {qualification && scope === "overall" && <>
+      <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>
+      {qualification.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>}
+    </>}
+    {competitionType === "league" && <div className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Champion position</div>}
+  </div>;
 }
 
 // ---------- H2H ----------
 function H2H({ t, h, a, homeId, awayId, meetings }) {
-  if (!meetings.length) return null;
+  if (!meetings.length) return <Empty t={t} title="Head to head" note="No previous meetings recorded." />;
   const record = meetings.reduce((summary, meeting) => {
     const homeTeamScore = meeting.homeId === homeId ? meeting.homeScore : meeting.awayScore;
     const awayTeamScore = meeting.homeId === awayId ? meeting.homeScore : meeting.awayScore;

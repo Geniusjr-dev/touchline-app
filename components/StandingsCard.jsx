@@ -14,7 +14,7 @@ export function StandingsControls({ view, onChange, t, children }) {
   </div>;
 }
 
-export default function StandingsCard({ title = "Team", rows, view, markerFor, t }) {
+export default function StandingsCard({ title = "Team", rows, view, markerFor, t, highlightIds = [], liveHighlight = false }) {
   const columns = standingsColumns(view);
   return <section className="tl-standings-card" style={{ background: t.card, borderColor: t.divider, "--tl-table-divider": t.divider }}>
     <table aria-label={title === "Team" ? "League standings" : title} className="tl-standings-table">
@@ -23,13 +23,15 @@ export default function StandingsCard({ title = "Team", rows, view, markerFor, t
       <tbody>{rows.map((row, index) => {
         const marker = markerFor?.(row, index);
         const values = standingsValues(row);
-        return <tr key={row.id}>
+        const highlighted = highlightIds.includes(row.id);
+        return <tr key={row.id} style={highlighted ? { background: `color-mix(in srgb, ${t.green} 6%, ${t.card})` } : undefined}>
           <th scope="row" className="tl-standings-team-cell">
             {marker && <span className="tl-standings-marker" aria-hidden="true" style={{ background: marker.kind === "direct" ? t.green : t.yellow }} />}
             <Link href={`/team/${row.id}`} title={row.name} className="tl-standings-team">
               <span className="tl-standings-rank" style={{ color: t.dim }}>{index + 1}</span>
               <Crest logo={row.logoUrl} size={22} ring={t.divider} />
               <span className="tl-standings-name" style={{ color: t.text }}>{row.name}</span>
+              {highlighted && liveHighlight && <span className="tl-table-live-dot" title="Playing now" aria-label="Playing now" style={{ background: t.green }} />}
               {marker && <span className="sr-only">, {marker.label}</span>}
             </Link>
           </th>

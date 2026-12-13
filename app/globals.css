@@ -633,3 +633,18 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
   .tl-fixture-detail { display: none; }
 }
 @media (max-width: 699px) { .league-web > main:has(> .tl-standings-panel) { padding-inline: 7px; } }
+
+/* Phase 3: match centre, shared standings and comparison statistics. */
+.tl-match-page .match-centre-team-name { font-weight: 600 !important; overflow-wrap: anywhere; }
+.tl-match-page .match-centre-score { font-variant-numeric: tabular-nums; text-align: center; }
+.tl-match-page .match-centre-tab { font-weight: 550 !important; }
+.tl-match-page .match-centre-tab.is-active { font-weight: 700 !important; }
+.tl-match-page .match-centre-toolbar, .tl-match-page .match-centre-identity, .tl-match-page .match-centre-tabs { max-width: 650px; margin-inline: auto; }
+.tl-match-stat-row { padding-block: 9px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl-match-stat-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 7px; }
+.tl-match-stat-tracks > span { display: flex; height: 5px; border-radius: 99px; overflow: hidden; }
+.tl-match-stat-tracks > span:first-child { justify-content: flex-end; }
+.tl-match-stat-tracks i { display: block; border-radius: 99px; }
+.tl-match-competition-link { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.tl-match-commentary-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid; border-radius: 12px; margin-bottom: 6px; }
+.tl-table-live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }

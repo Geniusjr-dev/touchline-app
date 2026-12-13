@@ -10,6 +10,8 @@ import { Crest } from "@/components/ui";
 import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
 import { knockoutRound } from "@/lib/tournament.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
+import AdminColourPicker from "@/components/admin/AdminColourPicker";
+import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin-workspace.mjs";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { groupPlayersByPosition, playerPositionGroup } from "@/lib/playerPositions";
 import {
@@ -114,6 +116,8 @@ export default function Scorer() {
   const origin = useSearchParams().get("returnTo");
   const { role } = useAuth();
   const [m, setM] = useState(null);
+  const [selectedSection, setSelectedSection] = useState(null);
+  const [lineupSide, setLineupSide] = useState("home");
   const [events, setEvents] = useState([]);
   const [teams, setTeams] = useState({});
   const [squads, setSquads] = useState({});
@@ -465,6 +469,7 @@ export default function Scorer() {
   async function startScheduledMatch(mode) {
     if (busy || m.status !== "scheduled") return;
     if (!kitsAreDistinct(homeKitColor, awayKitColor)) {
+      setSelectedSection("setup");
       setError("The home and away kits clash. Choose a clearly different away kit before kick-off.");
       return;
     }
@@ -472,6 +477,7 @@ export default function Scorer() {
     const saved = await run(() => retrospective
       ? startRetrospectiveMatch(id, homeKitColor, awayKitColor)
       : startMatchWithKits(id, homeKitColor, awayKitColor));
+    if (saved) setSelectedSection("live");
     if (saved && !retrospective) await notifyFollowers({ kind: "status", previousStatus: "scheduled" });
   }
 
@@ -720,28 +726,71 @@ export default function Scorer() {
     ? goalAttributionPools(pending.event)
     : null;
 
+  const section = activeAdminWorkspaceSection(selectedSection, m.status, role);
+  const sections = adminWorkspaceSections(role);
+  function openSection(next) {
+    setSelectedSection(next);
+    window.scrollTo(0, 0);
+  }
+
   return (
     <div className="admin-match-workspace">
-      <Link href={backPath} style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
-
-      <div className="admin-scoreboard" style={{ ...card, textAlign: "center", margin: "12px 0" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
-          <Badge t={home} />
-          <div style={{ fontSize: 40, fontWeight: 800, fontFamily: "ui-monospace, monospace" }}>{displayedHome} <span style={{ color: "#5B6069" }}>-</span> {displayedAway}</div>
-          <Badge t={away} />
+      <Link href={backPath} className="admin-workspace-back">← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
+      <div className="admin-scoreboard admin-workspace-scoreboard">
+        <div className="admin-score-team"><Badge t={home} size={32} /><span>{home.name}</span></div>
+        <div className="admin-score-center">
+          <strong>{displayedHome} - {displayedAway}</strong>
+          <span className="admin-score-status" data-live={["live", "et_live"].includes(m.status)}>{clockStatus(m, now)}</span>
         </div>
-        <div style={{ marginTop: 8, color: ["live", "et_live"].includes(m.status) ? "#F04444" : "#8E939B", fontSize: "var(--type-body)", fontWeight: 700 }}>
-          {clockStatus(m, now)}
-        </div>
-        {pending?.type === "goal_attribution" && <div style={{ color: "#4FC263", fontSize: "var(--type-label)", marginTop: 5 }}>Goal saved. Add the scorer while play continues.</div>}
+        <div className="admin-score-team admin-score-away"><Badge t={away} size={32} /><span>{away.name}</span></div>
       </div>
-
+      {pending?.type === "goal_attribution" && <p className="admin-workspace-message">Goal saved. Add the scorer while play continues.</p>}
+      <nav className="admin-workspace-tabs" aria-label="Match workspace">
+        {sections.map((item) => <button key={item.id} type="button" aria-pressed={section === item.id} aria-controls={`match-panel-${item.id}`} onClick={() => openSection(item.id)}>{item.label}</button>)}
+      </nav>
       {error && <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 10, padding: 10, fontSize: "var(--type-body)", marginBottom: 12 }}>{error}</div>}
 
+      <section id="match-panel-setup" aria-label="Match setup" hidden={section !== "setup"} className="admin-workspace-panel">
       {role === "admin" && (
-        <MatchDecisionPanel match={m} home={homeTeam} away={awayTeam} busy={busy} onSubmit={submitMatchDecision} />
+        <form onSubmit={savePreviewDetails} style={card}>
+          <div style={label}>Match details</div>
+          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+            These details appear in the public Preview tab before and during the match.
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 10 }}>
+            <PreviewField label="Round or stage"><input value={previewDetails.round} onChange={(event) => changePreviewDetail("round", event.target.value)} placeholder="Round 2" maxLength={80} style={finp} /></PreviewField>
+            {!m.live_shootout && previewDetails.homePenalties !== undefined && [
+              ["Home shootout score", "homePenalties"], ["Away shootout score", "awayPenalties"],
+            ].map(([title, key]) => <PreviewField key={key} label={title}><input type="number" min="0" max="99" value={previewDetails[key]} onChange={(event) => changePreviewDetail(key, event.target.value)} placeholder="Leave blank if none" style={finp} /></PreviewField>)}
+            <PreviewField label="Venue name"><input value={previewDetails.venueName} onChange={(event) => changePreviewDetail("venueName", event.target.value)} placeholder="Buya Community Park" maxLength={120} style={finp} /></PreviewField>
+            <PreviewField label="Venue location"><input value={previewDetails.venueLocation} onChange={(event) => changePreviewDetail("venueLocation", event.target.value)} placeholder="Buya, Kpandai District" maxLength={160} style={finp} /></PreviewField>
+            <PreviewField label="Venue capacity"><input type="number" min="0" value={previewDetails.venueCapacity} onChange={(event) => changePreviewDetail("venueCapacity", event.target.value)} placeholder="3000" style={finp} /></PreviewField>
+            <PreviewField label="Playing surface"><input value={previewDetails.venueSurface} onChange={(event) => changePreviewDetail("venueSurface", event.target.value)} placeholder="Grass" maxLength={60} style={finp} /></PreviewField>
+            <PreviewField label="Weather"><input value={previewDetails.weather} onChange={(event) => changePreviewDetail("weather", event.target.value)} placeholder="27°C · Clear" maxLength={100} style={finp} /></PreviewField>
+            <PreviewField label="Referee"><input value={previewDetails.refereeName} onChange={(event) => changePreviewDetail("refereeName", event.target.value)} placeholder="Referee's full name" maxLength={120} style={finp} /></PreviewField>
+          </div>
+          <button type="submit" disabled={previewDetailsBusy} style={{ ...pill, marginTop: 12, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: previewDetailsBusy ? 0.5 : 1 }}>{previewDetailsBusy ? "Saving…" : "Save public details"}</button>
+          {previewDetailsMessage && <div style={{ color: /saved/i.test(previewDetailsMessage) ? "#4FC263" : "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>{previewDetailsMessage}</div>}
+        </form>
       )}
 
+      {m.status === "scheduled" && (
+        <div style={card}>
+          <div style={label}>Match kits</div>
+          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+            Confirm both match kits before kick-off. If the team colours clash, the away team must change kit.
+          </div>
+          <div className="admin-kit-grid">
+            <KitPicker label="Home kit" team={homeTeam} color={homeKitColor} onChange={setHomeKitColor} />
+            <KitPicker label="Away kit" team={awayTeam} color={awayKitColor} onChange={setAwayKitColor} />
+          </div>
+          {!kitsAreDistinct(homeKitColor, awayKitColor) && (
+            <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 9, padding: 10, fontSize: "var(--type-label)", marginTop: 12 }}>
+              Kit clash detected. Select a different away kit to enable kick-off.
+            </div>
+          )}
+        </div>
+      )}
       <div style={{ ...card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
         <div>
           <div style={{ color: "#FFFFFF", fontSize: "var(--type-body)" }}>Match notifications</div>
@@ -759,44 +808,63 @@ export default function Scorer() {
         </button>
       </div>
 
-      {m.status === "ft" && storedHome === storedAway && m.home_id && m.away_id
-        && m.competition?.competition_type === "tournament" && knockoutRound(m.match_round)
-        && (m.live_shootout || (m.home_penalties == null && m.away_penalties == null)) && (
-          <LiveShootoutPanel key={m.id} match={m} home={home.name} away={away.name}
-            onSaved={(state) => { setM((current) => ({ ...current, live_shootout: state })); if (state?.complete) void load(); }} />
-      )}
-
-      {role === "admin" && (
-        <form onSubmit={savePreviewDetails} style={card}>
-          <div style={label}>PUBLIC MATCH DETAILS</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-            These details appear in the public Preview tab before and during the match.
+      {m.status === "scheduled" && <button type="button" className="admin-primary-button" onClick={() => openSection("live")}>Continue to live scoring</button>}
+      </section>
+      <section id="match-panel-lineups" aria-label="Lineups" hidden={section !== "lineups"} className="admin-workspace-panel">
+      <div style={card}>
+        <div style={label}>Lineups</div>
+        <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+          Select each team’s starters and substitutes. Saving a team lineup publishes it immediately to the public match centre.
+        </div>
+        {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
+        <div className="admin-workspace-tabs admin-lineup-tabs" role="group" aria-label="Select team lineup">
+          {[["home", home], ["away", away]].map(([side, team]) => <button type="button" key={side} aria-pressed={lineupSide === side} onClick={() => setLineupSide(side)}>{team.name}</button>)}
+        </div>
+        <div className="admin-lineup-editor">
+          <div hidden={lineupSide !== "home"}>
+          <LineupTeamEditor
+            team={home}
+            squad={squads[m.home_id] || []}
+            lineup={currentLineup(m.home_id)}
+            busy={lineupBusy === m.home_id}
+            disabled={Boolean(lineupBusy) || managementLocked}
+            message={lineupMessages[m.home_id]}
+            onFormationChange={(formation) => changeFormation(m.home_id, formation)}
+            onStarterChange={(slotIndex, playerId) => assignStarter(m.home_id, slotIndex, playerId)}
+            onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.home_id, firstSlotIndex, secondSlotIndex)}
+            onSubstituteChange={(playerId) => toggleSubstitute(m.home_id, playerId)}
+            onReset={() => resetTeamLineup(m.home_id)}
+            onSave={() => saveTeamLineup(m.home_id)}
+          />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-            <PreviewField label="Round or stage"><input value={previewDetails.round} onChange={(event) => changePreviewDetail("round", event.target.value)} placeholder="Round 2" maxLength={80} style={finp} /></PreviewField>
-            {!m.live_shootout && previewDetails.homePenalties !== undefined && [
-              ["Home shootout score", "homePenalties"], ["Away shootout score", "awayPenalties"],
-            ].map(([title, key]) => <PreviewField key={key} label={title}><input type="number" min="0" max="99" value={previewDetails[key]} onChange={(event) => changePreviewDetail(key, event.target.value)} placeholder="Leave blank if none" style={finp} /></PreviewField>)}
-            <PreviewField label="Venue name"><input value={previewDetails.venueName} onChange={(event) => changePreviewDetail("venueName", event.target.value)} placeholder="Buya Community Park" maxLength={120} style={finp} /></PreviewField>
-            <PreviewField label="Venue location"><input value={previewDetails.venueLocation} onChange={(event) => changePreviewDetail("venueLocation", event.target.value)} placeholder="Buya, Kpandai District" maxLength={160} style={finp} /></PreviewField>
-            <PreviewField label="Venue capacity"><input type="number" min="0" value={previewDetails.venueCapacity} onChange={(event) => changePreviewDetail("venueCapacity", event.target.value)} placeholder="3000" style={finp} /></PreviewField>
-            <PreviewField label="Playing surface"><input value={previewDetails.venueSurface} onChange={(event) => changePreviewDetail("venueSurface", event.target.value)} placeholder="Grass" maxLength={60} style={finp} /></PreviewField>
-            <PreviewField label="Weather"><input value={previewDetails.weather} onChange={(event) => changePreviewDetail("weather", event.target.value)} placeholder="27°C · Clear" maxLength={100} style={finp} /></PreviewField>
-            <PreviewField label="Referee"><input value={previewDetails.refereeName} onChange={(event) => changePreviewDetail("refereeName", event.target.value)} placeholder="Referee's full name" maxLength={120} style={finp} /></PreviewField>
+          <div hidden={lineupSide !== "away"}>
+          <LineupTeamEditor
+            team={away}
+            squad={squads[m.away_id] || []}
+            lineup={currentLineup(m.away_id)}
+            busy={lineupBusy === m.away_id}
+            disabled={Boolean(lineupBusy) || managementLocked}
+            message={lineupMessages[m.away_id]}
+            onFormationChange={(formation) => changeFormation(m.away_id, formation)}
+            onStarterChange={(slotIndex, playerId) => assignStarter(m.away_id, slotIndex, playerId)}
+            onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.away_id, firstSlotIndex, secondSlotIndex)}
+            onSubstituteChange={(playerId) => toggleSubstitute(m.away_id, playerId)}
+            onReset={() => resetTeamLineup(m.away_id)}
+            onSave={() => saveTeamLineup(m.away_id)}
+          />
           </div>
-          <button type="submit" disabled={previewDetailsBusy} style={{ ...pill, marginTop: 12, background: "#4FC263", color: "#062", opacity: previewDetailsBusy ? 0.5 : 1 }}>{previewDetailsBusy ? "Saving…" : "Save public details"}</button>
-          {previewDetailsMessage && <div style={{ color: /saved/i.test(previewDetailsMessage) ? "#4FC263" : "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>{previewDetailsMessage}</div>}
-        </form>
-      )}
+        </div>
+      </div>
 
+      </section>
+      <section id="match-panel-live" aria-label="Live scoring" hidden={section !== "live"} className="admin-workspace-panel">
       {m.status === "scheduled" && (
-        <>
         <div style={card}>
-          <div style={label}>START OR RECORD THIS MATCH</div>
+          <div style={label}>Start or record match</div>
           <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
-            For a completed game, select the second option and enter the known events with their actual minutes. You can finish the entire record immediately.
+            <button type="button" onClick={() => openSection("setup")} className="admin-workspace-text-button">Confirm match kits</button> before starting. Choose completed-match recording for a match already played.
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+          <div className="admin-record-grid">
             <RecordingModeAction
               title="Start live match"
               note="The match clock runs automatically and follower alerts are sent."
@@ -812,28 +880,11 @@ export default function Scorer() {
             />
           </div>
         </div>
-        <div style={card}>
-          <div style={label}>MATCH KITS</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-            Confirm both match kits before kick-off. If the team colours clash, the away team must change kit.
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-            <KitPicker label="Home kit" team={homeTeam} color={homeKitColor} onChange={setHomeKitColor} />
-            <KitPicker label="Away kit" team={awayTeam} color={awayKitColor} onChange={setAwayKitColor} />
-          </div>
-          {!kitsAreDistinct(homeKitColor, awayKitColor) && (
-            <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 9, padding: 10, fontSize: "var(--type-label)", marginTop: 12 }}>
-              Kit clash detected. Select a different away kit to enable kick-off.
-            </div>
-          )}
-        </div>
-        </>
       )}
-
       {isRetrospective && (
         <>
           <div style={{ ...card, borderColor: "#4FC263" }}>
-            <div style={label}>QUICK COMPLETED-MATCH RECORDING</div>
+            <div style={label}>Completed-match recording</div>
             <div style={{ color: "#70DB82", fontSize: "var(--type-body)", marginBottom: 4 }}>{clockStatus(m, now)}</div>
             <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
               Add only the events you know. Every event will ask for its actual match minute. You can finish immediately without waiting for the clock.
@@ -841,7 +892,7 @@ export default function Scorer() {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {actions.map((action) => (
                 <button key={action.status} disabled={busy} onClick={() => changeStatus(action.status)}
-                  style={{ ...pill, background: action.primary ? "#4FC263" : "#0E0F11", color: action.primary ? "#062" : "#fff" }}>{action.label}</button>
+                  style={{ ...pill, background: action.primary ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: action.primary ? "var(--admin-primary-fg)" : "var(--admin-text)" }}>{action.label}</button>
               ))}
               {role === "admin" && fullTimeLocked && (
                 <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
@@ -857,7 +908,7 @@ export default function Scorer() {
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
                     <Badge t={team} size={24} /><span style={{ fontWeight: 700, fontSize: "var(--type-emphasis)" }}>{team.name}</span>
                   </div>
-                  <button disabled={busy || !canRecord} onClick={() => recordGoal(side)} style={{ ...goalButton, opacity: canRecord ? 1 : 0.45 }}>⚽ + GOAL</button>
+                  <button disabled={busy || !canRecord} onClick={() => recordGoal(side)} style={{ ...goalButton, opacity: canRecord ? 1 : 0.45 }}>+ Goal</button>
                   <button disabled={busy || !canCorrect} onClick={() => undoLast("goal", side)} style={{ ...undoButton, opacity: canCorrect ? 1 : 0.45 }}>Undo last goal</button>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button disabled={busy || !canRecord} onClick={() => beginEvent("yellow", side)} style={{ ...half, background: "#3a3410", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>+ Yellow</button>
@@ -870,19 +921,11 @@ export default function Scorer() {
             </div>
           )}
 
-          <div style={card}>
-            <div style={label}>RECORDED EVENTS</div>
-            {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
-            {[...events].sort(eventOrder).map((event) => (
-              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} />
-            ))}
-          </div>
         </>
       )}
-
       {!isRetrospective && ["live", "ht"].includes(m.status) && (
         <div style={{ ...card, borderColor: "#F5C518" }}>
-          <div style={label}>IS THIS A MATCH THAT HAS ALREADY BEEN PLAYED?</div>
+          <div style={label}>Record a completed match</div>
           <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 10 }}>
             Stop the automatic clock and open manual event-time controls immediately.
           </div>
@@ -890,50 +933,12 @@ export default function Scorer() {
         </div>
       )}
 
-      <div style={card}>
-        <div style={label}>MATCH LINEUPS</div>
-        <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-          Select each team’s starters and substitutes. Saving a team lineup publishes it immediately to the public match centre.
-        </div>
-        {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <LineupTeamEditor
-            team={home}
-            squad={squads[m.home_id] || []}
-            lineup={currentLineup(m.home_id)}
-            busy={lineupBusy === m.home_id}
-            disabled={Boolean(lineupBusy) || managementLocked}
-            message={lineupMessages[m.home_id]}
-            onFormationChange={(formation) => changeFormation(m.home_id, formation)}
-            onStarterChange={(slotIndex, playerId) => assignStarter(m.home_id, slotIndex, playerId)}
-            onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.home_id, firstSlotIndex, secondSlotIndex)}
-            onSubstituteChange={(playerId) => toggleSubstitute(m.home_id, playerId)}
-            onReset={() => resetTeamLineup(m.home_id)}
-            onSave={() => saveTeamLineup(m.home_id)}
-          />
-          <LineupTeamEditor
-            team={away}
-            squad={squads[m.away_id] || []}
-            lineup={currentLineup(m.away_id)}
-            busy={lineupBusy === m.away_id}
-            disabled={Boolean(lineupBusy) || managementLocked}
-            message={lineupMessages[m.away_id]}
-            onFormationChange={(formation) => changeFormation(m.away_id, formation)}
-            onStarterChange={(slotIndex, playerId) => assignStarter(m.away_id, slotIndex, playerId)}
-            onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.away_id, firstSlotIndex, secondSlotIndex)}
-            onSubstituteChange={(playerId) => toggleSubstitute(m.away_id, playerId)}
-            onReset={() => resetTeamLineup(m.away_id)}
-            onSave={() => saveTeamLineup(m.away_id)}
-          />
-        </div>
-      </div>
-
-      {!isRetrospective && <div style={card}>
-        <div style={label}>MATCH STATUS</div>
+      {!isRetrospective && m.status !== "scheduled" && <div style={card}>
+        <div style={label}>Match status</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {actions.map((action) => (
             <button key={action.status} disabled={busy} onClick={() => changeStatus(action.status)}
-              style={{ ...pill, background: action.primary ? "#4FC263" : "#0E0F11", color: action.primary ? "#062" : "#fff" }}>{action.label}</button>
+              style={{ ...pill, background: action.primary ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: action.primary ? "var(--admin-primary-fg)" : "var(--admin-text)" }}>{action.label}</button>
           ))}
           {role === "admin" && fullTimeLocked && (
             <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
@@ -945,7 +950,7 @@ export default function Scorer() {
 
       {["live", "et_live"].includes(m.status) && !isRetrospective && (
         <div style={card}>
-          <div style={label}>STOPPAGE TIME</div>
+          <div style={label}>Stoppage time</div>
           <div style={{ color: "#fff", fontSize: "var(--type-emphasis)", fontWeight: 700, marginBottom: 4 }}>
             {periodName(m.current_period)} · {announcedStoppageMinutes(m) > 0 ? `+${announcedStoppageMinutes(m)} announced` : "none announced"}
           </div>
@@ -971,7 +976,7 @@ export default function Scorer() {
         </div>
       )}
 
-      {!isRetrospective && <div className="admin-scoring-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 14 }}>
+      {!isRetrospective && m.status !== "scheduled" && <div className="admin-scoring-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 14 }}>
         {[["home", home], ["away", away]].map(([side, team]) => (
           <div key={side} style={{ ...card, marginBottom: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
@@ -979,7 +984,7 @@ export default function Scorer() {
             </div>
             <button disabled={busy || !canRecord} onClick={() => recordGoal(side)}
               style={{ ...goalButton, opacity: canRecord ? 1 : 0.45 }}>
-              ⚽ + GOAL
+              + Goal
             </button>
             <button disabled={busy || !canCorrect} onClick={() => undoLast("goal", side)}
               style={{ ...undoButton, opacity: canCorrect ? 1 : 0.45 }}>
@@ -995,6 +1000,15 @@ export default function Scorer() {
         ))}
       </div>}
 
+      {m.status === "ft" && storedHome === storedAway && m.home_id && m.away_id
+        && m.competition?.competition_type === "tournament" && knockoutRound(m.match_round)
+        && (m.live_shootout || (m.home_penalties == null && m.away_penalties == null)) && (
+          <LiveShootoutPanel key={m.id} match={m} home={home.name} away={away.name}
+            onSaved={(state) => { setM((current) => ({ ...current, live_shootout: state })); if (state?.complete) void load(); }} />
+      )}
+
+      </section>
+      <section id="match-panel-stats" aria-label="Statistics" hidden={section !== "stats"} className="admin-workspace-panel">
       <div style={card}>
         <MatchStatsBoard
           home={home}
@@ -1007,14 +1021,32 @@ export default function Scorer() {
         />
       </div>
 
+      </section>
+      <section id="match-panel-events" aria-label="Events" hidden={section !== "events"} className="admin-workspace-panel">
+      {isRetrospective && (
+          <div style={card}>
+            <div style={label}>Recorded events</div>
+            {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
+            {[...events].sort(eventOrder).map((event) => (
+              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} />
+            ))}
+          </div>
+      )}
       {!isRetrospective && <div style={card}>
-        <div style={label}>EVENT LOG</div>
+        <div style={label}>Event log</div>
         {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
         {[...events].sort(eventOrder).map((event) => (
           <EventRow key={event.id} event={event} match={m} locked={!canCorrect} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} />
         ))}
       </div>}
 
+      </section>
+      {role === "admin" && (
+      <section id="match-panel-admin" aria-label="Administration" hidden={section !== "admin"} className="admin-workspace-panel">
+        <MatchDecisionPanel match={m} home={homeTeam} away={awayTeam} busy={busy} onSubmit={submitMatchDecision} />
+
+      </section>
+      )}
       {pending?.type === "goal_attribution" && pendingGoalPools && (
         <GoalAttributionModal
           pending={pending}
@@ -1077,7 +1109,7 @@ function AdminMatchShell({ error, onRetry, backPath }) {
     </div>
     {error && <div style={{ ...card, color: "#F7B4B4" }}>
       <div style={{ fontSize: "var(--type-body)", fontWeight: 700 }}>{error}</div>
-      <button onClick={onRetry} style={{ ...pill, marginTop: 12, background: "#4FC263", color: "#062" }}>Try again</button>
+      <button onClick={onRetry} style={{ ...pill, marginTop: 12, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)" }}>Try again</button>
     </div>}
   </div>;
 }
@@ -1151,7 +1183,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
         Select any outfield player in any outfield position. Drag one starter onto another, or tap two starter circles, to swap them.
       </div>
 
-      <div style={{ position: "relative", height: "clamp(410px, 98vw, 470px)", maxHeight: 470, overflow: "hidden", borderRadius: 12, background: "#171A1D", border: "1px solid #34383D" }}>
+      <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(540px, 110vw, 580px)", maxHeight: 580, overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
         <PitchMarkings />
         {slots.map((slot) => {
           const playerId = starters[slot.index] || "";
@@ -1171,9 +1203,9 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
               onDrop={(event) => { event.preventDefault(); dropOnSlot(slot.index); }}
               style={{
                 position: "absolute",
-                left: `${slot.x}%`,
+                left: `clamp(10%, ${slot.x}%, 90%)`,
                 top: `${slot.y}%`,
-                width: 88,
+                width: "min(108px, 18%)",
                 transform: "translate(-50%, -50%)",
                 textAlign: "center",
                 zIndex: 2,
@@ -1193,7 +1225,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                   }
                 }}
                 className="inline-flex items-center justify-center rounded-full"
-                style={{ width: 34, height: 34, background: player ? team.color : "#292D32", color: player ? readableAdminTextColor(team.color) : "#AAB0BA", border: selectedSwapSlot === slot.index ? "3px solid #4FC263" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
+                style={{ width: 44, height: 44, background: player ? team.color : "#164B37", "--slot-ink": player ? readableAdminTextColor(team.color) : "#FFFFFF", color: "var(--slot-ink)", border: selectedSwapSlot === slot.index ? "3px solid #4FC263" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
               >
                 {player?.number ?? slot.label}
               </span>
@@ -1202,7 +1234,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                 aria-label={`${slot.label} player`}
                 value={playerId}
                 onChange={(event) => onStarterChange(slot.index, event.target.value)}
-                style={{ display: "block", width: "100%", height: 27, marginTop: 3, padding: "0 4px", border: "1px solid #3A3E44", borderRadius: 7, background: "rgba(14,15,17,.94)", color: player ? "#FFFFFF" : "#9BA1AA", fontSize: "var(--type-badge)", fontWeight: 750, textAlign: "center", outline: "none" }}
+                style={{ display: "block", width: "100%", height: 44, marginTop: 3, padding: "0 4px", border: "1px solid #3A3E44", borderRadius: 7, background: "rgba(14,15,17,.94)", color: player ? "#FFFFFF" : "#9BA1AA", fontSize: "var(--type-badge)", fontWeight: 750, textAlign: "center", outline: "none" }}
               >
                 <option value="">{slot.label}</option>
                 {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.number != null ? `${candidate.number} ` : ""}{candidate.name}</option>)}
@@ -1237,7 +1269,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       {validationError && <div role="alert" style={{ color: "#F5C518", fontSize: "var(--type-caption)", lineHeight: 1.4, marginTop: 10 }}>{validationError}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, 1.2fr)", gap: 8, marginTop: 12 }}>
         <button type="button" disabled={disabled || busy} onClick={onReset} style={{ ...pill, background: "transparent", color: "#C4C8CE", opacity: disabled || busy ? 0.45 : 1 }}>Reset draft</button>
-        <button type="button" disabled={disabled || busy || Boolean(validationError)} onClick={onSave} style={{ ...pill, background: "#4FC263", color: "#062", opacity: disabled || busy || validationError ? 0.45 : 1 }}>{busy ? "Saving…" : "Save and publish"}</button>
+        <button type="button" disabled={disabled || busy || Boolean(validationError)} onClick={onSave} style={{ ...pill, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: disabled || busy || validationError ? 0.45 : 1 }}>{busy ? "Saving…" : "Save and publish"}</button>
       </div>
       {message && <div role="status" style={{ color: success ? "#4FC263" : "#F04444", fontSize: "var(--type-caption)", marginTop: 8, lineHeight: 1.4 }}>{message}</div>}
     </section>
@@ -1278,7 +1310,7 @@ function LineupRoleGroup({ title, count, players, disabled, actionLabel, tone, e
 }
 
 function PitchMarkings() {
-  const line = "rgba(255,255,255,.12)";
+  const line = "rgba(255,255,255,.34)";
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 10, border: `1px solid ${line}`, pointerEvents: "none" }}>
       <span style={{ position: "absolute", left: 0, right: 0, top: "50%", borderTop: `1px solid ${line}` }} />
@@ -1313,16 +1345,16 @@ function MatchStatsBoard({ home, away, stats, busy, message, onChange, onSave })
   ];
   return (
     <div>
-      <div style={label}>MATCH STATISTICS</div>
-      <div style={{ display: "grid", gridTemplateColumns: "80px minmax(140px, 1fr) 80px", gap: 12, alignItems: "center" }}>
+      <div style={label}>Match statistics</div>
+      <div className="admin-stats-grid" style={{ display: "grid", gridTemplateColumns: "minmax(56px, 88px) minmax(0, 1fr) minmax(56px, 88px)", gap: 8, alignItems: "center" }}>
         <span className="inline-flex justify-center"><Badge t={home} size={32} /></span>
         <span />
         <span className="inline-flex justify-center"><Badge t={away} size={32} /></span>
         {rows.map(([rowLabel, homeKey, awayKey]) => (
           <div key={rowLabel} style={{ display: "contents" }}>
-            <input disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[homeKey]} onChange={(event) => onChange(homeKey, event.target.value)} style={statInput} />
+            <input aria-label={`${home.name}: ${rowLabel}`} disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[homeKey]} onChange={(event) => onChange(homeKey, event.target.value)} style={statInput} />
             <span style={{ color: "#AAB0BA", fontSize: "var(--type-body)", textAlign: "center" }}>{rowLabel}</span>
-            <input disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[awayKey]} onChange={(event) => onChange(awayKey, event.target.value)} style={statInput} />
+            <input aria-label={`${away.name}: ${rowLabel}`} disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[awayKey]} onChange={(event) => onChange(awayKey, event.target.value)} style={statInput} />
           </div>
         ))}
       </div>
@@ -1335,24 +1367,24 @@ function MatchStatsBoard({ home, away, stats, busy, message, onChange, onSave })
 function KitPicker({ label: kitLabel, team, color, onChange }) {
   const selectedColor = normalizeKitColor(color, team.color || "#18A558");
   return (
-    <label style={{ display: "block", background: "#0E0F11", border: "1px solid #2A2C30", borderRadius: 12, padding: 12, cursor: "pointer" }}>
+    <div style={{ display: "block", background: "#0E0F11", border: "1px solid #2A2C30", borderRadius: 12, padding: 12, cursor: "pointer" }}>
       <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-caption)", fontWeight: 700, marginBottom: 8 }}>{kitLabel}</span>
       <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <KitShirt color={selectedColor} />
         <Badge t={team} size={30} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <strong style={{ display: "block", color: "#FFFFFF", fontSize: "var(--type-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</strong>
-          <span style={{ color: "#8E939B", fontSize: "var(--type-caption)", fontFamily: "ui-monospace, monospace" }}>{selectedColor}</span>
+
         </span>
-        <input aria-label={`${team.name} ${kitLabel}`} type="color" value={selectedColor} onChange={(event) => onChange(event.target.value.toUpperCase())} style={{ width: 38, height: 38, padding: 2, border: "1px solid #3A3D42", borderRadius: 9, background: "#161719", cursor: "pointer" }} />
       </span>
-    </label>
+      <AdminColourPicker label={`${kitLabel} colour`} value={selectedColor} onChange={onChange} />
+    </div>
   );
 }
 
 function KitShirt({ color }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 64" width="46" height="46" style={{ flex: "0 0 auto", filter: "drop-shadow(0 3px 5px rgba(0,0,0,.35))" }}>
+    <svg aria-hidden="true" viewBox="0 0 64 64" width="46" height="46" style={{ flex: "0 0 auto", filter: "none" }}>
       <path d="M21 8 9 14 3 28l10 5 5-8v31h28V25l5 8 10-5-6-14-12-6c-2 5-6 8-11 8S23 13 21 8Z" fill={color} stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="2" strokeLinejoin="round" />
       <path d="M21 8c2 5 6 8 11 8s9-3 11-8" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" />
     </svg>
@@ -1365,11 +1397,11 @@ function RecordingModeAction({ primary = false, title, note, onClick, disabled }
       type="button"
       onClick={onClick}
       disabled={disabled}
-      style={{ minHeight: 100, padding: 12, borderRadius: 12, border: `1px solid ${primary ? "#4FC263" : "#2A2C30"}`, background: primary ? "#172C1C" : "#0E0F11", color: "#FFFFFF", textAlign: "left", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1 }}
+      style={{ minHeight: 100, padding: 12, borderRadius: 12, border: `1px solid ${primary ? "#4FC263" : "#2A2C30"}`, background: primary ? "var(--admin-selected)" : "var(--admin-inset)", color: "var(--admin-text)", textAlign: "left", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1 }}
     >
-      <span style={{ display: "block", fontSize: "var(--type-body)", fontWeight: 800, color: primary ? "#70DB82" : "#FFFFFF" }}>{title}</span>
+      <span style={{ display: "block", fontSize: "var(--type-body)", fontWeight: 800, color: "var(--admin-text)" }}>{title}</span>
       <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-caption)", lineHeight: 1.45, marginTop: 5 }}>{note}</span>
-      <span style={{ display: "block", color: primary ? "#70DB82" : "#C4C8CE", fontSize: "var(--type-caption)", fontWeight: 800, marginTop: 8 }}>Open controls →</span>
+      <span style={{ display: "block", color: "var(--admin-accent)", fontSize: "var(--type-caption)", fontWeight: 800, marginTop: 8 }}>Open controls →</span>
     </button>
   );
 }
@@ -1534,7 +1566,7 @@ function EventTimeModal({ pending, match, busy, onCancel, onContinue }) {
           </label>
         </div>
         {timeError && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginTop: 10 }}>{timeError}</div>}
-        <button type="submit" disabled={busy} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : "Continue"}</button>
+        <button type="submit" disabled={busy} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : "Continue"}</button>
         <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff" }}>Cancel</button>
       </form>
     </div>
@@ -1618,7 +1650,7 @@ function GoalAttributionModal({ pending, scoringTeam, opponentTeam, scoringPlaye
           </div>
         )}
 
-        <button type="button" disabled={busy} onClick={() => onSave({ player: selectedPlayer, assist: goalType === "normal_goal" ? selectedAssist : null, goalType })} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : selectedPlayer ? "Confirm scorer" : "Save without player name"}</button>
+        <button type="button" disabled={busy} onClick={() => onSave({ player: selectedPlayer, assist: goalType === "normal_goal" ? selectedAssist : null, goalType })} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : selectedPlayer ? "Confirm scorer" : "Save without player name"}</button>
         <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff", cursor: "pointer" }}>Close for now</button>
       </div>
     </div>
@@ -1792,7 +1824,7 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
         )}
 
         {isGoal && (
-          <button disabled={busy || !hasChosenRecipient} onClick={submitGoal} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: busy || !hasChosenRecipient ? "not-allowed" : "pointer", opacity: busy || !hasChosenRecipient ? 0.45 : 1 }}>Record goal</button>
+          <button disabled={busy || !hasChosenRecipient} onClick={submitGoal} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy || !hasChosenRecipient ? "not-allowed" : "pointer", opacity: busy || !hasChosenRecipient ? 0.45 : 1 }}>Record goal</button>
         )}
         {isCard && (
           <button disabled={busy || !canSubmitCard} onClick={submitCard} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: pending.type === "yellow" ? "#F5C518" : "#F04444", color: pending.type === "yellow" ? "#241D00" : "#fff", fontWeight: 800, cursor: busy || !canSubmitCard ? "not-allowed" : "pointer", opacity: busy || !canSubmitCard ? 0.45 : 1 }}>Record {pending.type === "yellow" ? "yellow card" : "red card"}</button>
@@ -1841,7 +1873,7 @@ function SubForm({ side, team, pools, busy, onCancel, onSave }) {
         {pools.onFieldPlayers.length > 0 && pools.availableSubstitutes.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>No announced substitutes are available for this team.</div>}
         <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
           <button disabled={busy} onClick={onCancel} style={{ flex: 1, padding: 11, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff", cursor: "pointer" }}>Cancel</button>
-          <button disabled={busy || !canSubmit} onClick={() => onSave(side, incomingPlayer, outgoingPlayer)} style={{ flex: 1, padding: 11, borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: busy || !canSubmit ? "not-allowed" : "pointer", opacity: busy || !canSubmit ? 0.45 : 1 }}>Add</button>
+          <button disabled={busy || !canSubmit} onClick={() => onSave(side, incomingPlayer, outgoingPlayer)} style={{ flex: 1, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy || !canSubmit ? "not-allowed" : "pointer", opacity: busy || !canSubmit ? 0.45 : 1 }}>Add</button>
         </div>
       </div>
     </div>
@@ -1857,10 +1889,10 @@ function PreviewField({ label: fieldLabel, children }) {
 }
 
 const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16, marginBottom: 14 };
-const label = { color: "#8E939B", fontSize: "var(--type-label)", fontWeight: 700, marginBottom: 10 };
+const label = { color: "var(--admin-text)", fontSize: "var(--type-subheading)", fontWeight: 700, marginBottom: 10 };
 const pill = { padding: "8px 14px", borderRadius: 9, border: "1px solid #2A2C30", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
 const half = { flex: 1, padding: 10, borderRadius: 8, border: "1px solid #2A2C30", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
-const goalButton = { width: "100%", padding: 16, borderRadius: 10, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, fontSize: "var(--type-heading)", cursor: "pointer", marginBottom: 8 };
+const goalButton = { width: "100%", padding: 16, borderRadius: 10, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, fontSize: "var(--type-heading)", cursor: "pointer", marginBottom: 8 };
 const undoButton = { width: "100%", padding: 8, borderRadius: 8, border: "1px solid #2A2C30", background: "transparent", color: "#8E939B", fontSize: "var(--type-label)", cursor: "pointer", marginBottom: 10 };
 const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 };
 const flabel = { display: "block", color: "#8E939B", fontSize: "var(--type-label)", fontWeight: 600, margin: "8px 0 4px" };

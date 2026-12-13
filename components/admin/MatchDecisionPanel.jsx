@@ -59,7 +59,7 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
 
   return (
     <section style={panelStyle}>
-      <div style={{ color: "#FFFFFF", fontSize: 13, fontWeight: 850, letterSpacing: ".04em" }}>ADMINISTRATIVE MATCH CONTROL</div>
+      <div style={{ color: "#FFFFFF", fontSize: 13, fontWeight: 700 }}>Match decisions</div>
       <div style={{ color: "#AAB0BA", fontSize: 12, lineHeight: 1.5, marginTop: 5 }}>
         These decisions are restricted to administrators and recorded in the audit log.
       </div>

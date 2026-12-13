@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { adminWorkspaceSections, activeAdminWorkspaceSection } from "../lib/admin-workspace.mjs";
+const admin = adminWorkspaceSections("admin").map((section) => section.id);
+assert.deepEqual(admin, ["setup", "lineups", "live", "stats", "events", "admin"]);
+assert.deepEqual(adminWorkspaceSections("scorer").map((section) => section.id), admin.slice(0, -1));
+for (const key of admin) assert.equal(activeAdminWorkspaceSection(key, "scheduled", "admin"), key);
+assert.equal(activeAdminWorkspaceSection(null, "scheduled", "admin"), "setup");
+assert.equal(activeAdminWorkspaceSection(null, "live", "scorer"), "live");
+assert.equal(activeAdminWorkspaceSection("admin", "live", "scorer"), "live");
+const page = readFileSync(new URL("../app/admin/match/[id]/page.jsx", import.meta.url), "utf8");
+for (const key of admin) assert.ok(page.includes(`id="match-panel-${key}"`));
+assert.ok(page.includes('hidden={lineupSide !== "home"}') && page.includes('hidden={lineupSide !== "away"}'));
+assert.ok(page.includes('matchReturnPath(m, origin)'));
+assert.ok(page.includes('setSelectedSection("live")'));
+assert.ok(page.includes('setSelectedSection("setup")'));
+console.log("Admin workspace sections, role restrictions and match return links: all checks passed.");

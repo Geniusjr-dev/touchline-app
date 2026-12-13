@@ -807,3 +807,77 @@ html[data-theme="light"] [data-qualification="secondary"] { box-shadow: inset 0 
 
 .touchline-public-shell :is(.tl-competition-header, .tl-profile-header) :focus-visible { outline-color: #FFFFFF; box-shadow: 0 0 0 2px #000000; }
 .tl-news-body { margin-inline: auto; }
+
+/* Admin tools share a neutral palette; club and kit colours remain data. */
+.admin-portal {
+  --admin-card: #1B1E1D;
+  --admin-inset: #252A27;
+  --admin-divider: #414943;
+  --admin-text: #F5F5F5;
+  --admin-dim: #B6BDB8;
+  --admin-accent: #35C77A;
+  --admin-selected: #233D30;
+  --admin-primary-bg: #35C77A;
+  --admin-primary-fg: #101211;
+}
+.admin-portal[data-theme="light"] {
+  --admin-card: #FFFFFF;
+  --admin-inset: #F3F4F5;
+  --admin-divider: #D9DEDB;
+  --admin-text: #181818;
+  --admin-dim: #62676C;
+  --admin-accent: #006F40;
+  --admin-selected: #E6F1E9;
+  --admin-primary-bg: #006F40;
+  --admin-primary-fg: #FFFFFF;
+  background: #F3F4F5 !important;
+}
+.admin-primary-button { min-height: 44px; padding: 8px 16px; border-radius: 9px; background: var(--admin-primary-bg); color: var(--admin-primary-fg); border: 0; cursor: pointer; white-space: nowrap; }
+.admin-team-toolbar { display: flex; gap: 12px; align-items: center; margin: 16px 0; }
+.admin-team-toolbar input { flex: 1; max-width: 440px; }
+.admin-team-toolbar button { margin-inline-start: auto; }
+.admin-team-toolbar input::placeholder { color: var(--admin-dim); }
+.admin-colour-field { display: grid; gap: 6px; min-width: 0; }
+.admin-field-label { font-size: var(--type-label); font-weight: 600; color: var(--admin-dim); }
+.admin-colour-picker { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 8px; align-items: center; }
+.admin-colour-picker input[type="color"] { width: 44px; height: 44px; padding: 5px; cursor: pointer; }
+.admin-colour-picker select { width: 100%; min-width: 0; padding: 8px; cursor: pointer; }
+.admin-colour-picker :is(input,select) { background: var(--admin-inset); color: var(--admin-text); border: 1px solid var(--admin-divider); border-radius: 8px; }
+.admin-match-workspace { width: min(100%, 1120px); margin-inline: auto; }
+.admin-match-workspace .admin-workspace-back { color: var(--admin-dim); margin-bottom: 8px; }
+.admin-match-workspace .admin-workspace-scoreboard { position: static; top: auto; box-shadow: none; border: 1px solid var(--admin-divider); background: var(--admin-card); border-radius: 12px; margin: 0 0 12px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 12px; align-items: center; }
+.admin-score-team { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; text-align: end; font-weight: 650; }
+.admin-score-team > span:last-child { overflow-wrap: anywhere; }
+.admin-score-away { flex-direction: row-reverse; justify-content: flex-end; text-align: start; }
+.admin-score-center { text-align: center; display: grid; gap: 2px; }
+.admin-score-center strong { font-family: var(--tl-font); font-variant-numeric: tabular-nums; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; white-space: nowrap; }
+.admin-score-status { font-size: 12px; color: var(--admin-dim); font-weight: 600; }
+.admin-score-status[data-live="true"] { color: var(--admin-accent); }
+.admin-workspace-tabs { display: flex; align-items: stretch; gap: 4px; overflow-x: auto; background: var(--admin-card); border: 1px solid var(--admin-divider); border-radius: 10px; padding: 4px; margin: 0 0 16px; scrollbar-width: thin; }
+.admin-workspace-tabs button { min-height: 44px; flex: 1 0 auto; padding: 8px 12px; border: 0; background: transparent; color: var(--admin-dim); border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.admin-workspace-tabs button[aria-pressed="true"] { background: var(--admin-selected); color: var(--admin-accent); }
+.admin-workspace-tabs button:hover { color: var(--admin-text); }
+.admin-workspace-tabs button:focus-visible { outline-offset: -2px; }
+.admin-workspace-panel[hidden], .admin-lineup-editor > [hidden], #admin-add-team[hidden] { display: none !important; }
+.admin-workspace-panel { min-width: 0; }
+.admin-workspace-panel > div, .admin-workspace-panel > form { max-width: 100%; }
+.admin-workspace-panel[aria-label="Statistics"] > div { max-width: 660px; margin-inline: auto; }
+.admin-workspace-panel[aria-label="Lineups"] .admin-lineup-editor { max-width: 760px; margin-inline: auto; }
+.admin-lineup-tabs { max-width: 760px; margin-inline: auto; }
+.admin-lineup-tabs button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.admin-workspace-message { color: var(--admin-accent); margin: 8px 0; font-size: var(--type-label); }
+.admin-workspace-panel .admin-stats-grid { width: 100%; max-width: 620px; margin-inline: auto; }
+.admin-portal[data-theme] .admin-edit-pitch label > select { min-height: 44px; height: 44px; padding: 0 2px !important; font-size: 12px !important; color: #FFFFFF !important; background: #164B37 !important; color-scheme: dark; }
+
+.admin-match-workspace .admin-kit-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.admin-match-workspace .admin-record-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.admin-workspace-panel :is(button, input, select):focus-visible, .admin-colour-picker :is(input, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .admin-match-workspace .admin-workspace-scoreboard { padding: 12px 8px; gap: 6px; }
+  .admin-score-team, .admin-score-away { flex-direction: column; justify-content: center; text-align: center; font-size: 12px; gap: 4px; }
+  .admin-workspace-tabs { margin-bottom: 12px; }
+  .admin-match-workspace .admin-kit-grid, .admin-match-workspace .admin-record-grid { grid-template-columns: 1fr; }
+  .admin-colour-picker input[type="color"] { min-height: 48px; height: 48px; }
+  .admin-portal[data-theme] .admin-edit-pitch label > select { min-height: 44px; height: 44px; font-size: 12px !important; }
+}
+.admin-workspace-text-button { background: none; color: var(--admin-accent); border: 0; min-height: 44px; padding: 0; text-decoration: underline; cursor: pointer; }

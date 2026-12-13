@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { addTeam, listTeams, updateTeamProfile, uploadTeamMedia } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
+import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { TEAM_COLOURS } from "@/lib/teamColors";
 
 function internalTeamCode(name) {
@@ -16,6 +17,8 @@ function internalTeamCode(name) {
 export default function Teams() {
   const { activeOrganizationId } = useAuth();
   const [teams, setTeams] = useState([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [query, setQuery] = useState("");
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [color, setColor] = useState(TEAM_COLOURS[0].value);
@@ -28,6 +31,7 @@ export default function Teams() {
 
   async function submit(event) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (!name.trim()) return;
     if (!logoFile) {
       setErr("Select the team logo before adding the team.");
@@ -73,20 +77,25 @@ export default function Teams() {
     setName("");
     setDisplayName("");
     setLogoFile(null);
+    form.reset();
     await load();
     setBusy(false);
   }
 
+  const visibleTeams = teams.filter((team) => `${team.name || ""} ${team.display_name || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div>
       <h1 style={{ fontSize: 20, marginBottom: 6 }}>Teams</h1>
-      <p style={{ color: "#8E939B", fontSize: 13, margin: "0 0 16px" }}>Add a team here. Select its card below to manage its profile, squad and trophies on a dedicated page.</p>
+      <div className="admin-team-toolbar">
+        <input aria-label="Search teams" type="search" placeholder="Search teams" value={query} onChange={(event) => setQuery(event.target.value)} style={inp} />
+        <button type="button" aria-expanded={showAdd} aria-controls="admin-add-team" onClick={() => setShowAdd((open) => !open)} className="admin-primary-button">{showAdd ? "Close form" : "Add team"}</button>
+      </div>
 
-      <form onSubmit={submit} style={{ ...card, marginBottom: 20 }}>
+      <form id="admin-add-team" hidden={!showAdd} onSubmit={submit} style={{ ...card, marginBottom: 20 }}>
         <div style={formRow}>
           <Field label="Official team name"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Euphoria Football Club" style={inp} /></Field>
           <Field label="Display name (optional)"><input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Euphoria FC" maxLength={40} style={inp} /></Field>
-          <ColourPicker value={color} onChange={setColor} />
+          <AdminColourPicker label="Fallback badge colour" value={color} onChange={setColor} />
           <NewTeamLogoPicker file={logoFile} onChange={setLogoFile} color={color} name={displayName || name} />
           <button type="submit" disabled={busy} style={btn}>{busy ? "Adding..." : "Add team"}</button>
         </div>
@@ -95,7 +104,8 @@ export default function Teams() {
 
       <div style={{ ...card, padding: 0, overflow: "hidden" }}>
         {teams.length === 0 && <div style={{ color: "#8E939B", padding: 20, fontSize: 14 }}>No teams yet.</div>}
-        {teams.map((team, index) => (
+        {teams.length > 0 && visibleTeams.length === 0 && <div style={{ padding: 20 }}>No matching teams.</div>}
+        {visibleTeams.map((team, index) => (
           <Link key={team.id} href={`/admin/teams/${team.id}`} className="flex items-center" style={{ gap: 12, minHeight: 66, padding: "11px 16px", borderTop: index ? "1px solid #26282B" : "none", color: "#FFFFFF" }}>
             <Crest logo={team.logo_url} color={team.color} label={team.display_name || team.name} size={38} ring="#32363C" />
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -110,19 +120,6 @@ export default function Teams() {
   );
 }
 
-function ColourPicker({ value, onChange }) {
-  return (
-    <Field label="Fallback badge colour">
-      <div style={{ display: "flex", gap: 7, flexWrap: "wrap", maxWidth: 310 }}>
-        {TEAM_COLOURS.map((option) => {
-          const selected = value?.toUpperCase() === option.value;
-          return <button type="button" key={option.value} onClick={() => onChange(option.value)} aria-label={`Use ${option.name.toLowerCase()}`} aria-pressed={selected} title={option.name} style={{ width: 25, height: 25, borderRadius: "50%", background: option.value, border: option.name === "White" ? "1px solid #7A8089" : "1px solid rgba(255,255,255,.20)", outline: selected ? "2px solid #4FC263" : "none", outlineOffset: 2, cursor: "pointer" }} />;
-        })}
-      </div>
-    </Field>
-  );
-}
-
 function NewTeamLogoPicker({ file, onChange, color, name }) {
   const [preview, setPreview] = useState("");
   useEffect(() => {
@@ -131,12 +128,12 @@ function NewTeamLogoPicker({ file, onChange, color, name }) {
     setPreview(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
-  return <Field label="Team crest (required)"><div style={{ display: "flex", alignItems: "center", gap: 8 }}><Crest logo={preview} color={color} label={name || "Team"} size={38} ring="#32363C" /><input key={file ? `${file.name}-${file.lastModified}` : "empty"} required type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onChange(event.target.files?.[0] || null)} style={{ color: "#8E939B", fontSize: 11, maxWidth: 180 }} /></div></Field>;
+  return <Field label="Team crest (required)"><div style={{ display: "flex", alignItems: "center", gap: 8 }}><Crest logo={preview} color={color} label={name || "Team"} size={38} ring="#32363C" /><input required type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onChange(event.target.files?.[0] || null)} style={{ color: "#8E939B", fontSize: 11, maxWidth: 180 }} /></div></Field>;
 }
 
 function Field({ label, children }) { return <label style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ color: "#8E939B", fontSize: 12 }}>{label}</span>{children}</label>; }
 
 const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
-const formRow = { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" };
+const formRow = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 12, alignItems: "end" };
 const inp = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none", colorScheme: "dark" };
-const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "#4FC263", color: "#07130B", cursor: "pointer" };
+const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", cursor: "pointer" };

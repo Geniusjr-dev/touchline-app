@@ -12,6 +12,7 @@ import {
   updateCompetition,
 } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
+import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { Crest } from "@/components/ui";
 
 const groupName = (number) => `Group ${String.fromCharCode(64 + Number(number))}`;
@@ -84,12 +85,7 @@ export default function CompetitionsPage() {
           <Field label="Sub-label (optional)"><input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="2026 season" style={inp} /></Field>
           <Field label="Country"><input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Ghana" style={inp} /></Field>
           <Field label="Competition logo URL"><input type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." style={inp} /></Field>
-          <Field label="Header colour">
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <input type="color" value={themeColor} onChange={(e) => setThemeColor(e.target.value)} style={colorInput} />
-              <input value={themeColor} onChange={(e) => setThemeColor(e.target.value)} pattern="#[0-9A-Fa-f]{6}" style={{ ...inp, flex: 1 }} />
-            </div>
-          </Field>
+          <AdminColourPicker label="Header colour" value={themeColor} onChange={setThemeColor} />
           <Field label="Format">
             <select value={format} onChange={(e) => setFormat(e.target.value)} style={inp}>
               <option value="friendly">Friendly</option>
@@ -199,7 +195,7 @@ function CompetitionEditor({ competition, teams, onSaved }) {
             <Field label="Sub-label"><input value={sub} onChange={(e) => setSub(e.target.value)} style={inp} /></Field>
             <Field label="Country"><input value={country} onChange={(e) => setCountry(e.target.value)} style={inp} /></Field>
             <Field label="Competition logo URL"><input type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." style={inp} /></Field>
-            <Field label="Header colour"><div style={{ display: "flex", alignItems: "center", gap: 8 }}><input type="color" value={themeColor} onChange={(e) => setThemeColor(e.target.value)} style={colorInput} /><input value={themeColor} onChange={(e) => setThemeColor(e.target.value)} pattern="#[0-9A-Fa-f]{6}" style={{ ...inp, flex: 1 }} /></div></Field>
+            <AdminColourPicker label="Header colour" value={themeColor} onChange={setThemeColor} />
             <Field label="Format"><select value={format} onChange={(e) => setFormat(e.target.value)} style={inp}><option value="friendly">Friendly</option><option value="league">League</option><option value="tournament">Tournament</option></select></Field>
             <Field label="Duration"><select value={duration} onChange={(e) => setDuration(e.target.value)} style={inp}>{[60, 70, 80, 90].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></Field>
             {format === "tournament" && <><Field label="Groups"><input type="number" min="1" max="26" value={groupCount} onChange={(e) => setGroupCount(e.target.value)} style={inp} /></Field><Field label="Teams per group"><input type="number" min="2" max="32" value={teamsPerGroup} onChange={(e) => setTeamsPerGroup(e.target.value)} style={inp} /></Field></>}
@@ -257,7 +253,6 @@ const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(18
 const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
 const h3 = { fontSize: 15, fontWeight: 750, marginBottom: 12 };
 const inp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none" };
-const colorInput = { width: 46, height: 42, padding: 3, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", cursor: "pointer" };
 const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: "pointer" };
 const dangerBtn = { padding: "10px 16px", borderRadius: 9, border: "1px solid #5A2929", background: "#2A1A1A", color: "#F87070", fontWeight: 800, cursor: "pointer" };
 const errorBox = { color: "#F04444", background: "#301719", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 12 };

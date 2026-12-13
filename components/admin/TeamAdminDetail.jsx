@@ -20,6 +20,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
 import { groupPlayersByPosition } from "@/lib/playerPositions";
+import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { readableTextColor, TEAM_COLOURS } from "@/lib/teamColors";
 
 const POSITIONS = ["Goalkeeper", "Defender", "Midfielder", "Forward"];
@@ -177,7 +178,7 @@ function TeamEditor({ team, onSaved }) {
         <Field label="Country"><input value={values.country} onChange={(event) => set("country", event.target.value)} style={inp} /></Field>
       </div>
       <div style={{ ...formRow, marginTop: 12 }}>
-        <ColourPicker value={values.color} onChange={(value) => set("color", value)} />
+        <AdminColourPicker label="Fallback badge colour" value={values.color} onChange={(value) => set("color", value)} />
         <ImageUpload teamLogo label="Team crest" src={values.logo_url} onFile={(file) => upload(file, "logo_url", "crests")} color={values.color} name={values.display_name || values.name} />
       </div>
 
@@ -317,10 +318,6 @@ function TrophyEditor({ trophy, teamId, refresh }) {
   async function save() { setBusy(true); await updateTeamTrophy(trophy.id, values); setBusy(false); await refresh(); }
   async function remove() { if (!window.confirm(`Remove ${values.name} from the trophy cabinet?`)) return; setBusy(true); await deleteTeamTrophy(trophy.id); await refresh(); }
   return <div style={{ ...formGrid, borderTop: "1px solid #26282B", padding: "12px 0" }}><Field label="Name"><input value={values.name} onChange={(event) => set("name", event.target.value)} style={inp} /></Field><Field label="Season"><input value={values.season} onChange={(event) => set("season", event.target.value)} style={inp} /></Field><Field label="Date won"><input type="date" value={values.won_on} onChange={(event) => set("won_on", event.target.value)} style={inp} /></Field><ImageUpload label="Image" src={values.image_url} onFile={upload} fallback="🏆" /><div style={{ ...formRow, alignSelf: "end" }}><button type="button" onClick={save} disabled={busy} style={btn}>Save</button><button type="button" onClick={remove} disabled={busy} style={dangerBtn}>Remove</button></div></div>;
-}
-
-function ColourPicker({ value, onChange }) {
-  return <Field label="Fallback badge colour"><div style={{ display: "flex", gap: 7, flexWrap: "wrap", maxWidth: 310 }}>{TEAM_COLOURS.map((option) => { const selected = value?.toUpperCase() === option.value; return <button type="button" key={option.value} onClick={() => onChange(option.value)} aria-label={`Use ${option.name.toLowerCase()}`} aria-pressed={selected} title={option.name} style={{ width: 25, height: 25, borderRadius: "50%", background: option.value, border: option.name === "White" ? "1px solid #7A8089" : "1px solid rgba(255,255,255,.20)", outline: selected ? "2px solid #4FC263" : "none", outlineOffset: 2, cursor: "pointer" }} />; })}</div></Field>;
 }
 
 function PositionSelect({ value, onChange }) { return <select value={value} onChange={(event) => onChange(event.target.value)} style={inp}>{POSITIONS.map((position) => <option key={position}>{position}</option>)}</select>; }

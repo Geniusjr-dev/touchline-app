@@ -90,8 +90,8 @@ function MatchRow({ m, teams, t, now }) {
       </div>
       <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 text-center min-w-0 pointer-events-none">
         {showScore
-          ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
-          : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--type-emphasis)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
+          ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
+          : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
         {showStatus && (loser ? <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span> : m.status === "cancelled" ? <span className="fixture-score-status" style={{ color: t.dim }}>CANC</span> : <StatusChip m={m} t={t} now={now} />)}
       </div>
       <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 5 }}>
@@ -100,7 +100,7 @@ function MatchRow({ m, teams, t, now }) {
       </div>
       {m.status === "scheduled" && (
         <div className="relative z-20 flex items-center justify-center">
-          <MatchNotificationButton matchId={m.id} status={m.status} color={t.dim} size={17} />
+          <MatchNotificationButton matchId={m.id} status={m.status} color={t.dim} size={14} />
         </div>
       )}
       {m.status !== "scheduled" && <span />}
@@ -378,7 +378,7 @@ export default function MatchesHome() {
           type="button"
           onClick={() => selectDate(todayKey)}
           className="fixture-today-button fixed left-1/2 -translate-x-1/2 rounded-full"
-          style={{ bottom: "calc(max(12px, env(safe-area-inset-bottom)) + 68px)", zIndex: 45, minWidth: 82, height: 40, padding: "0 16px", background: t.card, color: t.text, border: `1px solid ${t.divider}`, fontSize: "var(--type-label)", fontWeight: 700 }}
+          style={{ bottom: "calc(max(12px, env(safe-area-inset-bottom)) + 68px)", zIndex: 45, minWidth: 68, height: 36, padding: "0 14px", background: t.card, color: t.text, border: `1px solid ${t.divider}`, fontSize: "var(--type-label)", fontWeight: 700 }}
         >
           Today
         </button>

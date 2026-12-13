@@ -1,13 +1,15 @@
 "use client";
 
-import FollowButton from "@/components/FollowButton";
+import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
+import CompetitionHeader from "@/components/CompetitionHeader";
+import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
+import { qualificationMarker } from "@/lib/standings-display.mjs";
 import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
 import { BRACKET, buildKnockoutLayout } from "@/lib/knockout-layout.mjs";
-import { competitionHeaderColour } from "@/lib/design-system.mjs";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
 import { editionQualification, fixtureStages, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
@@ -20,84 +22,31 @@ function TeamMark({ teams, id, t, size = 25 }) {
   return <Crest size={size} logo={teams[id]?.logoUrl} ring={t.divider} />;
 }
 
-function Controls({ label, options, selected, onChange, t }) {
-  return <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto rounded-full p-1" style={{ background: t.pill }}>
-    {options.map((item) => <button key={item} type="button" aria-pressed={selected === item} onClick={() => onChange(item)}
-      className="min-h-10 grow whitespace-nowrap rounded-full px-3 text-sm font-bold" style={{ background: selected === item ? t.card : "transparent", color: selected === item ? t.text : t.dim }}>{item}</button>)}
-  </div>;
-}
-
-function GroupCard({ title, rows, statuses, view, t }) {
-  const columns = view === "Short" ? ["PL", "GD", "PTS"] : view === "Form" ? ["PL", "Form", "PTS"] : ["PL", "W", "D", "L", "+/-", "GD", "PTS"];
-  const widths = { PL: "7%", W: "6%", D: "6%", L: "6%", "+/-": "10%", GD: "9%", PTS: "9%", Form: "32%" };
-  return <section className="mb-4 overflow-hidden rounded-2xl" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
-    <table className="w-full table-fixed text-center text-sm tabular-nums" aria-label={title}>
-      <colgroup><col />{columns.map((label) => <col key={label} style={{ width: widths[label] }} />)}</colgroup>
-      <thead><tr style={{ color: t.dim }}>
-        <th scope="col" className="py-4 pl-4 text-left text-sm font-bold" style={{ color: t.text }}>{title}</th>
-        {columns.map((label) => <th scope="col" key={label} className="py-4 text-xs font-bold">{label}</th>)}
-      </tr></thead>
-      <tbody>{rows.map((row, index) => {
-        const status = statuses.get(row.id);
-        const directPlace = status === "direct" || status === "provisional";
-        const color = directPlace ? "#23ad67" : status ? "#f5c518" : "transparent";
-        const gd = row.gf - row.ga;
-        const values = { PL: row.pl, W: row.w, D: row.d, L: row.l, "+/-": `${row.gf}-${row.ga}`, GD: gd > 0 ? `+${gd}` : gd, PTS: row.pts, Form: row.form?.slice(-5).join(" ") || "\u00B7" };
-        return <tr key={row.id}>
-          <th scope="row" className="relative text-left font-medium">
-            <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 rounded-full" style={{ background: color }} />
-            <Link href={`/team/${row.id}`} className="flex min-h-12 items-center gap-2 py-2 pl-2 pr-1">
-              <span className="w-5 shrink-0 text-center font-bold">{index + 1}</span>
-              <Crest logo={row.logoUrl} size={22} ring={t.divider} />
-              <span className="min-w-0 break-words leading-tight">{row.name}{status && <span className="sr-only">, {status === "direct" || status === "third" ? "qualified" : directPlace ? "in a qualification place" : "possible qualification"}</span>}</span>
-            </Link>
-          </th>
-          {columns.map((label) => <td key={label} className={label === "PTS" ? "font-extrabold" : ""}>{values[label]}</td>)}
-        </tr>;
-      })}</tbody>
-    </table>
-  </section>;
-}
-
 function Standings({ season, t }) {
-  const [view, setView] = useState("Full");
+  const [view, setView] = useState("full");
   const groups = season.groupTables || [];
   const result = editionQualification(season);
   if (!groups.length) return <Empty t={t}>No group standings yet.</Empty>;
-  return <>
-    <div className="mb-4"><Controls label="Table view" options={["Short", "Full", "Form"]} selected={view} onChange={setView} t={t} /></div>
-    {groups.map(({ group, rows }) => <GroupCard key={group} title={`Grp. ${String.fromCharCode(64 + group)}`} rows={rows} statuses={result.status} view={view} t={t} />)}
-    {result.ranked.length > 0 && <GroupCard title="Best third-placed teams" rows={result.ranked} statuses={result.status} view={view} t={t} />}
-    <div translate="no" className="space-y-2 px-1 text-sm" style={{ color: t.dim }}>
-      <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#23ad67]" />Qualification to {result.roundLabel}</p>
-      {result.wanted > 0 && <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#f5c518]" />Possible qualification to {result.roundLabel}</p>}
-    </div>
-  </>;
+  const markerFor = (row) => qualificationMarker(result.status.get(row.id));
+  return <div className="tl-standings-panel">
+    <StandingsControls view={view} onChange={setView} t={t} />
+    {groups.map(({ group, rows }) => <StandingsCard key={group} title={`Group ${String.fromCharCode(64 + group)}`} rows={rows} markerFor={markerFor} view={view} t={t} />)}
+    {result.ranked.length > 0 && <StandingsCard title="Best third-placed teams" rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
+    <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {result.roundLabel}</div>
+    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.yellow }} />Possible qualification to {result.roundLabel}</div>}
+  </div>;
 }
 
-function MatchLink({ match, teams, t }) {
-  const loser = shootoutLoser(match);
-  const side = (id) => loser && id === loser ? { color: t.dim, textDecoration: "line-through" } : undefined;
-  const showScore = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
-  const score = showScore ? `${match.hs} - ${match.as}` : match.time || "TBD";
-  const pens = Boolean(match.shootout);
-  return <Link href={`/match/${match.id}`} className="grid min-h-16 grid-cols-[minmax(0,1fr)_66px_minmax(0,1fr)] items-center gap-1 px-2 py-2" style={{ color: t.text }}>
-      <span className="flex min-w-0 items-center justify-end gap-2 text-right text-sm font-semibold"><span className="min-w-0 break-words" style={side(match.home)}>{teamName(teams, match.home)}</span><TeamMark id={match.home} teams={teams} t={t} /></span>
-      <span className="text-center font-bold tabular-nums">{score}{(match.abandoned || pens) && <small className="block whitespace-nowrap text-xs" style={{ color: t.dim }}>{match.abandoned ? "Abandoned" : "PEN"}</small>}</span>
-      <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><TeamMark id={match.away} teams={teams} t={t} /><span className="min-w-0 break-words" style={side(match.away)}>{teamName(teams, match.away)}</span></span>
-  </Link>;
-}
-
-function FixtureSections({ matches, teams, t }) {
-  return <div className="space-y-4">
+function FixtureSections({ matches, teams, t, now }) {
+  return <div className="space-y-3">
     {fixtureStages(matches).map(({ title, matches }) => (
-      <section key={title} className="overflow-hidden rounded-2xl pb-3" style={{ background: t.card }}>
-        <h2 className="mx-4 py-4 text-lg font-extrabold sm:mx-6 sm:text-xl">{title}</h2>
+      <section key={title} className="overflow-hidden rounded-xl pb-1" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
+        <h2 className="px-3 py-3 text-sm font-bold">{title}</h2>
         {matches.map((match, index) => <div key={match.id}>
           {(index === 0 || matches[index - 1].date !== match.date) && (
-            <h3 className="px-4 pt-3 text-sm font-semibold sm:px-6" style={{ color: t.dim }}>{dated(match.date)}</h3>
+            <h3 className="px-3 py-2 text-xs font-semibold" style={{ color: t.dim }}>{dated(match.date)}</h3>
           )}
-          <MatchLink match={match} teams={teams} t={t} />
+          <CompetitionFixtureRow match={match} teams={teams} t={t} now={now} first={index === 0 || matches[index - 1].date !== match.date} />
           {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: t.dim }}>{match.decisionReason}</p>}
         </div>)}
       </section>
@@ -176,36 +125,19 @@ function Empty({ t, children }) {
   return <p className="rounded-2xl p-6 text-center" style={{ background: t.card, color: t.dim }}>{children}</p>;
 }
 
-export default function TournamentCentre({ state, t, initialTab = "Group Tables", initialEdition = null }) {
+export default function TournamentCentre({ state, t, initialTab = "Group Tables", initialEdition = null, now = 0 }) {
   const [tab, setTab] = useState(initialTab);
   const [selection, setSelection] = useState(initialEdition);
   const season = state.seasons.find((item) => keyFor(item) === selection) || state.seasons[0];
   const { competition, teams } = state;
   return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
-    <header className="touchline-public-header" style={{ background: competitionHeaderColour(competition.themeColor), color: "white" }}>
-      <div className="touchline-header-inner px-3 pt-2 sm:px-4">
-        <div className="flex min-h-12 items-center gap-2">
-          <Link href="/leagues" aria-label="Back to competitions" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30"><ChevronLeft size={22} /></Link>
-          <select aria-label="Season" value={keyFor(season)} onChange={(event) => setSelection(event.target.value)} className="ml-auto min-h-10 max-w-[44%] rounded-full border border-white/30 bg-black/20 px-2 text-sm font-semibold">
-            {state.seasons.map((item) => <option key={keyFor(item)} value={keyFor(item)} style={{ background: t.card, color: t.text }}>{item.label}</option>)}
-          </select>
-          <FollowButton type="competition" id={competition.id} name={competition.name} logoUrl={competition.logoUrl}
-            className="min-h-10 border border-white/30 text-sm" />
-        </div>
-        <div className="flex min-h-16 items-center gap-3 py-2">
-          <Crest logo={competition.logoUrl} size={40} />
-          <div className="min-w-0 flex-1"><h1 className="truncate text-[17px] font-bold leading-tight">{competition.name}</h1><p className="text-sm text-white/90">{competition.country}</p></div>
-        </div>
-      </div>
-      <nav aria-label="Tournament sections" className="touchline-competition-tabs border-t border-white/20 px-2">
-        {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className="border-b-[3px] px-3 py-2 leading-tight" style={{ borderColor: tab === item ? "#FFFFFF" : "transparent", opacity: tab === item ? 1 : 0.94 }}>{item}</button>)}
-      </nav>
-    </header>
-    <main className={`mx-auto px-3 py-4 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
+    <CompetitionHeader competition={competition} seasons={state.seasons} seasonKey={keyFor} seasonValue={keyFor(season)} onSeasonChange={setSelection}
+      followId={competition.id} tabs={tabs} tab={tab} onTabChange={setTab} t={t} />
+    <main className={`mx-auto px-2 py-2 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
       {tab === "Group Tables" && <Standings season={season} t={t} />}
       {tab === "Knockout" && <TournamentKnockout season={season} competition={competition} teams={teams} t={t} />}
       {tab === "Fixtures" && (season.matches.length
-        ? <FixtureSections matches={season.matches} teams={teams} t={t} />
+        ? <FixtureSections matches={season.matches} teams={teams} t={t} now={now} />
         : <Empty t={t}>No fixtures in this edition.</Empty>)}
       {tab === "Seasons" && state.seasons.map((item) => {
         const decidingMatch = seasonFinal(item.matches);

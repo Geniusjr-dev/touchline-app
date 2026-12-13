@@ -1,16 +1,16 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import FollowButton from "@/components/FollowButton";
+import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
+import CompetitionHeader from "@/components/CompetitionHeader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import CompetitionTable from "@/components/CompetitionTable";
 import TournamentCentre from "@/components/TournamentCentre";
-import { BottomNav, Crest, StatusChip } from "@/components/ui";
+import { BottomNav, Crest } from "@/components/ui";
 import { getLeagueCentre, peekLeagueCentre } from "@/lib/db";
-import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { competitionHeaderColour } from "@/lib/design-system.mjs";
@@ -44,7 +44,6 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
   const [tab, setTab] = useState("Table");
   const [loadError, setLoadError] = useState("");
   const [now, setNow] = useState(0);
-  const tabRefs = useRef({});
 
   const load = useCallback((force = false) => {
     withDeadline(getLeagueCentre(id, { force: force === true }))
@@ -82,14 +81,10 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
     };
   }, [id, load]);
 
-  useEffect(() => {
-    tabRefs.current[tab]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-  }, [tab]);
-
   if (!state) return <LeagueShell t={t} error={loadError} onRetry={load} />;
   const themeColor = competitionHeaderColour(state.competition.themeColor);
   if (state.competition.competitionType === "tournament") {
-    return <TournamentCentre key={`${id}:${tournamentView}:${tournamentEdition}`} state={state} t={t} initialTab={tournamentView} initialEdition={tournamentEdition} />;
+    return <TournamentCentre key={`${id}:${tournamentView}:${tournamentEdition}`} state={state} t={t} initialTab={tournamentView} initialEdition={tournamentEdition} now={now} />;
   }
 
   return (
@@ -98,43 +93,8 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
         <Link href="/">Touchline</Link>
         <div><Link href="/">Matches</Link><Link href="/leagues">Leagues</Link></div>
       </nav>
-      <header className="touchline-public-header sticky top-0 z-30" style={{ background: themeColor, color: "#FFFFFF", boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
-        <div className="flex items-center px-3" style={{ minHeight: 52, gap: 8 }}>
-          <Link href="/leagues" aria-label="Back to leagues" className="flex items-center justify-center rounded-full" style={heroButton}>
-            <ChevronLeft size={21} color="#FFFFFF" />
-          </Link>
-          <select aria-label="Season" value={id} onChange={(event) => router.push(`/league/${event.target.value}`)} style={{ ...heroPill, width: 104, marginLeft: "auto" }}>
-            {state.seasons.map((season) => <option key={season.id} value={season.id}>{season.label}</option>)}
-          </select>
-          <FollowButton type="competition" id={id} name={state.competition.name} logoUrl={state.competition.logoUrl}
-            style={{ ...heroPill, minWidth: 86, color: "#FFFFFF" }} />
-        </div>
-
-        <div className="flex items-center px-4" style={{ minHeight: 64, gap: 11 }}>
-          <CompetitionLogo competition={state.competition} size={40} />
-          <div className="min-w-0" style={{ flex: 1 }}>
-            <h1 className="truncate" style={{ fontSize: "var(--type-subheading)", fontWeight: 700, lineHeight: 1.15, margin: 0 }}>{state.competition.name}</h1>
-            <div className="truncate" style={{ color: "rgba(255,255,255,0.94)", fontSize: "var(--type-caption)", marginTop: 3 }}>{state.competition.country}</div>
-          </div>
-        </div>
-
-        <nav className="league-web-tabs touchline-competition-tabs" style={{ scrollbarWidth: "none", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
-          {TABS.map((item) => (
-            <button
-              ref={(node) => { tabRefs.current[item] = node; }}
-              type="button"
-              key={item}
-              onClick={() => setTab(item)}
-              aria-pressed={tab === item}
-              className="relative shrink-0"
-              style={{ minWidth: item.length > 8 ? 98 : 72, height: 44, padding: "0 11px", color: tab === item ? "#FFFFFF" : "rgba(255,255,255,0.94)" }}
-            >
-              {item}
-              {tab === item && <span className="absolute left-4 right-4 bottom-0 rounded-full" style={{ height: 4, background: "#FFFFFF" }} />}
-            </button>
-          ))}
-        </nav>
-      </header>
+      <CompetitionHeader competition={state.competition} seasons={state.seasons} seasonKey={(season) => season.id} seasonValue={id}
+        onSeasonChange={(seasonId) => router.push(`/league/${seasonId}`)} followId={id} tabs={TABS} tab={tab} onTabChange={setTab} t={t} />
 
       <main className="touchline-public-content" style={{ paddingTop: 6 }}>
         {tab === "Table" && <CompetitionTable t={t} competition={state.competition} rows={state.table} />}
@@ -148,16 +108,6 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
 
       <div className="league-mobile-navigation"><BottomNav t={t} active="Leagues" /></div>
     </div>
-  );
-}
-
-function CompetitionLogo({ competition, size = 64 }) {
-  return (
-    <span className="inline-flex items-center justify-center rounded-xl overflow-hidden shrink-0" style={{ width: size, height: size, background: "rgba(255,255,255,0.14)", border: "1px solid rgba(255,255,255,0.2)" }}>
-      {competition.logoUrl ? (
-        <img src={competition.logoUrl} alt="" style={{ width: size * 0.78, height: size * 0.78, objectFit: "contain" }} />
-      ) : <Trophy size={size * 0.46} color="#FFFFFF" />}
-    </span>
   );
 }
 
@@ -209,40 +159,13 @@ function Fixtures({ matches, teams, t, now }) {
       {!groups.length && <EmptyCard t={t}>No fixtures match this filter.</EmptyCard>}
       {groups.map(([key, group]) => (
         <section key={key} className={`league-fixture-group mx-2 my-3 rounded-2xl overflow-hidden${grouping === "date" && Number.isFinite(Date.parse(key)) && Math.floor(Date.parse(key) / (86400000 * 15)) !== activePeriod ? " league-outside-period" : ""}`} style={{ background: t.card }}>
-          <div className="league-fixture-date flex items-center px-4 py-3" style={{ borderBottom: `1px solid ${t.divider}` }}>
-            <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 850 }}>{grouping !== "round" && key !== "Date to be confirmed" ? dateLabel(key) : key}</span>
+          <div className="league-fixture-date flex items-center px-3 py-2" style={{ borderBottom: `1px solid ${t.divider}` }}>
+            <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 650 }}>{grouping !== "round" && key !== "Date to be confirmed" ? dateLabel(key) : key}</span>
           </div>
-          {group.map((match, index) => <LeagueMatchRow key={match.id} match={match} teams={teams} t={t} now={now} first={index === 0} />)}
+          {group.map((match, index) => <CompetitionFixtureRow key={match.id} match={match} teams={teams} t={t} now={now} first={index === 0} detail={match.round || dateLabel(match.date, false)} />)}
         </section>
       ))}
     </div>
-  );
-}
-
-function LeagueMatchRow({ match, teams, t, now, first }) {
-  const home = teams[match.home] || { name: "TBD", color: "#555" };
-  const away = teams[match.away] || { name: "TBD", color: "#555" };
-  const cancelled = match.status === "cancelled";
-  const showScore = ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
-  const rememberMatch = () => cachePublicMatch(match, teams);
-  return (
-    <Link href={`/match/${match.id}`} onPointerDown={rememberMatch} onClick={rememberMatch} className="league-fixture-row block active:opacity-70" style={{ padding: "12px 13px", borderTop: first ? "none" : `1px solid ${t.divider}` }}>
-      <div className="league-fixture-status flex items-center justify-between" style={{ color: t.dim, fontSize: "var(--type-badge)", fontWeight: 700, marginBottom: 10 }}>
-        <span className="league-fixture-mobile-detail">{match.round || dateLabel(match.date, false)}</span>
-        {match.status !== "ft" && <StatusChip m={match} t={t} now={now} />}
-      </div>
-      <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 50px minmax(0, 1fr)", gap: 8 }}>
-        <div className="flex items-center justify-end gap-2 min-w-0">
-          <span className="truncate" style={{ fontSize: "var(--type-body)", fontWeight: 700, textDecoration: cancelled ? "line-through" : "none" }}>{home.name}</span>
-          <Crest color={home.color} logo={home.logoUrl} label={home.name} size={25} ring={t.divider} />
-        </div>
-        <span style={{ textAlign: "center", color: showScore ? t.text : t.dim, fontSize: "var(--type-emphasis)", fontWeight: 850, whiteSpace: "nowrap", textDecoration: cancelled ? "line-through" : "none" }}>{showScore ? `${match.hs} - ${match.as}` : match.time || "TBD"}</span>
-        <div className="flex items-center gap-2 min-w-0">
-          <Crest color={away.color} logo={away.logoUrl} label={away.name} size={25} ring={t.divider} />
-          <span className="truncate" style={{ fontSize: "var(--type-body)", fontWeight: 700, textDecoration: cancelled ? "line-through" : "none" }}>{away.name}</span>
-        </div>
-      </div>
-    </Link>
   );
 }
 

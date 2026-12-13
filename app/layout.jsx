@@ -20,7 +20,8 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `try { var mode = localStorage.getItem("touchline-theme"); if (mode === "light" || mode === "dark") { document.documentElement.dataset.theme = mode; document.documentElement.style.colorScheme = mode; } } catch (_) {}` }} /></head>
       <body>
         <Providers>{children}</Providers>
       </body>

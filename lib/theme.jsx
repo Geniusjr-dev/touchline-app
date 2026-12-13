@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 
 export const THEMES = {
   dark: {
@@ -29,7 +29,7 @@ export function ThemeProvider({ children }) {
   const [mode, setMode] = useState("dark");
   const [restored, setRestored] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       const savedMode = window.localStorage.getItem(themeStorageKey);
       if (savedMode === "light" || savedMode === "dark") setMode(savedMode);

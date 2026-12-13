@@ -162,7 +162,7 @@ function scorerSummary(events, side, lineup) {
 export default function MatchCentre({ id }) {
   const { t } = useTheme();
   const router = useRouter();
-  const [state, setState] = useState(null);
+  const [state, setState] = useState(() => peekMatch(id, { allowStale: true }));
   const [tab, setTab] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [availabilityNow, setAvailabilityNow] = useState(0);

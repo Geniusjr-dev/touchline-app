@@ -60,11 +60,14 @@
   .league-fixture-status { position: absolute; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); margin: 0 !important; }
 }
 
-html, body { margin: 0; padding: 0; background: #101211; overflow-x: clip; }
+html, body { margin: 0; padding: 0; background: var(--tl-loading-bg); overflow-x: clip; }
 html {
   font-size: 14px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  --tl-loading-bg: #101211;
+  --tl-loading-chip: #292E2B;
+  --tl-loading-line: #2B302E;
   --tl-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --tl-space-1: 4px;
   --tl-space-2: 8px;
@@ -126,7 +129,7 @@ textarea {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 a { color: inherit; text-decoration: none; }
 
-html[data-theme="light"] { --tl-focus: #006F40; --tl-crest-bg: #E8EBE9; --tl-crest-ink: #626C66; }
+html[data-theme="light"] { --tl-loading-bg: #F3F4F5; --tl-loading-chip: #EAF0EC; --tl-loading-line: #E8E9EB; --tl-focus: #006F40; --tl-crest-bg: #E8EBE9; --tl-crest-ink: #626C66; }
 html[data-theme="light"] body { background: #F3F4F5; }
 
 /* Older admin screens use inline dark palette values. These scoped overrides make

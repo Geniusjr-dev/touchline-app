@@ -13,11 +13,11 @@ const button = "rounded-lg bg-emerald-400 px-4 py-2 font-bold text-slate-950 dis
 const panel = "space-y-4 rounded-xl bg-slate-800 p-4";
 
 export default function TeamPortal() {
-  const { user, profile, loading, signIn, signOut } = useAuth();
+  const { user, profile, loading, accessError, retryAccess, signIn, signOut } = useAuth();
   const [assignment, setAssignment] = useState(null);
   const [message, setMessage] = useState("");
   const [signingIn, setSigningIn] = useState(false);
-  const eligible = profile?.role === "team_rep" && profile.status === "active";
+  const eligible = !loading && !accessError && profile?.role === "team_rep" && profile.status === "active";
 
   useEffect(() => {
     let current = true;
@@ -53,14 +53,15 @@ export default function TeamPortal() {
         <h1 className="text-2xl font-bold">Touchline Team Portal</h1>
         {user ? <button onClick={signOut}>Sign out</button> : <Link href="/">Public matches</Link>}
       </header>
-      {!user && !loading && <form className={panel} onSubmit={submitLogin}>
+      {!user && !loading && !accessError && <form className={panel} onSubmit={submitLogin}>
         <label className="block">Email <input required name="email" type="email" autoComplete="username" className={input} /></label>
         <label className="block">Password <input required name="password" type="password" autoComplete="current-password" className={input} /></label>
         <button className={button} disabled={signingIn}>Sign in as team representative</button>
         {message && <p role="alert">{message}</p>}
       </form>}
       {(loading || (eligible && !verified)) && <p role="status">Checking team access…</p>}
-      {user && !loading && !eligible && <p>This account has no team portal access. Use the login assigned by your organiser.</p>}
+      {accessError && <div role="alert"><p>Could not check team access. Check your connection.</p><button className={button} onClick={retryAccess}>Try again</button></div>}
+      {user && !loading && !accessError && !eligible && <p>This account has no team portal access. Use the login assigned by your organiser.</p>}
       {verified && !verified.team && <p>{verified.error || "No team is assigned to this account. Contact the organiser."}</p>}
       {verified?.team && <TeamWorkspace key={verified.team.id} team={verified.team} />}
     </div>

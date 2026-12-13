@@ -29,9 +29,9 @@ export default function AdminPortalShell({ children }) {
 
   useEffect(() => {
     if (!loading && profile?.role === "team_rep") router.replace("/team-rep");
-    if (!loading && !user && !isLogin) router.replace("/admin/login");
+    if (!loading && !accessError && !user && !isLogin) router.replace("/admin/login");
     if (!loading && user && role === "scorer" && path.startsWith("/admin/teams")) router.replace("/admin/matches");
-  }, [loading, user, role, profile?.role, path, isLogin, router]);
+  }, [loading, user, role, profile?.role, path, isLogin, router, accessError]);
 
   useEffect(() => {
     if (loading || !user || isLogin || !activeOrganizationId || !role) return;
@@ -46,7 +46,7 @@ export default function AdminPortalShell({ children }) {
 
   if (!loading && profile?.role === "team_rep") return <PortalLoading />;
   if (isLogin) return children;
-  if (loading || !user) return <PortalLoading />;
+  if (loading) return <PortalLoading />;
   if (profile?.status === "suspended") {
     return <PortalFrame><div style={{ color: "#F04444", padding: 24, textAlign: "center" }}>This Touchline account has been suspended.</div></PortalFrame>;
   }
@@ -61,6 +61,7 @@ export default function AdminPortalShell({ children }) {
       </PortalFrame>
     );
   }
+  if (!user) return <PortalLoading />;
   if (!activeOrganizationId || !role) {
     return <PortalFrame><div style={{ color: "#8E939B", padding: 24, textAlign: "center" }}>Your account has not been added to a Touchline organization yet. Ask an administrator to grant access.</div></PortalFrame>;
   }
@@ -126,11 +127,13 @@ export default function AdminPortalShell({ children }) {
 }
 
 function PortalFrame({ children }) {
-  return <div style={{ minHeight: "100vh", background: "#0A0A0A", display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>;
+  const { t, mode } = useTheme();
+  return <div data-admin-theme data-theme={mode} style={{ minHeight: "100dvh", background: "var(--tl-loading-bg)", color: t.text, display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>;
 }
 
 function PortalLoading() {
-  return <PortalFrame><div aria-label="Checking administrator access" style={{ width: 220, height: 12, borderRadius: 6, background: "#161719" }} /></PortalFrame>;
+  const { t } = useTheme();
+  return <PortalFrame><div role="status" aria-label="Checking administrator access" style={{ width: "min(320px, calc(100% - 32px))", textAlign: "center", color: t.dim }}><div style={{ height: 8, width: 96, margin: "0 auto", borderRadius: 4, background: "var(--tl-loading-chip)" }} /><span className="sr-only">Checking access</span></div></PortalFrame>;
 }
 
 function AdminTab({ href, path, children }) {

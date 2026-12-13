@@ -1,4 +1,3 @@
-import { AuthProvider } from "@/components/AuthProvider";
 import AdminPortalShell from "@/components/admin/AdminPortalShell";
 
 export const metadata = {
@@ -18,8 +17,6 @@ export const metadata = {
 
 export default function AdminLayout({ children }) {
   return (
-    <AuthProvider>
-      <AdminPortalShell>{children}</AdminPortalShell>
-    </AuthProvider>
+    <AdminPortalShell>{children}</AdminPortalShell>
   );
 }

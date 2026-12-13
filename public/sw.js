@@ -19,7 +19,13 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  let target = `${self.location.origin}/`;
+  try {
+    const candidate = new URL(event.notification.data?.url || "/", self.location.origin);
+    if (candidate.origin === self.location.origin && ["https:", "http:"].includes(candidate.protocol)) target = candidate.href;
+  } catch {
+    // Invalid notification links return to the home page.
+  }
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const existing = windows.find((client) => client.url === target);

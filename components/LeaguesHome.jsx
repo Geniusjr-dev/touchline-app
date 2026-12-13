@@ -5,13 +5,14 @@ import CompetitionLink from "@/components/CompetitionLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, Trophy } from "lucide-react";
 import { BottomNav } from "@/components/ui";
-import { getLeaguesHome } from "@/lib/db";
+import { getLeaguesHome, peekLeaguesHome } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { useTheme } from "@/lib/theme";
 
 export default function LeaguesHome() {
   const { t } = useTheme();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => peekLeaguesHome({ allowStale: true }));
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
 
@@ -39,7 +40,9 @@ export default function LeaguesHome() {
         .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, scheduleRefresh)
         .subscribe();
     }
+    const stopRefresh = supabase ? watchPublicRefresh(scheduleRefresh) : () => {};
     return () => {
+      stopRefresh();
       window.clearTimeout(refreshTimer);
       if (channel) supabase.removeChannel(channel);
     };

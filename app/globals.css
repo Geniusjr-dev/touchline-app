@@ -770,3 +770,11 @@ html:has(.touchline-bottom-nav) { scroll-padding-bottom: var(--tl-nav-clearance)
 .tl-discovery-skeleton i:last-child { width: 45%; }
 @media (min-width: 700px) { .tl-discovery-main { padding-inline: 16px; } .tl-news-featured h2 { font-size: 24px; } .tl-news-article { padding: 26px; } .tl-news-article h1 { font-size: 30px; } }
 @media (max-width: 360px) { .tl-discovery-main { padding-inline: 7px; } .tl-discovery-tabs button { font-size: 11px; } .tl-news-story { gap: 8px; } .tl-news-image:not(.tl-news-image-large) { width: 68px; } }
+
+/* Phase 6: compact recovery UI and reduced-motion preferences. */
+.tl-refresh-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; }
+.tl-refresh-notice button { font-weight: 650; min-height: 34px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .touchline-public-shell .animate-pulse, .touchline-public-shell .animate-spin { animation: none !important; }
+}

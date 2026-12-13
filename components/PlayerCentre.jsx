@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { getPlayerCentre, peekPlayerCentre } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { playerAge, playerTotals, profileSeasons, profileSeasonKey } from "@/lib/player-profile.mjs";
 import { competitionHeaderColour } from "@/lib/design-system.mjs";
 import { formatMatchDate } from "@/lib/match-date.mjs";
@@ -29,15 +30,15 @@ export default function PlayerCentre({ id }) {
   useEffect(() => {
     load();
     if (!supabase) return;
-    const refresh = () => load(true);
+    let timer;
+    const refresh = () => { window.clearTimeout(timer); timer = window.setTimeout(() => load(true), 160); };
     const channel = supabase.channel(`player-centre-${id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `id=eq.${id}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_lineups", filter: `player_id=eq.${id}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "events", filter: `player_id=eq.${id}` }, refresh)
       .subscribe();
-    const onFocus = () => { if (document.visibilityState === "visible") refresh(); };
-    document.addEventListener("visibilitychange", onFocus);
-    return () => { supabase.removeChannel(channel); document.removeEventListener("visibilitychange", onFocus); };
+    const stopRefresh = watchPublicRefresh(refresh, { interval: 60000 });
+    return () => { stopRefresh(); window.clearTimeout(timer); supabase.removeChannel(channel); };
   }, [id, load]);
   const back = () => window.history.length > 1 ? router.back() : router.push(data?.team ? `/team/${data.team.id}?tab=squad` : "/search");
   const cardStyle = { background: t.card, borderColor: t.divider };

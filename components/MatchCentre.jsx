@@ -11,10 +11,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Share2, MapPin, Calendar, Disc3, ArrowUp, ArrowDown, X } from "lucide-react";
 import { useTheme } from "@/lib/theme";
-import { announcedStoppageMinutes, EMPTY_MATCH_STATS, formatMatchClock, getLeagueCentre, getMatch, getMatchTable, getTournamentBracket, peekTournamentBracket, matchHasStandings } from "@/lib/db";
+import { announcedStoppageMinutes, EMPTY_MATCH_STATS, formatMatchClock, getLeagueCentre, getMatch, peekMatch, getMatchTable, getTournamentBracket, peekTournamentBracket, matchHasStandings } from "@/lib/db";
 import { cachePublicMatch, readPublicMatch } from "@/lib/matchCache";
 import { DEFAULT_FORMATION, getFormationSlots } from "@/lib/formations";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { Crest, BottomNav } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { TournamentKnockout } from "@/components/TournamentCentre";
@@ -215,7 +216,7 @@ export default function MatchCentre({ id }) {
   useEffect(() => {
     const savedTab = new URLSearchParams(window.location.search).get("tab");
     setTab([...TABS_PRE, ...TABS_LIVE, "Knockout"].find((item) => item.toLowerCase() === savedTab) || null);
-    const cached = readPublicMatch(id);
+    const cached = peekMatch(id, { allowStale: true }) || readPublicMatch(id);
     if (cached?.match) setState(cached);
     load();
     let ch;
@@ -227,7 +228,9 @@ export default function MatchCentre({ id }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "match_lineups", filter: `match_id=eq.${id}` }, scheduleRefresh)
         .subscribe();
     }
+    const stopRefresh = supabase ? watchPublicRefresh(scheduleRefresh, { interval: 30000 }) : () => {};
     return () => {
+      stopRefresh();
       window.clearTimeout(refreshTimerRef.current);
       if (ch) supabase.removeChannel(ch);
     };
@@ -243,10 +246,11 @@ export default function MatchCentre({ id }) {
   useEffect(() => {
     const match = state?.match;
     if (!matchHasStandings(match)) return;
-    const signature = `${match.id}:${match.status}:${match.hs}:${match.as}`;
+    const signature = `${match.id}:${match.status}:${match.hs}:${match.as}:${Math.floor(Date.now() / 30000)}`;
     if (tableRequestRef.current === signature) return;
     tableRequestRef.current = signature;
     getMatchTable(match).then((table) => {
+      if (tableRequestRef.current !== signature) return;
       tableRowsRef.current.set(match.id, table);
       setState((current) => {
         if (current?.match?.id !== match.id) return current;
@@ -255,7 +259,7 @@ export default function MatchCentre({ id }) {
         return updated;
       });
     }).catch(() => {
-      tableRequestRef.current = "";
+      if (tableRequestRef.current === signature) tableRequestRef.current = "";
     });
   }, [state?.match]);
 
@@ -331,6 +335,7 @@ export default function MatchCentre({ id }) {
 
   return (
     <div className="touchline-public-shell tl-match-page" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
+      {loadError && <div role="status" className="tl-refresh-notice" style={{ color: t.dim, background: t.card }}>{loadError} <button type="button" style={{ color: t.accent }} onClick={() => load(true)}>Retry</button></div>}
       <div className="match-centre-header" style={{ background: t.bg }}>
         <div className="match-centre-toolbar flex items-center justify-between px-4" style={{ height: 54 }}>
           <button aria-label="Return to matches" onClick={goBack} className="flex items-center justify-center rounded-full" style={{ width: 44, height: 44, background: t.pill, border: `1px solid ${t.pillBorder}` }}>
@@ -457,11 +462,11 @@ function MatchKnockout({ competitionId, editionId, t, visible }) {
           subscribedOnce = true;
         }
       });
-    window.addEventListener("focus", refresh);
+    const stopRefresh = supabase ? watchPublicRefresh(refresh, { interval: 45000 }) : () => {};
     return () => {
+      stopRefresh();
       active = false;
       window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
       if (channel) supabase.removeChannel(channel);
     };
   }, [competitionId, attempt]);
@@ -651,7 +656,6 @@ function PublicPitchMarkings({ line }) {
     <svg aria-hidden="true" viewBox="0 0 360 720" preserveAspectRatio="none" fill="none" stroke={line} strokeWidth="1.5">
       <rect x="8" y="8" width="344" height="704" rx="1" />
       <path d="M8 360H352 M94 8V112H266V8 M139 8V49H221V8 M94 712V608H266V712 M139 712V671H221V712" />
-      <circle cx="180" cy="360" r="47" />
       <path d="M144 112A47 47 0 0 0 216 112 M144 608A47 47 0 0 1 216 608" />
       <g fill={line} stroke="none">
         <circle cx="180" cy="360" r="2.5" />

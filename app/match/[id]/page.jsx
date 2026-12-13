@@ -5,5 +5,5 @@ import { useParams } from "next/navigation";
 
 export default function Page() {
   const { id } = useParams();
-  return <MatchCentre id={id} />;
+  return <MatchCentre key={id} id={id} />;
 }

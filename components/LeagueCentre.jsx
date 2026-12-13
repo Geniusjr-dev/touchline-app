@@ -13,6 +13,7 @@ import TournamentCentre from "@/components/TournamentCentre";
 import { BottomNav, Crest } from "@/components/ui";
 import { getLeagueCentre, peekLeagueCentre } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { useTheme } from "@/lib/theme";
 import { competitionHeaderColour } from "@/lib/design-system.mjs";
 
@@ -70,13 +71,16 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
       channel = supabase.channel(`touchline-competition-${id}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "competitions", filter: `id=eq.${id}` }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "competition_teams", filter: `competition_id=eq.${id}` }, scheduleRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tournament_editions", filter: `competition_id=eq.${id}` }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: `competition_id=eq.${id}` }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "events" }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "match_statistics" }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "match_lineups" }, scheduleRefresh)
         .subscribe();
     }
+    const stopRefresh = supabase ? watchPublicRefresh(scheduleRefresh) : () => {};
     return () => {
+      stopRefresh();
       window.clearTimeout(refreshTimer);
       window.clearInterval(ticker);
       if (channel) supabase.removeChannel(channel);

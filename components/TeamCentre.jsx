@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { getTeamCentre, liveMinute, peekTeamCentre } from "@/lib/db";
 import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { useTheme } from "@/lib/theme";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { formatMatchDate } from "@/lib/match-date.mjs";
@@ -100,9 +101,9 @@ export default function TeamCentre({ id, initialTab = "Overview" }) {
 
   useEffect(() => {
     load();
-    let channel;
+    let channel, timer;
+    const refresh = () => { window.clearTimeout(timer); timer = window.setTimeout(() => load(true), 160); };
     if (supabase) {
-      const refresh = () => load(true);
       channel = supabase.channel(`team-centre-${id}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "teams", filter: `id=eq.${id}` }, refresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `team_id=eq.${id}` }, refresh)
@@ -111,7 +112,8 @@ export default function TeamCentre({ id, initialTab = "Overview" }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "match_statistics" }, refresh)
         .subscribe();
     }
-    return () => { if (channel) supabase.removeChannel(channel); };
+    const stopRefresh = supabase ? watchPublicRefresh(refresh, { interval: 60000 }) : () => {};
+    return () => { stopRefresh(); window.clearTimeout(timer); if (channel) supabase.removeChannel(channel); };
   }, [id, load]);
 
   if (!state) {

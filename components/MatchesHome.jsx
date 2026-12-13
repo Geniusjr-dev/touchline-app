@@ -4,16 +4,18 @@ import Link from "next/link";
 import CompetitionLink from "@/components/CompetitionLink";
 import { Menu, ChevronUp, ChevronDown, Trophy, Zap } from "lucide-react";
 import { useTheme } from "@/lib/theme";
-import { getHome, getMatch } from "@/lib/db";
+import { getHome, peekHome, getMatch, peekMatch } from "@/lib/db";
 import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
+import { watchPublicRefresh } from "@/lib/public-refresh.mjs";
 import { Crest, BottomNav, StatusChip } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { shootoutLoser } from "@/lib/tournament.mjs";
 import { compactEditionLabel, competitionPagePath, dailyFixtureGroups, homeFixtureSections, shortStageLabel } from "@/lib/home-fixtures.mjs";
 import MatchDateCalendar from "@/components/MatchDateCalendar";
 
-const warmedMatches = new Set();
+// Keep the selected day when returning from a match during this session.
+let previousDate = null;
 function localDateKey(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -49,13 +51,12 @@ function MatchRow({ m, teams, t, now }) {
   const rememberMatch = () => cachePublicMatch(m, teams);
   const warmMatch = () => {
     rememberMatch();
-    if (warmedMatches.has(m.id)) return;
-    warmedMatches.add(m.id);
+    if (peekMatch(m.id)) return;
     getMatch(m.id)
       .then((next) => {
         if (next?.match) cachePublicMatch(next.match, next.teams, next.detail);
       })
-      .catch(() => warmedMatches.delete(m.id));
+      .catch(() => {});
   };
   const teamNameStyle = {
     color: t.text,
@@ -184,14 +185,14 @@ export default function MatchesHome() {
   const [liveOnly, setLiveOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => peekHome({ allowStale: true }));
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(0);
   const dateStripRef = useRef(null);
   const dateSwipeRef = useRef(null);
   const todayKey = now ? localDateKey(new Date(now)) : "";
-  const [selectedDateOverride, setSelectedDateOverride] = useState(null);
+  const [selectedDateOverride, setSelectedDateOverride] = useState(() => previousDate);
   const selectedDate = selectedDateOverride || todayKey;
   const dateWindow = useMemo(() => {
     if (!todayKey || !selectedDate) return [];
@@ -226,7 +227,9 @@ export default function MatchesHome() {
         .on("postgres_changes", { event: "*", schema: "public", table: "competitions" }, scheduleRefresh)
         .subscribe();
     }
+    const stopRefresh = supabase ? watchPublicRefresh(scheduleRefresh) : () => {};
     return () => {
+      stopRefresh();
       alive = false;
       window.clearTimeout(refreshTimer);
       window.clearTimeout(firstTick);
@@ -256,7 +259,8 @@ export default function MatchesHome() {
 
   const selectDate = (dateKey) => {
     const returningToToday = dateKey === todayKey;
-    setSelectedDateOverride(returningToToday ? null : dateKey);
+    previousDate = returningToToday ? null : dateKey;
+    setSelectedDateOverride(previousDate);
     setLiveOnly(false);
   };
 
@@ -360,8 +364,8 @@ export default function MatchesHome() {
 
       <main className="touchline-public-content" onTouchStart={startDateSwipe} onTouchEnd={finishDateSwipe} style={{ touchAction: "pan-y" }}>
         {!data && !loadFailed && <HomeContentShell t={t} />}
-        {!data && loadFailed && <div role="alert" className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
-          <p>Fixtures could not be loaded.</p>
+        {loadFailed && <div role="alert" className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
+          <p>{data ? "Fixtures could not be refreshed." : "Fixtures could not be loaded."}</p>
           <button type="button" onClick={() => { setLoadFailed(false); setRetry((value) => value + 1); }} style={{ color: t.accent }}>Try again</button>
         </div>}
         {data && comps.flatMap((c) => homeFixtureSections(c).map((section) => (

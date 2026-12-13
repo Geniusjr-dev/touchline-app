@@ -289,7 +289,13 @@ export default function MatchCentre({ id }) {
   const selectTab = (next) => {
     setTab(next);
     window.requestAnimationFrame(() => {
-      tabStripRef.current?.querySelector(`[data-match-tab="${next}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      const rail = tabStripRef.current;
+      const button = rail?.querySelector(`[data-match-tab="${next}"]`);
+      if (!button || !rail) return;
+      const offset = button.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+      if (offset < 0 || offset + button.offsetWidth > rail.clientWidth) {
+        rail.scrollTo({ left: rail.scrollLeft + offset - (rail.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
+      }
     });
   };
   const shiftTab = (amount) => {
@@ -571,7 +577,7 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
         <div className={lineupStyles.board}>
           <LineupTeamHeading team={h} formation={homeLineup.formation} color={homeColor} side="home" />
           <div className={lineupStyles.field}>
-            <div className={lineupStyles.markings}><PublicPitchMarkings line="rgba(255, 255, 255, .32)" /></div>
+            <div className={lineupStyles.markings}><PublicPitchMarkings line="rgba(255, 255, 255, .24)" /></div>
             {homeLineup.starters.map((player, fallbackIndex) => (
               <TacticalLineupPlayer
                 key={`home-${player.id}`}
@@ -653,7 +659,7 @@ function PublicPitchMarkings({ line }) {
 
 function lineupHalfPosition(slotY) {
   const anchors = [
-    { y: 92, position: 5 },
+    { y: 92, position: 4.5 },
     { y: 70, position: 15.5 },
     { y: 48, position: 25 },
     { y: 30, position: 34.5 },
@@ -686,7 +692,7 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events }
         <LineupEventBadges player={player} side={side} events={events} />
       </span>
       <strong className={lineupStyles.playerName}>
-        {player.number != null ? `${player.number} ` : ""}{player.displayName || player.name}
+        {player.number != null && String(player.number).trim() !== "" && <span className={lineupStyles.shirtNumber}>{player.number}{" "}</span>}{player.displayName || player.name}
       </strong>
     </div>
   );

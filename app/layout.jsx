@@ -9,12 +9,13 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "Touchline",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
 };
 
 export const viewport = {
   themeColor: "#101211",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }) {

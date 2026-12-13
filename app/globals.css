@@ -73,6 +73,10 @@ html {
   --tl-radius-card: 14px;
   --tl-radius-control: 10px;
   --tl-nav-height: 58px;
+  --tl-safe-top: env(safe-area-inset-top, 0px);
+  --tl-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tl-nav-bottom: max(12px, var(--tl-safe-bottom));
+  --tl-nav-clearance: calc(var(--tl-nav-height) + var(--tl-nav-bottom) + 32px);
   --tl-focus: #35C77A;
   --tl-crest-bg: #343A37;
   --tl-crest-ink: #C0C8C3;
@@ -485,7 +489,7 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 }
 .touchline-bottom-nav {
   width: min(450px, calc(100vw - 24px));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: var(--tl-nav-bottom);
   gap: var(--tl-space-2);
 }
 .touchline-nav-rail,
@@ -523,10 +527,10 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 /* Make room for the floating navigation, including iOS safe areas. */
 .touchline-public-shell:has(> .touchline-bottom-nav),
 .touchline-public-shell:has(> .league-mobile-navigation .touchline-bottom-nav) {
-  padding-bottom: calc(var(--tl-nav-height) + 36px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: var(--tl-nav-clearance) !important;
 }
 .matches-board:has(> .touchline-bottom-nav) {
-  padding-bottom: calc(var(--tl-nav-height) + 64px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: calc(var(--tl-nav-clearance) + 40px) !important;
 }
 @media (min-width: 900px) { .league-web:has(> .league-mobile-navigation) { padding-bottom: 32px !important; } }
 .touchline-public-header { box-shadow: none !important; }
@@ -653,3 +657,23 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 .tl-shootout-row { display: grid; grid-template-columns: minmax(76px, 35%) minmax(0, 1fr); align-items: center; gap: 8px; font-size: var(--type-caption); }
 .tl-shootout-row strong { font-weight: 600; overflow-wrap: anywhere; }
 .tl-shootout-kicks { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+
+/* Phase 3 final: system safe areas and clearance for floating navigation.
+   A normal standalone status bar reserves its own space; edge-to-edge
+   browsers supply the remaining insets through env(). */
+html { scroll-padding-top: calc(var(--tl-safe-top) + 8px); }
+body { padding-top: var(--tl-safe-top); }
+body::before {
+  content: ""; position: fixed; z-index: 1000; inset: 0 0 auto;
+  height: var(--tl-safe-top); background: inherit; pointer-events: none;
+}
+html:has(.touchline-bottom-nav) { scroll-padding-bottom: var(--tl-nav-clearance); }
+.matches-board > .touchline-public-header-row { top: var(--tl-safe-top) !important; }
+.tl-competition-header, .admin-header, .league-web-bar { top: var(--tl-safe-top); }
+.matches-board > .fixture-date-strip { top: calc(var(--tl-safe-top) + 54px) !important; }
+.admin-match-workspace .admin-scoreboard { top: calc(var(--tl-safe-top) + 76px); }
+@media (max-width: 760px) {
+  .admin-match-workspace .admin-scoreboard { top: calc(var(--tl-safe-top) + 105px); }
+}
+.touchline-public-shell[role="dialog"] { top: var(--tl-safe-top); padding-bottom: calc(82px + var(--tl-safe-bottom)) !important; }
+.tl-date-calendar-overlay { padding-bottom: var(--tl-safe-bottom); }

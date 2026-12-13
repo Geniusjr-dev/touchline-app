@@ -68,7 +68,7 @@ export default function MatchDateCalendar({ open, selectedDate, oldestMatchDate,
   const todayKey = localDateKey(today);
 
   return (
-    <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 80, background: "rgba(0,0,0,0.46)" }} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="tl-date-calendar-overlay fixed inset-0 flex items-end justify-center" style={{ zIndex: 80, background: "rgba(0,0,0,0.46)" }} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-label="Choose match date" className="w-full overflow-hidden" style={{ maxWidth: 480, height: "min(84vh, 760px)", borderRadius: "30px 30px 0 0", background: t.card, color: t.text, border: `1px solid ${t.pillBorder}`, boxShadow: "0 -18px 50px rgba(0,0,0,0.36)" }}>
         <div className="flex items-center justify-between" style={{ height: 86, padding: "0 22px" }}>
           <button type="button" onClick={onClose} aria-label="Close calendar" className="flex items-center justify-center rounded-full" style={{ width: 46, height: 46, background: t.pill, color: t.text }}>

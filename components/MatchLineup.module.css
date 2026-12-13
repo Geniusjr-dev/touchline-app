@@ -19,10 +19,13 @@
 .field {
   position: relative;
   grid-area: field;
-  min-height: 750px;
-  aspect-ratio: 1 / 1.9;
+  width: 100%;
+  min-width: 0;
+  min-height: 720px;
+  aspect-ratio: 1 / 1.88;
   overflow: hidden;
-  background: #087e51;
+  --stripe-direction: 0deg;
+  background: repeating-linear-gradient(var(--stripe-direction), #087e51 0%, #087e51 10%, #0b8153 10%, #0b8153 20%);
   container-type: size;
 }
 
@@ -71,6 +74,8 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
 
+.shirtNumber { color: #e2f2e8; font-weight: 750; font-variant-numeric: tabular-nums; }
+
 .benchList { --avatar-size: 30px; min-width: 0; }
 .benchRow {
   display: flex;
@@ -87,7 +92,7 @@
 @media (min-width: 900px) {
   .content { width: min(100%, 64rem); padding-inline: 16px; }
   .board { grid-template-areas: "home away" "field field"; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .field { min-height: 548px; aspect-ratio: 1.72; }
+  .field { min-height: 548px; aspect-ratio: 1.72; --stripe-direction: 90deg; }
   .markings {
     inset: 50% auto auto 50%;
     width: 100cqh;

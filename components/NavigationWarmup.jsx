@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getLeagueCentre, getMatch, getTeamCentre, getPlayerCentre } from "@/lib/db";
+import { getNews, getNewsArticle } from "@/lib/news";
 
-const loaders = { league: getLeagueCentre, team: getTeamCentre, match: getMatch, player: getPlayerCentre };
+const loaders = { league: getLeagueCentre, team: getTeamCentre, match: getMatch, player: getPlayerCentre, news: getNewsArticle };
 
 export default function NavigationWarmup() {
   const router = useRouter();
@@ -17,9 +18,10 @@ export default function NavigationWarmup() {
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin || !["https:", "http:"].includes(url.protocol)) return;
       if (url.pathname === location.pathname && url.search === location.search) return;
-      const detail = url.pathname.match(/^\/(league|team|match|player)\/([a-z0-9-]+)\/?$/i);
-      if (!detail && !/^\/(?:leagues|search)?\/?$/.test(url.pathname)) return;
+      const detail = url.pathname.match(/^\/(league|team|match|player|news)\/([a-z0-9-]+)\/?$/i);
+      if (!detail && !/^\/(?:leagues|search|following|news)?\/?$/.test(url.pathname)) return;
       router.prefetch(url.pathname + url.search);
+      if (url.pathname === "/news") void getNews().catch(() => {});
       if (detail && loaders[detail[1]]) void loaders[detail[1]](detail[2]).catch(() => {});
     };
     const cancelHover = () => { window.clearTimeout(timer); hovered = null; };

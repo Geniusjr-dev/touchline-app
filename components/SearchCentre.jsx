@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import CompetitionLink from "@/components/CompetitionLink";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { Crest } from "@/components/ui";
+import ProfileAvatar from "@/components/ProfileAvatar";
+import { DiscoveryHeader, DiscoveryTabs, DiscoveryState, DiscoverySkeleton } from "@/components/DiscoveryUI";
+import { rankSearchRows, searchPattern, searchCompetitionName } from "@/lib/discovery.mjs";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 
@@ -14,7 +17,7 @@ const imecId = "013f3c6e-4aa1-486f-a0f9-1d031265655e";
 async function searchNames(query, signal) {
   if (!supabase) throw new Error("Search is not connected to the live database.");
   if (query.includes("*")) return [];
-  const pattern = query.replace(/[\\%_]/g, "\\$&") + "%";
+  const pattern = searchPattern(query);
   const find = (table, columns, field) => supabase.from(table).select(columns)
     .ilike(field, pattern).order(field).limit(20).abortSignal(signal);
   const teams = "id,name,display_name,short,logo_url";
@@ -25,90 +28,84 @@ async function searchNames(query, signal) {
     find("teams", teams, "name"), find("teams", teams, "display_name"), find("teams", teams, "short"),
     find("players", players, "name"), find("players", players, "display_name"),
     find("competitions", competitions, "name"),
+    "bowmarie gala".includes(query.toLowerCase())
+      ? supabase.from("competitions").select(competitions).ilike("name", "Bowmarie Community Gala").abortSignal(signal)
+      : Promise.resolve({ data: [] }),
     "imec".startsWith(query.toLowerCase())
       ? supabase.from("competitions").select(competitions).eq("id", imecId).abortSignal(signal)
       : Promise.resolve({ data: [] }),
   ]);
   if (requests.some((result) => result.error)) throw new Error("Search could not load.");
   const label = (row) => row.display_name?.trim() || row.name;
-  const group = (title, rows) => ({ title, rows: rows.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 20) });
+  const group = (title, rows) => ({ title, rows: rankSearchRows(rows, query) });
   return [
     group("Teams", merge(requests.slice(0, 3)).map((row) => ({
-      id: row.id, name: label(row), image: row.logo_url, href: `/team/${row.id}`,
+      id: row.id, name: label(row), aliases: [row.name, row.short], image: row.logo_url, href: `/team/${row.id}`,
     }))),
     group("Competitions", merge(requests.slice(5)).map((row) => ({
-      id: row.id, name: row.id === imecId ? "IMEC" : row.name, image: row.logo_url,
+      id: row.id, name: searchCompetitionName(row), aliases: [row.name], image: row.logo_url,
       href: `/league/${row.id}`,
     }))),
     group("Players", merge(requests.slice(3, 5)).map((row) => ({
-      id: row.id, name: label(row), image: row.photo_url, detail: row.team ? label(row.team) : null,
+      id: row.id, name: label(row), aliases: [row.name], image: row.photo_url, detail: row.team ? label(row.team) : null,
       href: `/player/${row.id}`,
     }))),
   ].filter(({ rows }) => rows.length);
 }
 
+const resultCache = new Map();
+let previousQuery = "";
 export default function SearchCentre() {
   const router = useRouter();
   const { t } = useTheme();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(() => previousQuery);
   const [result, setResult] = useState(null);
+  const [filter, setFilter] = useState("All");
+  const [retry, setRetry] = useState(0);
   const query = value.trim();
   useEffect(() => {
     if (!query) return;
     const request = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const groups = await searchNames(query, request.signal);
-        if (!request.signal.aborted) setResult({ query, groups });
-      } catch {
-        if (!request.signal.aborted) setResult({ query, error: true });
-      }
+        const cached = resultCache.get(query.toLowerCase());
+        const groups = cached && Date.now() - cached.at < 45000 ? cached.groups : await searchNames(query, request.signal);
+        if (!request.signal.aborted) {
+          resultCache.set(query.toLowerCase(), { groups, at: Date.now() });
+          if (resultCache.size > 24) resultCache.delete(resultCache.keys().next().value);
+          setResult({ query, groups });
+        }
+      } catch { if (!request.signal.aborted) setResult({ query, error: true }); }
     }, 160);
     return () => { clearTimeout(timer); request.abort(); };
-  }, [query]);
-
+  }, [query, retry]);
   const current = result?.query === query ? result : null;
-  const status = !query ? "Type a name to find teams, competitions or players."
-    : !current ? "Searching…" : current.error ? "Search is unavailable right now." : !current.groups.length ? "No matching names." : "";
-
-  return (
-    <div className="touchline-public-shell min-h-screen" style={{ background: t.bg, color: t.text }}>
-      <header className="touchline-public-header-row flex items-center gap-3 px-4 py-4">
-        <button type="button" aria-label="Go back" className="grid h-11 w-11 place-items-center rounded-full"
-          style={{ background: t.pill }} onClick={() => window.history.length > 1 ? router.back() : router.push("/")}>
-          <ChevronLeft size={22} />
-        </button>
-        <h1 className="text-xl font-bold">Search</h1>
-      </header>
-      <main className="touchline-public-content mx-auto px-4">
-        <div role="search" className="flex min-h-12 items-center gap-3 rounded-2xl px-3" style={{ background: t.card }}>
-          <Search size={20} aria-hidden="true" />
-          <input autoFocus type="text" inputMode="search" maxLength={80} aria-label="Search teams, competitions and players"
-            placeholder="Teams, competitions or players" value={value} onChange={(event) => { setValue(event.target.value); setResult(null); }}
-            className="min-w-0 flex-1 bg-transparent py-3 text-base" style={{ color: t.text }} />
-          {value && <button type="button" aria-label="Clear search" className="grid h-10 w-10 place-items-center"
-            onClick={() => { setValue(""); setResult(null); }}><X size={19} /></button>}
-        </div>
-        <p role="status" className="my-4 text-sm" style={{ color: t.dim }}>{status}</p>
-        {current?.groups?.map(({ title, rows }) => (
-          <section key={title} className="mb-5">
-            <h2 className="mb-2 text-base font-semibold">{title}</h2>
-            <ul className="overflow-hidden rounded-2xl" style={{ background: t.card }}>
-              {rows.map((row) => {
-                const contents = <><Crest size={32} logo={row.image} ring={t.divider} /><span>
-                  <span className="block font-medium">{row.name}</span>
-                  {row.detail && <span className="block text-sm" style={{ color: t.dim }}>{row.detail}</span>}
-                </span></>;
-                const classes = "flex min-h-14 items-center gap-3 px-3 py-2";
-                const isCompetition = title === "Competitions";
-                const ResultLink = isCompetition ? CompetitionLink : Link;
-                return <li key={row.id}>{row.href ? <ResultLink {...(isCompetition ? { competitionId: row.id } : {})} href={row.href} className={classes}>{contents}</ResultLink>
-                  : <div className={classes}>{contents}</div>}</li>;
-              })}
-            </ul>
-          </section>
-        ))}
-      </main>
-    </div>
-  );
+  const groups = (current?.groups || []).filter((group) => filter === "All" || group.title === filter);
+  const update = (text) => { previousQuery = text; setValue(text); setResult(null); };
+  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: t.bg, color: t.text }}>
+    <DiscoveryHeader title="Search" t={t} back={() => window.history.length > 1 ? router.back() : router.push("/")}/>
+    <main className="tl-discovery-width tl-discovery-main">
+      <div role="search" className="tl-discovery-search" style={{ background: t.card, borderColor: t.divider }}>
+        <Search size={20} aria-hidden="true" style={{ color: t.dim }}/>
+        <input autoFocus type="search" inputMode="search" maxLength={80} aria-label="Search teams, competitions and players" placeholder="Teams, competitions, players" value={value} onChange={(event) => update(event.target.value)} style={{ color: t.text }}/>
+        {value && <button type="button" className="tl-discovery-icon" aria-label="Clear search" onClick={() => update("")}><X size={19}/></button>}
+      </div>
+      <DiscoveryTabs items={["All", "Teams", "Competitions", "Players"]} value={filter} setValue={setFilter} t={t} label="Search categories"/>
+      {!query && <DiscoveryState t={t}>Find a team, competition or player.</DiscoveryState>}
+      {query && !current && <DiscoverySkeleton t={t}/>}
+      {current?.error && <DiscoveryState t={t} retry={() => { setResult(null); setRetry((v) => v + 1); }}>Search is unavailable right now.</DiscoveryState>}
+      {current && !current.error && !groups.length && <DiscoveryState t={t}>No matching results.</DiscoveryState>}
+      {groups.map(({ title, rows }) => <section key={title} className="tl-discovery-card" style={{ background: t.card, borderColor: t.divider }}>
+        <h2 className="tl-discovery-section-title">{title}</h2>
+        {rows.map((row) => {
+          const isCompetition = title === "Competitions";
+          const ResultLink = isCompetition ? CompetitionLink : Link;
+          return <ResultLink key={row.id} {...(isCompetition ? { competitionId: row.id } : {})} href={row.href} className="tl-discovery-result tl-discovery-result-link" style={{ borderColor: t.divider }}>
+            {title === "Players" ? <ProfileAvatar src={row.image} size={36}/> : <Crest size={32} logo={row.image} ring={t.divider}/>}
+            <span><strong>{row.name}</strong>{row.detail && <small style={{ color: t.dim }}>{row.detail}</small>}</span><ChevronRight size={16} style={{ color: t.dim }}/>
+          </ResultLink>;
+        })}
+      </section>)}
+    </main>
+  </div>;
 }

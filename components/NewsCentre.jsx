@@ -1,45 +1,42 @@
 "use client";
+import { useEffect, useState } from 'react';
+import { BottomNav } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
+import { useFollowing } from '@/lib/following';
+import { getNews, peekNews } from '@/lib/news';
+import { newsForFollowing } from '@/lib/discovery.mjs';
+import { DiscoveryHeader, DiscoveryTabs, DiscoveryState, DiscoverySkeleton, NewsStory, NewsEmpty } from '@/components/DiscoveryUI';
+import Link from 'next/link';
 
-import { useEffect, useState } from "react";
-import { BottomNav } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
-import { useTheme } from "@/lib/theme";
-
+let previousTab = "Latest";
 export default function NewsCentre() {
   const { t } = useTheme();
-  const [posts, setPosts] = useState(null);
+  const following = useFollowing();
+  const [posts, setPosts] = useState(() => peekNews());
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [tab, setTab] = useState(() => previousTab);
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      try {
-        if (!supabase) throw new Error("News is unavailable");
-        const { data, error } = await supabase.from("news_posts").select("id,title,body,published_at")
-          .lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(50);
-        if (error) throw error;
-        if (active) { setPosts(data); setFailed(false); }
-      } catch {
-        if (active) setFailed(true);
-      }
+    const load = async (force = false) => {
+      try { const data = await getNews({ force }); if (active) { setPosts(data); setFailed(false); } }
+      catch { if (active) setFailed(true); }
     };
-    load();
-    const timer = window.setInterval(load, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    load(retry > 0);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') load(true); }, 30000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [retry]);
-
-  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
-    <main className="mx-auto max-w-4xl space-y-4 px-3 py-5">
-      <h1 className="text-2xl font-extrabold">News</h1>
-      {failed && <p role="status">News could not be refreshed. <button className="font-bold underline" onClick={() => setRetry((value) => value + 1)}>Try again</button></p>}
-      {!posts && !failed && <p role="status">Loading news…</p>}
-      {posts?.length === 0 && !failed && <p className="rounded-2xl p-4" style={{ background: t.card }}>No news has been published yet.</p>}
-      {posts?.map((post) => <article key={post.id} className="rounded-2xl p-5" style={{ background: t.card }}>
-        <time className="text-sm" dateTime={post.published_at} style={{ color: t.dim }}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Accra" }).format(new Date(post.published_at))}</time>
-        <h2 className="mt-1 break-words text-xl font-bold">{post.title}</h2>
-        <p className="mt-3 whitespace-pre-wrap break-words leading-relaxed">{post.body}</p>
-      </article>)}
-    </main>
-    <BottomNav t={t} active="News" />
+  const shown = tab === 'Following' ? newsForFollowing(posts, following) : posts || [];
+  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: t.bg, color: t.text }}>
+    <DiscoveryHeader title="News" t={t}/>
+    <main className="tl-discovery-width tl-discovery-main">
+      <DiscoveryTabs items={['Latest', 'Following']} value={tab} setValue={(value) => { previousTab = value; setTab(value); }} t={t} label="News feed"/>
+      {failed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>News could not be refreshed.</DiscoveryState>}
+      {!posts && !failed && <DiscoverySkeleton t={t}/>}
+      {posts && !shown.length && <NewsEmpty t={t}>{tab === 'Following' ? <>No news from your favourites yet. <Link style={{ color: t.accent }} href="/search">Find teams and competitions</Link></> : 'No news yet.'}</NewsEmpty>}
+      {!!shown.length && <section className="tl-discovery-card" style={{ background: t.card, borderColor: t.divider }} aria-label="News articles">{shown.map((post, i) => <NewsStory key={post.id} post={post} t={t} featured={i === 0}/>)}</section>}
+    </main><BottomNav t={t} active="News"/>
   </div>;
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Newspaper, Trophy, Star, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { liveMinute } from "@/lib/db";
 
 export function Crest({ logo, size = 26, ring, label = "" }) {
@@ -13,69 +13,58 @@ export function Crest({ logo, size = 26, ring, label = "" }) {
         width: size,
         height: size,
         borderRadius: showLogo ? 0 : "50%",
-        background: showLogo ? "transparent" : "#E1E3E6",
-        color: "#858B94",
+        background: showLogo ? "transparent" : "var(--tl-crest-bg)",
+        color: "var(--tl-crest-ink)",
         boxShadow: !showLogo ? `${ring ? `0 0 0 1.5px ${ring}, ` : ""}inset 0 0 0 1px rgba(127,127,127,.28)` : "none",
         overflow: "hidden",
       }}>
       {showLogo ? (
         // Supabase public media URLs are administrator-controlled team assets.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt={label ? `${label} logo` : ""} onError={() => setFailedLogo(logo)} style={{ width: "100%", height: "100%", objectFit: "contain", background: "transparent", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.25))" }} />
+        <img src={logo} alt={label ? `${label} logo` : ""} onError={() => setFailedLogo(logo)} style={{ width: "100%", height: "100%", objectFit: "contain", background: "transparent", filter: "none" }} />
       ) : <Shield aria-hidden="true" size={size * 0.56} strokeWidth={1.7} />}
     </span>
   );
 }
 
-export function PitchIcon({ color }) {
-  return (
-    <span className="inline-flex items-center justify-center rounded" style={{ width: 32, height: 22, border: `2px solid ${color}`, position: "relative" }}>
-      <span style={{ width: 1.5, height: 22, background: color }} />
-      <span style={{ position: "absolute", width: 8, height: 8, borderRadius: "50%", border: `1.5px solid ${color}` }} />
-    </span>
-  );
+// Original solid-style navigation icons. The even-odd cutouts remain
+// transparent so they work on both light and dark selected surfaces.
+export function NavigationIcon({ name }) {
+  const paths = {
+    Matches: "M3 3h18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 5v8h3V8H3Zm15 0v8h3V8h-3ZM11 5v3.1a4 4 0 0 0 0 7.8V19h2v-3.1a4 4 0 0 0 0-7.8V5h-2Zm1 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+    News: "M5 2h13a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2 4v5h9V6H7Zm0 8v2h9v-2H7Zm0 4v2h6v-2H7Z",
+    Leagues: "M6 2h12v3h4v3c0 3-2 5-5 5.6a6 6 0 0 1-4 3.3V20h4v2H7v-2h4v-3.1a6 6 0 0 1-4-3.3C4 13 2 11 2 8V5h4V2Zm0 5H4v1c0 1.6 1 2.8 2.5 3.3A12 12 0 0 1 6 7Zm12 0a12 12 0 0 1-.5 4.3C19 10.8 20 9.6 20 8V7h-2Z",
+    Following: "M12 1.8l3.1 6.4 7.1 1-5.1 5 1.2 7.1-6.3-3.4-6.3 3.4 1.2-7.1-5.1-5 7.1-1L12 1.8Z",
+  };
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {name === "Search" ? <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></g>
+      : <path fill="currentColor" fillRule="evenodd" d={paths[name]} />}
+  </svg>;
 }
 
 export function BottomNav({ t, active = "Matches" }) {
   const items = [
-    { label: "Matches", href: "/", icon: (color) => <PitchIcon color={color} /> },
-    { label: "News", href: "/news", icon: (color) => <Newspaper size={22} color={color} strokeWidth={2.1} /> },
-    { label: "Leagues", href: "/leagues", icon: (color) => <Trophy size={22} color={color} strokeWidth={2.1} /> },
-    { label: "Following", href: "/following", icon: (color) => <Star size={22} color={color} strokeWidth={2.1} /> },
+    { label: "Matches", href: "/" },
+    { label: "News", href: "/news" },
+    { label: "Leagues", href: "/leagues" },
+    { label: "Following", href: "/following" },
   ];
   return (
-    <div
-      className="touchline-bottom-nav flex items-center gap-2 z-40 pointer-events-none"
-    >
-      <div className="flex flex-1 items-center rounded-full overflow-hidden pointer-events-auto" style={{ height: 62, padding: 4, background: t.nav, border: `1px solid ${t.pillBorder}`, boxShadow: "0 4px 14px rgba(0,0,0,0.18)" }}>
-        {items.map((item) => {
-          const selected = active === item.label;
-          const color = selected ? t.accent : t.text;
-          const contents = <>
-            {item.icon(color)}
-            <span className={`public-nav-label${selected ? " is-active" : ""}`} style={{ fontSize: "var(--type-caption)", color, fontWeight: selected ? 700 : 600 }}>{item.label}</span>
-          </>;
-          const styles = { background: selected ? t.pill : "transparent", boxShadow: selected ? `inset 0 0 0 1px ${t.pillBorder}` : "none" };
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              aria-current={selected ? "page" : undefined}
-              className="flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-full"
-              style={styles}
-            >
-              {contents}
-            </Link>
-
-          );
-        })}
+    <nav aria-label="Main navigation" className="touchline-bottom-nav flex items-center z-40 pointer-events-none"
+      style={{ "--tl-nav-bg": t.nav, "--tl-nav-border": t.pillBorder, "--tl-nav-text": t.text, "--tl-nav-accent": t.accent, "--tl-nav-active": t.pill }}>
+      <div className="touchline-nav-rail pointer-events-auto">
+        {items.map(({ label, href }) => (
+          <Link key={label} href={href} aria-current={active === label ? "page" : undefined}
+            className="touchline-nav-item">
+            <NavigationIcon name={label} />
+            <span className="public-nav-label">{label}</span>
+          </Link>
+        ))}
       </div>
-      <Link href="/search" aria-label="Search teams, competitions and players" className="flex items-center justify-center rounded-full shrink-0 pointer-events-auto" style={{ width: 62, height: 62, background: t.nav, border: `1px solid ${t.pillBorder}`, boxShadow: "0 4px 14px rgba(0,0,0,0.18)" }}>
-        <span className="flex items-center justify-center rounded-full" style={{ width: 50, height: 50, background: t.pill }}>
-          <Search size={25} color={t.text} strokeWidth={2.2} />
-        </span>
+      <Link href="/search" aria-label="Search teams, competitions and players" className="touchline-nav-search pointer-events-auto">
+        <NavigationIcon name="Search" />
       </Link>
-    </div>
+    </nav>
   );
 }
 

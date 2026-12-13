@@ -28,7 +28,7 @@ export default function NewsCentre() {
     return () => { active = false; window.clearInterval(timer); };
   }, [retry]);
 
-  return <div className="min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
+  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
     <main className="mx-auto max-w-4xl space-y-4 px-3 py-5">
       <h1 className="text-2xl font-extrabold">News</h1>
       {failed && <p role="status">News could not be refreshed. <button className="font-bold underline" onClick={() => setRetry((value) => value + 1)}>Try again</button></p>}

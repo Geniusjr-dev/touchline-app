@@ -13,6 +13,7 @@ import { getLeagueCentre, peekLeagueCentre } from "@/lib/db";
 import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
+import { competitionHeaderColour } from "@/lib/design-system.mjs";
 
 const TABS = ["Table", "Fixtures", "Player stats", "Team stats", "Transfers", "TOTW", "Seasons"];
 
@@ -86,7 +87,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
   }, [tab]);
 
   if (!state) return <LeagueShell t={t} error={loadError} onRetry={load} />;
-  const themeColor = state.competition.themeColor || "#4B125F";
+  const themeColor = competitionHeaderColour(state.competition.themeColor);
   if (state.competition.competitionType === "tournament") {
     return <TournamentCentre key={`${id}:${tournamentView}:${tournamentEdition}`} state={state} t={t} initialTab={tournamentView} initialEdition={tournamentEdition} />;
   }
@@ -98,7 +99,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
         <div><Link href="/">Matches</Link><Link href="/leagues">Leagues</Link></div>
       </nav>
       <header className="touchline-public-header sticky top-0 z-30" style={{ background: themeColor, color: "#FFFFFF", boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
-        <div className="flex items-center px-3" style={{ height: 48, gap: 8 }}>
+        <div className="flex items-center px-3" style={{ minHeight: 52, gap: 8 }}>
           <Link href="/leagues" aria-label="Back to leagues" className="flex items-center justify-center rounded-full" style={heroButton}>
             <ChevronLeft size={21} color="#FFFFFF" />
           </Link>
@@ -109,15 +110,15 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
             style={{ ...heroPill, minWidth: 86, color: "#FFFFFF" }} />
         </div>
 
-        <div className="flex items-center px-4" style={{ height: 54, gap: 11 }}>
+        <div className="flex items-center px-4" style={{ minHeight: 64, gap: 11 }}>
           <CompetitionLogo competition={state.competition} size={40} />
           <div className="min-w-0" style={{ flex: 1 }}>
-            <h1 className="truncate" style={{ fontSize: "var(--type-emphasis)", lineHeight: 1.15, margin: 0 }}>{state.competition.name}</h1>
-            <div className="truncate" style={{ color: "rgba(255,255,255,0.78)", fontSize: "var(--type-caption)", marginTop: 3 }}>{state.competition.country}</div>
+            <h1 className="truncate" style={{ fontSize: "var(--type-subheading)", fontWeight: 700, lineHeight: 1.15, margin: 0 }}>{state.competition.name}</h1>
+            <div className="truncate" style={{ color: "rgba(255,255,255,0.94)", fontSize: "var(--type-caption)", marginTop: 3 }}>{state.competition.country}</div>
           </div>
         </div>
 
-        <nav className="league-web-tabs flex overflow-x-auto" style={{ scrollbarWidth: "none", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+        <nav className="league-web-tabs touchline-competition-tabs" style={{ scrollbarWidth: "none", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
           {TABS.map((item) => (
             <button
               ref={(node) => { tabRefs.current[item] = node; }}
@@ -126,7 +127,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
               onClick={() => setTab(item)}
               aria-pressed={tab === item}
               className="relative shrink-0"
-              style={{ minWidth: item.length > 8 ? 98 : 72, height: 42, padding: "0 11px", color: tab === item ? "#FFFFFF" : "rgba(255,255,255,0.7)", fontSize: "var(--type-label)" }}
+              style={{ minWidth: item.length > 8 ? 98 : 72, height: 44, padding: "0 11px", color: tab === item ? "#FFFFFF" : "rgba(255,255,255,0.94)" }}
             >
               {item}
               {tab === item && <span className="absolute left-4 right-4 bottom-0 rounded-full" style={{ height: 4, background: "#FFFFFF" }} />}
@@ -539,5 +540,5 @@ function LeagueShell({ t, error, onRetry }) {
   );
 }
 
-const heroButton = { width: 34, height: 34, background: "rgba(255,255,255,0.13)", border: "1px solid rgba(255,255,255,0.2)", color: "#FFFFFF" };
-const heroPill = { height: 34, borderRadius: 999, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.13)", color: "#FFFFFF", padding: "0 10px", fontSize: "var(--type-caption)", outline: "none" };
+const heroButton = { width: 40, height: 40, background: "rgba(255,255,255,0.13)", border: "1px solid rgba(255,255,255,0.2)", color: "#FFFFFF" };
+const heroPill = { height: 40, borderRadius: 999, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.13)", color: "#FFFFFF", padding: "0 10px", fontSize: "var(--type-caption)", outline: "none" };

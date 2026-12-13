@@ -60,17 +60,28 @@
   .league-fixture-status { position: absolute; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); margin: 0 !important; }
 }
 
-html, body { margin: 0; padding: 0; background: #0A0A0A; overflow-x: clip; }
+html, body { margin: 0; padding: 0; background: #101211; overflow-x: clip; }
 html {
   font-size: 14px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  --tl-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --tl-space-1: 4px;
+  --tl-space-2: 8px;
+  --tl-space-3: 12px;
+  --tl-space-4: 16px;
+  --tl-radius-card: 14px;
+  --tl-radius-control: 10px;
+  --tl-nav-height: 58px;
+  --tl-focus: #35C77A;
+  --tl-crest-bg: #343A37;
+  --tl-crest-ink: #C0C8C3;
   --type-badge: 11px;
   --type-caption: 12px;
   --type-label: 14px;
-  --type-body: 15px;
+  --type-body: 14px;
   --type-emphasis: 16px;
-  --type-subheading: 18px;
+  --type-subheading: 17px;
   --type-heading: 20px;
   --type-title: 22px;
   --standings-column-scale: 1;
@@ -90,24 +101,17 @@ html {
     --standings-value-size: var(--type-body);
   }
 }
-@font-face {
-  font-family: "Source Sans 3";
-  src: url("/fonts/source-sans-3-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: swap;
-}
 
 body,
 button,
 input,
 select,
 textarea {
-  font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--tl-font);
   font-size: var(--type-body);
   font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
 }
@@ -118,7 +122,8 @@ textarea {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 a { color: inherit; text-decoration: none; }
 
-html[data-theme="light"] body { background: #DFE2E6; }
+html[data-theme="light"] { --tl-focus: #00834B; --tl-crest-bg: #E8EBE9; --tl-crest-ink: #626C66; }
+html[data-theme="light"] body { background: #F3F4F5; }
 
 /* Older admin screens use inline dark palette values. These scoped overrides make
    the shared theme authoritative without changing status, warning or team colours. */
@@ -300,8 +305,7 @@ html[data-theme="light"] body { background: #DFE2E6; }
 .fixture-date-button.is-active { font-weight: 700 !important; }
 .fixture-competition-name { font-weight: 650 !important; }
 .fixture-team-name { font-weight: 500 !important; }
-.public-nav-label { font-weight: 550 !important; }
-.public-nav-label.is-active { font-weight: 700 !important; }
+
 .fixture-date-button { position: relative; min-height: 44px; padding: 0 2px; }
 .fixture-date-button.is-active::after {
   content: "";
@@ -384,9 +388,6 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 .fixture-date-strip > .fixture-date-button:not(.is-active) {
   color: var(--matches-date-muted) !important;
 }
-.touchline-public-shell:has(> .fixture-date-strip) > .touchline-bottom-nav svg {
-  stroke-width: 2.2;
-}
 
 
 /* Touchline: remove fixture row separators */
@@ -461,13 +462,6 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 }
 .matches-board .fixture-empty-state button { min-height: 44px; font-weight: 700; }
 .matches-board .fixture-today-button { box-shadow: 0 2px 8px rgb(0 0 0 / 10%); }
-.matches-board > .touchline-bottom-nav { bottom: max(12px, env(safe-area-inset-bottom)); }
-.matches-board > .touchline-bottom-nav > div,
-.matches-board > .touchline-bottom-nav > a {
-  height: 58px !important; box-shadow: 0 3px 12px rgb(0 0 0 / 9%) !important;
-}
-.matches-board > .touchline-bottom-nav > a { width: 58px !important; }
-.matches-board > .touchline-bottom-nav > a > span { width: 46px !important; height: 46px !important; }
 @media (max-width: 360px) {
   .matches-board { --fixture-team-size: 13px; }
   .matches-board .fixture-group { margin-inline: 6px; }
@@ -483,3 +477,68 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
   .matches-board .fixture-stage-label, .matches-board .fixture-season-label { font-size: 13px; }
   .matches-board .fixture-season-label { max-width: 110px; }
 }
+
+/* Touchline 2.0 shared visual foundation */
+:where(a, button, select, input, textarea):focus-visible {
+  outline: 2px solid var(--tl-focus);
+  outline-offset: 2px;
+}
+.touchline-bottom-nav {
+  width: min(450px, calc(100vw - 24px));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  gap: var(--tl-space-2);
+}
+.touchline-nav-rail,
+.touchline-nav-search {
+  height: var(--tl-nav-height);
+  background: var(--tl-nav-bg);
+  border: 1px solid var(--tl-nav-border);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 9%);
+  border-radius: 999px;
+}
+html[data-theme="dark"] .touchline-nav-rail,
+html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0 / 22%); }
+.touchline-nav-rail { display: flex; flex: 1; min-width: 0; padding: 3px; }
+.touchline-nav-item {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  color: var(--tl-nav-text); border-radius: 999px;
+}
+.touchline-nav-item[aria-current="page"] { color: var(--tl-nav-accent); background: var(--tl-nav-active); }
+.touchline-nav-item svg { width: 24px; height: 24px; flex: none; }
+.public-nav-label { font-size: 10px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.touchline-nav-search { width: var(--tl-nav-height); flex: none; color: var(--tl-nav-text); display: grid; place-items: center; }
+.touchline-nav-search svg { width: 25px; height: 25px; }
+.touchline-nav-item:active, .touchline-nav-search:active { opacity: .78; }
+.touchline-bottom-nav :focus-visible { outline-offset: -3px; }
+@media (max-width: 360px) {
+  .touchline-bottom-nav { width: calc(100vw - 16px); gap: 6px; }
+  .touchline-nav-search { width: 50px; }
+  .public-nav-label { font-size: 9px; }
+}
+@media (min-width: 900px) {
+  .touchline-bottom-nav { width: min(520px, calc(100vw - 64px)); }
+  .public-nav-label { font-size: 11px; }
+}
+/* Make room for the floating navigation, including iOS safe areas. */
+.touchline-public-shell:has(> .touchline-bottom-nav),
+.touchline-public-shell:has(> .league-mobile-navigation .touchline-bottom-nav) {
+  padding-bottom: calc(var(--tl-nav-height) + 36px + env(safe-area-inset-bottom)) !important;
+}
+.matches-board:has(> .touchline-bottom-nav) {
+  padding-bottom: calc(var(--tl-nav-height) + 64px + env(safe-area-inset-bottom)) !important;
+}
+@media (min-width: 900px) { .league-web:has(> .league-mobile-navigation) { padding-bottom: 32px !important; } }
+.touchline-public-header { box-shadow: none !important; }
+.touchline-competition-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.touchline-competition-tabs > button {
+  flex: 1 0 auto; white-space: nowrap; min-height: 44px; font-size: 13px; font-weight: 600;
+}
+.touchline-competition-tabs > button[aria-pressed="true"] { font-weight: 700; }
+.touchline-competition-tabs::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .touchline-skeleton { animation: none; } }
+
+.touchline-competition-tabs > button:focus-visible { outline-offset: -3px; }

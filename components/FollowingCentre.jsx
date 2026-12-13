@@ -51,7 +51,7 @@ export default function FollowingCentre() {
       `${a.date || "9999"} ${a.time || ""}`.localeCompare(`${b.date || "9999"} ${b.time || ""}`))
     .slice(0, 30);
   const teamName = (id) => feed?.teams?.[id]?.name || "TBD";
-  return <div className="min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
+  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
     <main className="mx-auto max-w-4xl space-y-4 px-3 py-5">
       <h1 className="text-2xl font-extrabold">Following</h1>
       {!hasItems ? <p className="rounded-2xl p-4" style={{ background: t.card }}>

@@ -7,6 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
 import { BRACKET, buildKnockoutLayout } from "@/lib/knockout-layout.mjs";
+import { competitionHeaderColour } from "@/lib/design-system.mjs";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
 import { editionQualification, fixtureStages, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
@@ -180,23 +181,25 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
   const [selection, setSelection] = useState(initialEdition);
   const season = state.seasons.find((item) => keyFor(item) === selection) || state.seasons[0];
   const { competition, teams } = state;
-  return <div className="min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
-    <header className="touchline-public-header" style={{ background: `linear-gradient(135deg,#14294b,${/^#[0-9a-f]{6}$/i.test(competition.themeColor || "") ? competition.themeColor : "#382953"})`, color: "white" }}>
-      <div className="touchline-header-inner px-3 pt-5 sm:px-4 sm:pt-6">
-        <div className="flex min-h-20 items-center gap-3 py-3 sm:min-h-28">
+  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
+    <header className="touchline-public-header" style={{ background: competitionHeaderColour(competition.themeColor), color: "white" }}>
+      <div className="touchline-header-inner px-3 pt-2 sm:px-4">
+        <div className="flex min-h-12 items-center gap-2">
           <Link href="/leagues" aria-label="Back to competitions" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30"><ChevronLeft size={22} /></Link>
-          <Crest logo={competition.logoUrl} size={42} />
-          <div className="min-w-0 flex-1"><h1 className="text-lg font-extrabold leading-tight">{competition.name}</h1><p className="text-sm text-white/80">{competition.country}</p></div>
-          <select aria-label="Season" value={keyFor(season)} onChange={(event) => setSelection(event.target.value)} className="rounded-full border border-white/30 bg-[#1d2f50] px-2 py-2 text-sm font-bold">
-            {state.seasons.map((item) => <option key={keyFor(item)} value={keyFor(item)}>{item.label}</option>)}
+          <select aria-label="Season" value={keyFor(season)} onChange={(event) => setSelection(event.target.value)} className="ml-auto min-h-10 max-w-[44%] rounded-full border border-white/30 bg-black/20 px-2 text-sm font-semibold">
+            {state.seasons.map((item) => <option key={keyFor(item)} value={keyFor(item)} style={{ background: t.card, color: t.text }}>{item.label}</option>)}
           </select>
-        </div>
-        <nav aria-label="Tournament sections" className="mt-4 grid grid-cols-4">
           <FollowButton type="competition" id={competition.id} name={competition.name} logoUrl={competition.logoUrl}
-            iconOnly className="h-10 w-10 border border-white/30" />
-          {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className="min-h-14 min-w-0 border-b-[3px] px-1 py-2 text-base font-bold leading-tight sm:min-h-16 sm:text-lg" style={{ borderColor: tab === item ? "#64d99e" : "transparent", opacity: tab === item ? 1 : 0.8 }}>{item}</button>)}
-        </nav>
+            className="min-h-10 border border-white/30 text-sm" />
+        </div>
+        <div className="flex min-h-16 items-center gap-3 py-2">
+          <Crest logo={competition.logoUrl} size={40} />
+          <div className="min-w-0 flex-1"><h1 className="truncate text-[17px] font-bold leading-tight">{competition.name}</h1><p className="text-sm text-white/90">{competition.country}</p></div>
+        </div>
       </div>
+      <nav aria-label="Tournament sections" className="touchline-competition-tabs border-t border-white/20 px-2">
+        {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className="border-b-[3px] px-3 py-2 leading-tight" style={{ borderColor: tab === item ? "#FFFFFF" : "transparent", opacity: tab === item ? 1 : 0.94 }}>{item}</button>)}
+      </nav>
     </header>
     <main className={`mx-auto px-3 py-4 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
       {tab === "Group Tables" && <Standings season={season} t={t} />}

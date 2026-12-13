@@ -1,3 +1,4 @@
+import "@fontsource-variable/inter";
 import "./globals.css";
 import Providers from "@/components/Providers";
 
@@ -13,7 +14,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#090A0B",
+  themeColor: "#101211",
 };
 
 export default function RootLayout({ children }) {

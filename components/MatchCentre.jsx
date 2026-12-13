@@ -352,16 +352,16 @@ export default function MatchCentre({ id }) {
           <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} />
         </div>
 
-        {penalties && <section aria-label="Shootout kicks" aria-live="polite" className="mx-auto max-w-md space-y-2 px-4 pb-4">
+        {penalties && <section aria-label="Shootout kicks" aria-live="polite" className="tl-shootout mx-auto max-w-md space-y-2 px-4 pb-4">
           {[[h.name, penalties.home], [a.name, penalties.away]].map(([name, kicks], side) => (
-            <div key={side} className="flex flex-wrap items-center gap-2 text-sm">
+            <div key={side} className="tl-shootout-row">
               <strong>{name}</strong>
-              {kicks.map((goal, index) => (
+              <div className="tl-shootout-kicks">{kicks.map((goal, index) => (
                 <span key={index} aria-label={`Kick ${index + 1}: ${goal ? "scored" : "missed"}`}
-                  className={`grid h-6 w-6 place-items-center rounded-full text-white ${goal ? "bg-emerald-700" : "bg-red-700"}`}>
+                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-white ${goal ? "bg-emerald-700" : "bg-red-700"}`}>
                   {goal ? "✓" : "×"}
                 </span>
-              ))}
+              ))}</div>
             </div>
           ))}
         </section>}
@@ -562,11 +562,16 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
   if (!hasStarters && !hasSubstitutes) return null;
   return (
     <div style={{ paddingTop: 8 }}>
+      {hasStarters && (!homeLineup.starters.length || !awayLineup.starters.length) && (
+        <Card t={t} style={{ marginInline: 0, padding: "10px 12px", color: t.dim, fontSize: "var(--type-caption)" }}>
+          Starting lineup not yet available for {!homeLineup.starters.length ? h.name : a.name}.
+        </Card>
+      )}
       {hasStarters ? (
         <div className={lineupStyles.board}>
           <LineupTeamHeading team={h} formation={homeLineup.formation} color={homeColor} side="home" />
           <div className={lineupStyles.field}>
-            <div className={lineupStyles.markings}><PublicPitchMarkings line="rgba(124, 219, 164, .19)" /></div>
+            <div className={lineupStyles.markings}><PublicPitchMarkings line="rgba(255, 255, 255, .32)" /></div>
             {homeLineup.starters.map((player, fallbackIndex) => (
               <TacticalLineupPlayer
                 key={`home-${player.id}`}
@@ -574,7 +579,6 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
                 fallbackIndex={fallbackIndex}
                 formation={homeLineup.formation}
                 side="home"
-
                 events={events}
               />
             ))}
@@ -585,7 +589,6 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
                 fallbackIndex={fallbackIndex}
                 formation={awayLineup.formation}
                 side="away"
-
                 events={events}
               />
             ))}
@@ -624,40 +627,37 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
 function LineupTeamHeading({ team, formation, color, side }) {
   const away = side === "away";
   return (
-    <div className={`flex items-center gap-2.5 px-4 ${away ? `${lineupStyles.awayHeading} flex-row-reverse text-right` : lineupStyles.homeHeading}`} style={{ minHeight: 46 }}>
+    <div className={`flex items-center gap-2.5 px-4 ${away ? `${lineupStyles.awayHeading} flex-row-reverse text-right` : lineupStyles.homeHeading}`} style={{ minHeight: 42 }}>
       <Crest color={color} logo={team.logoUrl} label={team.name} size={24} ring="rgba(255,255,255,.22)" />
-      <strong className="truncate" style={{ color: "#FFFFFF", fontSize: "var(--type-body)", fontWeight: 750 }}>{team.name}</strong>
-      <span style={{ color: "rgba(255,255,255,.72)", fontSize: "var(--type-label)", fontWeight: 650 }}>{formation || DEFAULT_FORMATION}</span>
+      <strong className="truncate" style={{ color: "#FFFFFF", fontSize: "var(--type-body)", fontWeight: 650 }}>{team.name}</strong>
+      <span style={{ color: "rgba(255,255,255,.72)", fontSize: "var(--type-label)", fontWeight: 650 }}>{formation || ""}</span>
     </div>
   );
 }
 
 function PublicPitchMarkings({ line }) {
-  const pitchBorder = `3px solid ${line}`;
   return (
-    <div aria-hidden="true" style={{ position: "absolute", inset: "12px 8px", border: pitchBorder, pointerEvents: "none" }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: "50%", borderTop: pitchBorder }} />
-      <span style={{ position: "absolute", width: 112, height: 112, left: "50%", top: "50%", transform: "translate(-50%, -50%)", border: pitchBorder, borderRadius: "50%" }} />
-      <span style={{ position: "absolute", width: 7, height: 7, left: "50%", top: "50%", transform: "translate(-50%, -50%)", background: line, borderRadius: "50%" }} />
-      <span style={{ position: "absolute", width: "48%", height: 100, left: "50%", top: -3, transform: "translateX(-50%)", border: pitchBorder, borderTop: 0 }} />
-      <span style={{ position: "absolute", width: "23%", height: 42, left: "50%", top: -3, transform: "translateX(-50%)", border: pitchBorder, borderTop: 0 }} />
-      <span style={{ position: "absolute", width: 112, height: 56, left: "50%", top: 98, transform: "translateX(-50%)", border: pitchBorder, borderTop: 0, borderRadius: "0 0 60px 60px" }} />
-      <span style={{ position: "absolute", width: 6, height: 6, left: "50%", top: 76, transform: "translateX(-50%)", background: line, borderRadius: "50%" }} />
-      <span style={{ position: "absolute", width: "48%", height: 100, left: "50%", bottom: -3, transform: "translateX(-50%)", border: pitchBorder, borderBottom: 0 }} />
-      <span style={{ position: "absolute", width: "23%", height: 42, left: "50%", bottom: -3, transform: "translateX(-50%)", border: pitchBorder, borderBottom: 0 }} />
-      <span style={{ position: "absolute", width: 112, height: 56, left: "50%", bottom: 98, transform: "translateX(-50%)", border: pitchBorder, borderBottom: 0, borderRadius: "60px 60px 0 0" }} />
-      <span style={{ position: "absolute", width: 6, height: 6, left: "50%", bottom: 76, transform: "translateX(-50%)", background: line, borderRadius: "50%" }} />
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 360 720" preserveAspectRatio="none" fill="none" stroke={line} strokeWidth="1.5">
+      <rect x="8" y="8" width="344" height="704" rx="1" />
+      <path d="M8 360H352 M94 8V112H266V8 M139 8V49H221V8 M94 712V608H266V712 M139 712V671H221V712" />
+      <circle cx="180" cy="360" r="47" />
+      <path d="M144 112A47 47 0 0 0 216 112 M144 608A47 47 0 0 1 216 608" />
+      <g fill={line} stroke="none">
+        <circle cx="180" cy="360" r="2.5" />
+        <circle cx="180" cy="80" r="2.5" />
+        <circle cx="180" cy="640" r="2.5" />
+      </g>
+    </svg>
   );
 }
 
 function lineupHalfPosition(slotY) {
   const anchors = [
-    { y: 92, position: 6 },
-    { y: 70, position: 16 },
-    { y: 48, position: 26 },
-    { y: 30, position: 36 },
-    { y: 10, position: 44 },
+    { y: 92, position: 5 },
+    { y: 70, position: 15.5 },
+    { y: 48, position: 25 },
+    { y: 30, position: 34.5 },
+    { y: 10, position: 44.5 },
   ];
   const y = Math.max(10, Math.min(92, Number(slotY)));
   for (let index = 0; index < anchors.length - 1; index += 1) {
@@ -685,7 +685,7 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events }
         <LineupAvatar photoUrl={player.photoUrl} />
         <LineupEventBadges player={player} side={side} events={events} />
       </span>
-      <strong style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", marginTop: 4, color: "#FFFFFF", fontSize: "var(--type-caption)", lineHeight: 1.15, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>
+      <strong className={lineupStyles.playerName}>
         {player.number != null ? `${player.number} ` : ""}{player.displayName || player.name}
       </strong>
     </div>
@@ -745,9 +745,9 @@ function LineupEventBadges({ player, side, events, compact = false }) {
     ...Array.from({ length: counts.ownGoals }, (_, index) => ({ type: "own_goal", key: `own-goal-${index}` })),
   ];
   if (!markers.length) return null;
-  const markerSize = compact ? 15 : 19;
+  const markerSize = compact ? 13 : 16;
   return (
-    <span className="absolute inline-flex items-center" style={{ right: compact ? -5 : -7, bottom: compact ? -4 : -5, zIndex: 3 }}>
+    <span className="absolute inline-flex items-center" style={{ right: compact ? -4 : -5, bottom: compact ? -3 : -4, zIndex: 3 }}>
       {markers.map((marker, index) => (
         <span
           key={marker.key}
@@ -760,7 +760,7 @@ function LineupEventBadges({ player, side, events, compact = false }) {
             background: "#FFFFFF",
             border: marker.type === "own_goal" ? "1px solid #F05D66" : "1px solid rgba(0,0,0,.22)",
             color: marker.type === "own_goal" ? "#F05D66" : "#151515",
-            boxShadow: "0 1px 3px rgba(0,0,0,.34)",
+            boxShadow: "none",
           }}
         >
           {marker.type === "assist"
@@ -782,15 +782,21 @@ function SubstituteTeamHeading({ team, color, t, away = false }) {
 }
 
 function SubstituteList({ players, side, events, t }) {
-  return <div className="space-y-3 py-3">
+  if (!players.length) return <div className="px-3 py-3" style={{ color: t.dim, fontSize: "var(--type-caption)" }}>No substitutes listed</div>;
+  return <div className={lineupStyles.benchList} style={{ "--lineup-divider": t.divider }}>
     {players.map((player) => (
-      <div key={player.id} className="flex min-w-0 flex-col items-center gap-1 px-2 text-center">
-        <span className="relative inline-flex">
+      <div key={player.id} className={lineupStyles.benchRow}>
+        <span className="relative inline-flex shrink-0">
           <LineupAvatar photoUrl={player.photoUrl} />
           <LineupEventBadges player={player} side={side} events={events} compact />
         </span>
-        <strong className="break-words text-sm" style={{ color: t.text }}>{player.number != null ? `${player.number} ` : ""}{player.displayName || player.name}</strong>
-        <span className="text-xs" style={{ color: t.dim }}>{player.position || "Substitute"}</span>
+        <div className="min-w-0">
+          <div className={lineupStyles.benchName} style={{ color: t.text }}>
+            {player.number != null && <span style={{ color: t.dim, marginRight: 4, fontVariantNumeric: "tabular-nums" }}>{player.number}</span>}
+            {player.displayName || player.name}
+          </div>
+          <div className={lineupStyles.benchPosition} style={{ color: t.dim }}>{player.position || "Substitute"}</div>
+        </div>
       </div>
     ))}
   </div>;

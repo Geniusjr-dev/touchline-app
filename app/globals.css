@@ -648,3 +648,8 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 .tl-match-competition-link { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .tl-match-commentary-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid; border-radius: 12px; margin-bottom: 6px; }
 .tl-table-live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+
+/* Phase 3: keep penalty kick history aligned, including sudden death. */
+.tl-shootout-row { display: grid; grid-template-columns: minmax(76px, 35%) minmax(0, 1fr); align-items: center; gap: 8px; font-size: var(--type-caption); }
+.tl-shootout-row strong { font-weight: 600; overflow-wrap: anywhere; }
+.tl-shootout-kicks { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }

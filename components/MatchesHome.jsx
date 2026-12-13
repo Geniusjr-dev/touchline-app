@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
 import Link from "next/link";
 import { Menu, ChevronUp, ChevronDown, Trophy, Zap } from "lucide-react";
 import { useTheme } from "@/lib/theme";
@@ -8,7 +8,8 @@ import { cachePublicMatch } from "@/lib/matchCache";
 import { supabase } from "@/lib/supabase";
 import { Crest, BottomNav, StatusChip } from "@/components/ui";
 import MatchNotificationButton from "@/components/MatchNotificationButton";
-import { groupFixtureRows, knockoutRound, shootoutLoser } from "@/lib/tournament.mjs";
+import { shootoutLoser } from "@/lib/tournament.mjs";
+import { compactEditionLabel, competitionPagePath, dailyFixtureGroups, homeFixtureSections, shortStageLabel } from "@/lib/home-fixtures.mjs";
 import MatchDateCalendar from "@/components/MatchDateCalendar";
 
 const warmedMatches = new Set();
@@ -57,23 +58,18 @@ function MatchRow({ m, teams, t, now }) {
   };
   const teamNameStyle = {
     color: t.text,
-    fontSize: "clamp(13px, 3.55vw, 14.5px)",
+    fontSize: "var(--fixture-team-size)",
     fontWeight: 500,
     lineHeight: 1.16,
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    WebkitLineClamp: 2,
+    whiteSpace: "nowrap",
     overflow: "hidden",
-    overflowWrap: "break-word",
-    wordBreak: "normal",
-    hyphens: "none",
-
+    textOverflow: "ellipsis",
   };
   const nameStyle = (id) => loser && id === loser
     ? { ...teamNameStyle, color: t.dim, textDecoration: "line-through" }
     : teamNameStyle;
   return (
-    <div className="fixture-match-row relative grid items-center" style={{ borderTop: `1px solid ${t.divider}`, gridTemplateColumns: "34px minmax(0, 1fr) 54px minmax(0, 1fr) 34px", minHeight: 68 }}>
+    <div className="fixture-match-row relative grid items-center">
       <Link
         href={`/match/${m.id}`}
         onPointerEnter={warmMatch}
@@ -82,34 +78,29 @@ function MatchRow({ m, teams, t, now }) {
         onTouchStart={warmMatch}
         onClick={warmMatch}
         aria-label={`${homeName} versus ${awayName}, ${showScore ? `${m.hs} to ${m.as}` : m.time || "time to be confirmed"}`}
-        className="absolute inset-0 active:opacity-70"
+        className="fixture-match-link absolute inset-0"
         style={{ textDecoration: "none" }}
       >
         <span className="sr-only">Open match</span>
       </Link>
-      {showStatus && (
-        <div className="relative z-10 flex justify-center pointer-events-none">
-          {loser ? <span className="rounded-full px-1 text-xs font-semibold" style={{ color: t.dim, background: t.chip }}>PEN</span>
-            : <StatusChip m={m} t={t} now={now} />}
-        </div>
-      )}
-      {!showStatus && <span />}
-      <div className="relative z-10 flex items-center justify-end min-w-0 pointer-events-none" style={{ gap: 8 }}>
+      <span aria-hidden="true" />
+      <div className="relative z-10 flex items-center justify-end min-w-0 pointer-events-none" style={{ gap: 5 }}>
         <span className="fixture-team-name min-w-0 text-right" style={nameStyle(m.home)}>{homeName}</span>
-        <Crest color={h.color} logo={h.logoUrl} label={homeName} size={26} ring={t.divider} />
+        <Crest color={h.color} logo={h.logoUrl} label={homeName} size={24} ring={t.divider} />
       </div>
-      <div className="relative z-10 shrink-0 text-center min-w-0 pointer-events-none">
+      <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 text-center min-w-0 pointer-events-none">
         {showScore
           ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
           : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--type-emphasis)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
+        {showStatus && (loser ? <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span> : m.status === "cancelled" ? <span className="fixture-score-status" style={{ color: t.dim }}>CANC</span> : <StatusChip m={m} t={t} now={now} />)}
       </div>
-      <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 8 }}>
-        <Crest color={a.color} logo={a.logoUrl} label={awayName} size={26} ring={t.divider} />
+      <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 5 }}>
+        <Crest color={a.color} logo={a.logoUrl} label={awayName} size={24} ring={t.divider} />
         <span className="fixture-team-name min-w-0 text-left" style={nameStyle(m.away)}>{awayName}</span>
       </div>
       {m.status === "scheduled" && (
         <div className="relative z-20 flex items-center justify-center">
-          <MatchNotificationButton matchId={m.id} status={m.status} color={t.dim} size={15} compact />
+          <MatchNotificationButton matchId={m.id} status={m.status} color={t.dim} size={17} />
         </div>
       )}
       {m.status !== "scheduled" && <span />}
@@ -119,22 +110,40 @@ function MatchRow({ m, teams, t, now }) {
 
 function Group({ c, teams, t, now }) {
   const [open, setOpen] = useState(true);
-  const groups = groupFixtureRows(c.matches);
+  const groups = dailyFixtureGroups(c.matches);
+  const fixturesId = useId();
+  const href = competitionPagePath(c);
+  const season = compactEditionLabel(c.sub);
+  const showSeason = season && season.toLowerCase() !== c.name.trim().toLowerCase();
+  const heading = `${c.name}${c.stage ? `, ${c.stage}` : ""}${showSeason ? `, ${c.sub}` : ""}`;
+  const title = <>
+    <CompetitionMark competition={c} t={t} />
+    <span className="fixture-competition-name" style={{ color: t.text }}>{c.name}</span>
+    {c.stage && <span className="fixture-stage-label" style={{ color: t.dim }}>
+      <span aria-hidden="true" className="fixture-stage-full">· {c.stage}</span>
+      <span aria-hidden="true" className="fixture-stage-short">· {shortStageLabel(c.stage)}</span>
+    </span>}
+    {showSeason && <span className="fixture-season-label" style={{ color: t.dim }}>· {season}</span>}
+  </>;
   return (
-    <div className="fixture-group mx-2 my-2 rounded-2xl overflow-hidden" style={{ background: t.card }}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-2.5 px-3.5" style={{ background: t.groupHead, minHeight: 46 }}>
-        <CompetitionMark competition={c} t={t} />
-        <span className="fixture-competition-name" style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{c.name}{c.stage ? ` · ${c.stage}` : ""}</span>
-        {c.sub?.trim() && c.sub.trim().toLowerCase() !== c.name.trim().toLowerCase() && <span style={{ color: t.dim, fontSize: "var(--type-body)" }}>· {c.sub}</span>}
-        <span className="ml-auto">{open ? <ChevronUp size={18} color={t.dim} /> : <ChevronDown size={18} color={t.dim} />}</span>
-      </button>
+    <section className="fixture-group" style={{ background: t.card, borderColor: t.divider }} aria-label={heading}>
+      <div className="fixture-group-header" style={{ background: t.groupHead }}>
+        {href ? <Link href={href} aria-label={`Open ${heading}`} title={heading} className="fixture-competition-link">{title}</Link>
+          : <div className="fixture-competition-link" title={heading}>{title}</div>}
+        <button type="button" aria-label={`${open ? "Collapse" : "Expand"} ${heading} fixtures`} aria-expanded={open} aria-controls={fixturesId}
+          onClick={() => setOpen((value) => !value)} className="fixture-collapse-button" style={{ color: t.dim }}>
+          {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+        </button>
+      </div>
+      <div id={fixturesId} hidden={!open}>
       {open && groups.map(({ group, label, matches }) => (
         <div key={group} className="fixture-stage-group">
-          {label && <h3 className="px-3.5 pt-2 text-sm font-semibold" style={{ color: t.dim }}>{label}</h3>}
+          {label && <h3 className="fixture-group-label" style={{ color: t.dim }}>{label}</h3>}
           {matches.map((m) => <MatchRow key={m.id} m={m} teams={teams} t={t} now={now} />)}
         </div>
       ))}
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -175,6 +184,8 @@ export default function MatchesHome() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [data, setData] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(0);
   const dateStripRef = useRef(null);
   const dateSwipeRef = useRef(null);
@@ -195,12 +206,14 @@ export default function MatchesHome() {
   useEffect(() => {
     let alive = true;
     let refreshTimer;
-    const load = (force = false) => getHome({ force }).then((next) => { if (alive) setData(next); }).catch(() => {});
+    const load = (force = false) => getHome({ force }).then((next) => {
+      if (alive) { setData(next); setLoadFailed(false); }
+    }).catch(() => { if (alive) setLoadFailed(true); });
     const scheduleRefresh = () => {
       window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => load(true), 140);
     };
-    load();
+    load(retry > 0);
     const firstTick = window.setTimeout(() => setNow(Date.now()), 0);
     const ticker = window.setInterval(() => setNow(Date.now()), 15000);
     let channel;
@@ -208,6 +221,8 @@ export default function MatchesHome() {
       channel = supabase.channel("touchline-home")
         .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, scheduleRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, scheduleRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tournament_editions" }, scheduleRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "competitions" }, scheduleRefresh)
         .subscribe();
     }
     return () => {
@@ -217,7 +232,7 @@ export default function MatchesHome() {
       window.clearInterval(ticker);
       if (channel) supabase.removeChannel(channel);
     };
-  }, []);
+  }, [retry]);
 
   useEffect(() => {
     if (!selectedDate) return undefined;
@@ -278,14 +293,14 @@ export default function MatchesHome() {
   const selectedLabel = dateWindow.find((day) => day.key === selectedDate)?.label || selectedDate;
 
   return (
-    <div className="touchline-public-shell" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
-      <div className="touchline-public-header-row flex items-center justify-between px-4 sticky top-0 z-30" style={{ background: t.bg, height: 52 }}>
+    <div className="touchline-public-shell matches-board" style={{ background: t.bg, color: t.text, "--fixture-accent": t.accent, "--fixture-divider": t.divider, "--fixture-hover": t.pill, maxWidth: 480, margin: "0 auto", minHeight: "100vh" }}>
+      <div className="touchline-public-header-row flex items-center justify-between px-4 sticky top-0 z-30" style={{ background: t.card, height: 54 }}>
         <span className="fixture-brand inline-flex items-center" style={{ color: t.text, fontSize: "var(--type-heading)", fontWeight: 800, letterSpacing: -0.6, gap: 3 }}>
           <Zap size={18} color={t.accent} fill={t.accent} strokeWidth={1.7} />Touchline
         </span>
         <div className="relative flex items-center gap-2">
           <div className="flex items-center rounded-full overflow-hidden" style={{ width: 118, background: t.pill, border: `1px solid ${t.pillBorder}`, height: 44 }}>
-            <button onClick={() => setLiveOnly((v) => !v)} className="flex flex-1 items-center justify-center gap-1.5 h-full">
+            <button type="button" aria-pressed={liveOnly} onClick={() => setLiveOnly((v) => !v)} className="flex flex-1 items-center justify-center gap-1.5 h-full">
               <span className="inline-block rounded-full" style={{ width: 7, height: 7, background: liveOnly ? t.red : t.dim }} />
               <span style={{ color: liveOnly ? t.text : t.dim, fontSize: "var(--type-body)", fontWeight: 700 }}>Live</span>
             </button>
@@ -319,8 +334,8 @@ export default function MatchesHome() {
 
       <div
         ref={dateStripRef}
-        className="fixture-date-strip flex items-center gap-6 px-4 overflow-x-auto no-scrollbar sticky z-20"
-        style={{ background: t.bg, height: 44, top: 52, scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", touchAction: "pan-x" }}
+        className="fixture-date-strip flex items-center gap-2 px-3 overflow-x-auto no-scrollbar sticky z-20"
+        style={{ background: t.card, height: 48, top: 54, scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", touchAction: "pan-x" }}
         aria-label="Match dates"
       >
         {dateWindow.map((day) => {
@@ -335,30 +350,24 @@ export default function MatchesHome() {
             }}
             aria-pressed={active}
             className={`fixture-date-button shrink-0${active ? " is-active" : ""}`}
-            style={{ color: active ? t.text : t.faint, fontSize: active ? 16 : 15, fontWeight: active ? 800 : 600, whiteSpace: "nowrap", scrollSnapAlign: "center", cursor: "pointer" }}
+            style={{ color: active ? t.text : t.faint, fontSize: 14, fontWeight: active ? 750 : 600, whiteSpace: "nowrap", scrollSnapAlign: "center", cursor: "pointer" }}
           >
             {day.label}
           </button>;
         })}
       </div>
 
-      <main className="touchline-public-content" onTouchStart={startDateSwipe} onTouchEnd={finishDateSwipe} style={{ minHeight: "calc(100vh - 176px)", touchAction: "pan-y" }}>
-        {!data && <HomeContentShell t={t} />}
-        {data && comps.flatMap((c) => {
-          const stages = new Map();
-          for (const match of c.matches) {
-            const round = match.competitionType === "tournament" ? knockoutRound(match.round) : null;
-            const stage = round?.name || (match.competitionType === "tournament"
-              && (match.groupNumber || /\bgroup\b/i.test(match.round || "")) ? "Group Stage" : "");
-            if (!stages.has(stage)) stages.set(stage, []);
-            stages.get(stage).push(match);
-          }
-          return [...stages].map(([stage, matches]) => (
-            <Group key={`${c.id}:${stage}`} c={{ ...c, stage, matches }} teams={data.teams} t={t} now={now} />
-          ));
-        })}
+      <main className="touchline-public-content" onTouchStart={startDateSwipe} onTouchEnd={finishDateSwipe} style={{ touchAction: "pan-y" }}>
+        {!data && !loadFailed && <HomeContentShell t={t} />}
+        {!data && loadFailed && <div role="alert" className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
+          <p>Fixtures could not be loaded.</p>
+          <button type="button" onClick={() => { setLoadFailed(false); setRetry((value) => value + 1); }} style={{ color: t.accent }}>Try again</button>
+        </div>}
+        {data && comps.flatMap((c) => homeFixtureSections(c).map((section) => (
+          <Group key={`${c.id}:${section.key}`} c={section} teams={data.teams} t={t} now={now} />
+        )))}
         {data && comps.length === 0 && (
-          <div className="text-center py-16 px-6" style={{ color: t.dim, fontSize: "var(--type-emphasis)" }}>
+          <div className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
             {liveOnly ? `No live matches on ${selectedLabel}.` : `No matches scheduled for ${selectedLabel}.`}
           </div>
         )}
@@ -368,8 +377,8 @@ export default function MatchesHome() {
         <button
           type="button"
           onClick={() => selectDate(todayKey)}
-          className="fixed left-1/2 -translate-x-1/2 rounded-full"
-          style={{ bottom: "max(78px, calc(env(safe-area-inset-bottom) + 72px))", zIndex: 45, minWidth: 92, height: 38, padding: "0 18px", background: t.accent, color: "#07130B", boxShadow: "0 5px 16px rgba(0,0,0,0.24)", fontSize: "var(--type-emphasis)", fontWeight: 800 }}
+          className="fixture-today-button fixed left-1/2 -translate-x-1/2 rounded-full"
+          style={{ bottom: "calc(max(12px, env(safe-area-inset-bottom)) + 68px)", zIndex: 45, minWidth: 82, height: 40, padding: "0 16px", background: t.card, color: t.text, border: `1px solid ${t.divider}`, fontSize: "var(--type-label)", fontWeight: 700 }}
         >
           Today
         </button>
@@ -384,10 +393,10 @@ export default function MatchesHome() {
 function HomeContentShell({ t }) {
   return <div aria-hidden="true">
     {[0, 1].map((group) => (
-      <div key={group} className="mx-2 my-2 rounded-2xl overflow-hidden" style={{ background: t.card }}>
-        <div style={{ height: 46, background: t.groupHead, borderBottom: `1px solid ${t.divider}` }} />
+      <div key={group} className="fixture-group" style={{ background: t.card, borderColor: t.divider }}>
+        <div style={{ height: 48, background: t.groupHead, borderBottom: `1px solid ${t.divider}` }} />
         {[0, 1, 2].map((row) => (
-          <div key={row} className="grid items-center px-5" style={{ height: 72, gridTemplateColumns: "1fr 54px 1fr", borderTop: row ? `1px solid ${t.divider}` : "none" }}>
+          <div key={row} className="grid items-center px-5" style={{ height: 56, gridTemplateColumns: "1fr 54px 1fr", borderTop: row ? `1px solid ${t.divider}` : "none" }}>
             <div className="rounded-md justify-self-end" style={{ width: 96, height: 13, background: t.chip }} />
             <div className="rounded-md justify-self-center" style={{ width: 34, height: 13, background: t.chip }} />
             <div className="rounded-md" style={{ width: 96, height: 13, background: t.chip }} />

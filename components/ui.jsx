@@ -69,28 +69,32 @@ export function BottomNav({ t, active = "Matches" }) {
   );
 }
 
-// status chip on the far left of a match row
+// Compact match-list status. The score and kick-off time have their own column.
 export function StatusChip({ m, t, now }) {
   const base = {
-    minWidth: 34,
-    height: 22,
-    padding: "0 7px",
+    minWidth: 25,
+    height: 19,
+    padding: "0 3px",
     borderRadius: 999,
-    fontSize: "var(--type-caption)",
-    fontWeight: 800,
+    fontSize: 10,
+    fontWeight: 750,
     lineHeight: 1,
     whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
   };
-  if (m.status === "live" || m.status === "et_live") return (
-    <span className="inline-flex items-center justify-center" style={{ ...base, color: contrastInk(t.green), background: t.green, fontSize: "var(--type-label)" }}>
-      {m.status === "et_live" ? "ET " : ""}{liveMinute(m, now)}
-    </span>
+  const chip = (label, description, color = t.dim, background = t.chip) => (
+    <span className="fixture-status-chip inline-flex items-center justify-center" title={description} aria-label={description} style={{ ...base, fontSize: String(label).length > 5 ? 9 : base.fontSize, padding: String(label).length > 5 ? "0 2px" : base.padding, color, background }}>{label}</span>
   );
-  if (m.status === "ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.warningText, background: t.chip }}>HT</span>;
-  if (m.status === "et_ht") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.warningText, background: t.chip }}>ET HT</span>;
-  if (m.status === "ft") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.dim, background: t.chip }}>FT</span>;
-  if (m.status === "awarded") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.text, background: t.chip }}>AWD</span>;
-  if (m.status === "postponed") return <span className="inline-flex items-center justify-center" style={{ ...base, color: t.dim, background: t.chip }}>PP</span>;
-  if (m.status === "cancelled") return null;
+  if (m.abandoned) return chip("ABN", "Abandoned");
+  if (m.status === "live" || m.status === "et_live") {
+    const minute = liveMinute(m, now);
+    return chip(minute, `${m.status === "et_live" ? "Extra time, " : "Live, "}minute ${minute}`, contrastInk(t.green), t.green);
+  }
+  if (m.status === "ht") return chip("HT", "Half-time", t.warningText);
+  if (m.status === "et_ht") return chip("ET HT", "Extra-time half-time", t.warningText);
+  if (m.status === "ft") return chip("FT", "Full-time");
+  if (m.status === "awarded") return chip("AWD", "Awarded result", t.text);
+  if (m.status === "postponed") return chip("PP", "Postponed");
+  if (m.status === "cancelled") return chip("CANC", "Cancelled");
   return null;
 }

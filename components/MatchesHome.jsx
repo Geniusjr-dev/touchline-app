@@ -46,8 +46,7 @@ function MatchRow({ m, teams, t, now }) {
   const homeName = h.displayName || h.name;
   const awayName = a.displayName || a.name;
   const loser = shootoutLoser(m);
-  const showScore = ["live", "ht", "ft", "awarded", "et_live", "et_ht"].includes(m.status);
-  const showStatus = showScore || ["postponed", "cancelled"].includes(m.status);
+  const showScore = m.abandoned || ["live", "ht", "ft", "awarded", "et_live", "et_ht"].includes(m.status);
   const rememberMatch = () => cachePublicMatch(m, teams);
   const warmMatch = () => {
     rememberMatch();
@@ -85,7 +84,7 @@ function MatchRow({ m, teams, t, now }) {
       >
         <span className="sr-only">Open match</span>
       </Link>
-      <span aria-hidden="true" />
+      <div className="fixture-status-slot relative z-10 pointer-events-none"><StatusChip m={m} t={t} now={now} /></div>
       <div className="relative z-10 flex items-center justify-end min-w-0 pointer-events-none" style={{ gap: 5 }}>
         <span className="fixture-team-name min-w-0 text-right" style={nameStyle(m.home)}>{homeName}</span>
         <Crest color={h.color} logo={h.logoUrl} label={homeName} size={24} ring={t.divider} />
@@ -94,7 +93,7 @@ function MatchRow({ m, teams, t, now }) {
         {showScore
           ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
           : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
-        {showStatus && (loser ? <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span> : m.status === "cancelled" ? <span className="fixture-score-status" style={{ color: t.dim }}>CANC</span> : <StatusChip m={m} t={t} now={now} />)}
+        {m.shootout && <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span>}
       </div>
       <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 5 }}>
         <Crest color={a.color} logo={a.logoUrl} label={awayName} size={24} ring={t.divider} />

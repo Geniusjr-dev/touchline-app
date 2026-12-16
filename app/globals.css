@@ -450,7 +450,7 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 }
 .matches-board .fixture-stage-group { padding-block: 2px 4px; }
 .matches-board .fixture-match-row {
-  grid-template-columns: 36px minmax(0,1fr) 52px minmax(0,1fr) 36px;
+  grid-template-columns: 40px minmax(0,1fr) 52px minmax(0,1fr) 40px;
   min-height: 54px !important; padding-block: 5px;
 }
 .matches-board .fixture-match-time { line-height: 1.15; }
@@ -467,7 +467,7 @@ html[data-theme="dark"] .touchline-public-shell:has(> .fixture-date-strip) {
 @media (max-width: 360px) {
   .matches-board { --fixture-team-size: 13px; }
   .matches-board .fixture-group { margin-inline: 6px; }
-  .matches-board .fixture-match-row { grid-template-columns: 33px minmax(0,1fr) 48px minmax(0,1fr) 33px; }
+  .matches-board .fixture-match-row { grid-template-columns: 38px minmax(0,1fr) 48px minmax(0,1fr) 38px; }
 }
 @media (max-width: 480px) {
   .matches-board > .touchline-bottom-nav { width: calc(100vw - 24px); }
@@ -587,7 +587,10 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 .tl-no-form { font-size: 10px; }
 .tl-standings-legend { display: flex; align-items: center; gap: 7px; padding: 3px 4px; font-size: 11px; }
 .tl-standings-legend > span { width: 9px; height: 9px; border-radius: 2px; flex: none; }
-.tl-competition-fixture { display: grid; grid-template-columns: minmax(0,1fr) 58px minmax(0,1fr); align-items: center; gap: 5px; min-height: 50px; padding: 7px 10px; }
+.tl-competition-fixture { display: grid; grid-template-columns: 38px minmax(0,1fr) 52px minmax(0,1fr) 38px; align-items: center; gap: 3px; min-height: 50px; padding: 7px 4px; }
+/* Equal outside columns keep the score centred even when no status is shown. */
+.fixture-status-slot { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.fixture-status-chip { flex: 0 0 auto; }
 .tl-fixture-detail { grid-column: 1 / -1; font-size: 10px; line-height: 1.1; font-weight: 500; }
 .tl-fixture-side { display: flex; align-items: center; min-width: 0; gap: 6px; }
 .tl-fixture-home { justify-content: flex-end; text-align: right; }
@@ -624,7 +627,7 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
   .tl-standings-name { font-size: 13px; }
   .tl-standings-team { min-height: 44px; gap: 8px; }
   .tl-standings-table thead th { font-size: 11px; }
-  .tl-competition-fixture { min-height: 54px; }
+  .tl-competition-fixture { grid-template-columns: 44px minmax(0,1fr) 64px minmax(0,1fr) 44px; min-height: 54px; }
   .tl-fixture-name { font-size: 14px; }
   .matches-board .fixture-match-row { min-height: 54px !important; }
 }

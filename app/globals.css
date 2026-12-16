@@ -934,3 +934,24 @@ html[data-theme="light"] :is(.tl-analytics-notice,.tl-privacy-page) {
 .tl-analytics-track span { display: block; height: 100%; background: var(--admin-accent); }
 @media (min-width: 1000px) { .tl-analytics-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media (max-width: 600px) { .tl-analytics-grid { grid-template-columns: 1fr; } .tl-analytics-card { padding: 12px; } }
+
+/* Compact late-entry workspace, using the same admin theme. */
+.tl-join-panel { background:var(--admin-card); color:var(--admin-text); border:1px solid var(--admin-divider); border-radius:12px; padding:14px; margin-bottom:14px; display:grid; gap:10px; min-width:0; }
+.tl-join-panel fieldset { border:0; padding:0; margin:0; min-width:0; display:grid; gap:12px; }
+.tl-join-panel p, .tl-join-panel small { color:var(--admin-dim); font-size:var(--type-label); margin:0; line-height:1.5; }
+.tl-join-heading, .tl-join-actions, .tl-join-event { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.tl-join-panel label { display:grid; gap:5px; font-size:var(--type-label); color:var(--admin-text); min-width:0; }
+.tl-join-panel :is(input,select,button) { min-height:44px; min-width:0; max-width:100%; border:1px solid var(--admin-divider); border-radius:8px; background:var(--admin-inset); color:var(--admin-text); padding:8px 10px; }
+.tl-join-panel :is(input,select) { width:100%; }
+.tl-join-panel button { cursor:pointer; white-space:normal; }
+.tl-join-panel button:disabled { opacity:.55; cursor:not-allowed; }
+.tl-join-panel .admin-primary-button { background:var(--admin-primary-bg); color:var(--admin-primary-fg); font-weight:700; }
+.tl-join-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.tl-join-score { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; text-align:center; padding:10px 0; }
+.tl-join-score span { overflow-wrap:anywhere; }
+.tl-join-score strong { font-size:var(--type-title,24px); white-space:nowrap; }
+.tl-join-event { padding:6px 0; border-top:1px solid var(--admin-divider); }
+.tl-join-event > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.tl-join-event small { display:block; }
+.tl-join-edit { display:grid; gap:10px; padding:10px; border:1px solid var(--admin-divider); border-radius:8px; }
+@media (max-width:360px) { .tl-join-grid { grid-template-columns:1fr; } }

@@ -10,6 +10,7 @@ import { Crest } from "@/components/ui";
 import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
 import { knockoutRound } from "@/lib/tournament.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
+import JoinMatchInProgress, { ResyncMatchClock } from "@/components/admin/JoinMatchInProgress";
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin-workspace.mjs";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
@@ -34,6 +35,8 @@ import {
   setMatchStoppageTime,
   enableRetrospectiveRecording,
   startMatchWithKits,
+  joinMatchInProgress,
+  resyncLiveMatchClock,
   startRetrospectiveMatch,
   transitionMatchStatus,
   transitionRetrospectiveMatch,
@@ -117,6 +120,7 @@ export default function Scorer() {
   const { role } = useAuth();
   const [m, setM] = useState(null);
   const [selectedSection, setSelectedSection] = useState(null);
+  const [joinDraftFor, setJoinDraftFor] = useState(null);
   const [lineupSide, setLineupSide] = useState("home");
   const [events, setEvents] = useState([]);
   const [teams, setTeams] = useState({});
@@ -442,7 +446,7 @@ export default function Scorer() {
       updatedEvent = response?.data || null;
       return response;
     }, true);
-    if (saved && updatedEvent?.id && updatedEvent.player && !goalEvent.player && !isRetrospective) {
+    if (saved && updatedEvent?.id && updatedEvent.player && !goalEvent.player && !isRetrospective && !goalEvent.historical_entry) {
       void notifyFollowers({ kind: "scorer", eventId: updatedEvent.id });
     }
   }
@@ -479,6 +483,23 @@ export default function Scorer() {
       : startMatchWithKits(id, homeKitColor, awayKitColor));
     if (saved) setSelectedSection("live");
     if (saved && !retrospective) await notifyFollowers({ kind: "status", previousStatus: "scheduled" });
+  }
+
+  async function publishJoinDraft(draft) {
+    if (busy || m.status !== "scheduled") return false;
+    if (!kitsAreDistinct(homeKitColor, awayKitColor)) {
+      setSelectedSection("setup");
+      setError("Confirm distinct home and away kits before joining. Your earlier events are still in the Live scoring tab.");
+      return false;
+    }
+    const saved = await run(() => joinMatchInProgress(id, homeKitColor, awayKitColor, draft));
+    if (saved) {
+      setJoinDraftFor(null);
+      setSelectedSection("live");
+      // Historical events are deliberately silent. Future live events use normal alerts.
+      void notifyFollowers({ kind: "status", previousStatus: "joined" });
+    }
+    return saved;
   }
 
   async function switchToRetrospective() {
@@ -858,7 +879,8 @@ export default function Scorer() {
 
       </section>
       <section id="match-panel-live" aria-label="Live scoring" hidden={section !== "live"} className="admin-workspace-panel">
-      {m.status === "scheduled" && (
+      {m.status === "scheduled" && joinDraftFor === id && <JoinMatchInProgress key={id} match={m} home={home} away={away} squads={squads} busy={busy} onCancel={() => setJoinDraftFor(null)} onPublish={publishJoinDraft} />}
+      {m.status === "scheduled" && joinDraftFor !== id && (
         <div style={card}>
           <div style={label}>Start or record match</div>
           <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
@@ -872,7 +894,12 @@ export default function Scorer() {
               disabled={busy}
             />
             <RecordingModeAction
-              primary
+              title="Join match in progress"
+              note="Record missed events privately, then go live from the actual match time."
+              onClick={() => setJoinDraftFor(id)}
+              disabled={busy}
+            />
+            <RecordingModeAction
               title="Record completed match"
               note="Manual event times. Finish the match in one short session without live alerts."
               onClick={() => startScheduledMatch("retrospective")}
@@ -947,6 +974,8 @@ export default function Scorer() {
         {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Full-time lock is active. Events cannot be added, changed or deleted.</div>}
         {m.status === "ft" && !m.locked_at && <div style={{ color: "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock full time again.</div>}
       </div>}
+
+      {["live", "et_live"].includes(m.status) && !isRetrospective && <ResyncMatchClock key={id} match={m} busy={busy} onSave={(period, seconds) => run(() => resyncLiveMatchClock(id, period, seconds))} />}
 
       {["live", "et_live"].includes(m.status) && !isRetrospective && (
         <div style={card}>

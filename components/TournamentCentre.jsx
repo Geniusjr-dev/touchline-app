@@ -1,6 +1,8 @@
 "use client";
 
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
+import { PlayerStatistics, TeamStatistics } from "@/components/CompetitionStatistics";
+import { competitionHeaderColour } from "@/lib/design-system.mjs";
 import CompetitionHeader from "@/components/CompetitionHeader";
 import StandingsCard, { StandingsControls } from "@/components/StandingsCard";
 import { qualificationMarker, qualificationDisplayLabel } from "@/lib/standings-display.mjs";
@@ -14,7 +16,7 @@ import { IMEC_ID } from "@/lib/competition-name.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
 import { editionQualification, fixtureStages, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
-const tabs = ["Group Tables", "Knockout", "Fixtures", "Seasons"];
+const tabs = ["Group Tables", "Knockout", "Fixtures", "Player stats", "Team stats", "Seasons"];
 const teamName = (teams, id) => teams[id]?.name || "TBD";
 const keyFor = (season) => season.id || "legacy";
 
@@ -130,6 +132,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
   const [selection, setSelection] = useState(initialEdition);
   const season = state.seasons.find((item) => keyFor(item) === selection) || state.seasons[0];
   const { competition, teams } = state;
+  const statsProps = { t, competition, seasons: state.seasons.map(item => ({ ...item, id: keyFor(item) })), seasonId: keyFor(season), themeColor: competitionHeaderColour(competition.themeColor), onSeasonChange: setSelection };
   return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
     <CompetitionHeader competition={competition} seasons={state.seasons} seasonKey={keyFor} seasonValue={keyFor(season)} onSeasonChange={setSelection}
       followId={competition.id} tabs={tabs} tab={tab} onTabChange={setTab} t={t} />
@@ -139,6 +142,8 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
       {tab === "Fixtures" && (season.matches.length
         ? <FixtureSections matches={season.matches} teams={teams} t={t} now={now} />
         : <Empty t={t}>No fixtures in this edition.</Empty>)}
+      {tab === "Player stats" && <PlayerStatistics key={`player:${keyFor(season)}`} records={season.playerStats || []} {...statsProps} />}
+      {tab === "Team stats" && <TeamStatistics key={`team:${keyFor(season)}`} records={season.teamStats || []} {...statsProps} />}
       {tab === "Seasons" && state.seasons.map((item) => {
         const decidingMatch = seasonFinal(item.matches);
         const champion = decidingMatch && matchWinner(decidingMatch);

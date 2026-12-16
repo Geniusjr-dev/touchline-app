@@ -4,7 +4,7 @@ import { chronologicalEvents, earlierEventTime, historicalEventFits, joinClock, 
 import { elapsedSeconds } from "@/lib/db";
 
 const TYPES = {goal:"Goal",yellow:"Yellow card",red:"Red card",miss:"Missed penalty",sub:"Substitution"};
-const blank = {type:"goal",side:"home",period:1,minute:"",playerId:"",otherId:"",goalType:"normal_goal",cardType:"straight_red",recipientType:"player"};
+const blank = {type:"goal",side:"home",period:1,minute:"",playerId:"",otherId:"",goalType:"normal_goal",cardType:"straight_red",recipientType:"player",quickName:"",quickNumber:"",quickAssist:""};
 const durationFor = (m) => Number(m.competition?.match_duration_minutes || 90);
 const extraFor = (m) => Number(m.competition?.extra_time_minutes || 30);
 function clockFields(total) { return [String(Math.floor(total/60)),String(total%60).padStart(2,"0")]; }
@@ -14,7 +14,7 @@ function Players({label,players,value,onChange,required=false}) {
 function ClockFields({minutes,seconds,setMinutes,setSeconds,example}) {
   return <div className="tl-join-grid"><label>Match clock (minutes)<input inputMode="text" value={minutes} placeholder={example} onChange={e=>setMinutes(e.target.value)} /></label><label>Seconds<input inputMode="numeric" value={seconds} onChange={e=>setSeconds(e.target.value)} /></label></div>;
 }
-export default function JoinMatchInProgress({match,home,away,squads,busy,onPublish,onCancel}) {
+export default function JoinMatchInProgress({match,home,away,squads,savedLineups={},busy,onPublish,onCancel}) {
   const duration=durationFor(match), extra=extraFor(match), half=duration/2;
   const [stage,setStage]=useState("1");
   const [minutes,setMinutes]=useState("");
@@ -29,8 +29,12 @@ export default function JoinMatchInProgress({match,home,away,squads,busy,onPubli
   const teamName=(side)=>side==="home"?home.name:away.name;
   const ownSquad=squads[event.side==="home"?match.home_id:match.away_id]||[];
   const otherSquad=squads[event.side==="home"?match.away_id:match.home_id]||[];
+  const ownId=event.side==="home"?match.home_id:match.away_id;
+  const otherId=event.side==="home"?match.away_id:match.home_id;
+  const quickTeam=id=>Boolean(match.competition?.allow_event_players&&!savedLineups[id]?.starters?.some(Boolean));
+  const allowQuick=event.type!=="sub"&&event.recipientType!=="team_official"&&quickTeam(event.type==="goal"&&event.goalType==="own_goal"?otherId:ownId);
   const playerPool=event.type==="goal"&&event.goalType==="own_goal"?otherSquad:ownSquad;
-  const update=(key,value)=>{setNotice("");setEvent(prev=>({...prev,[key]:value,...(["type","side","goalType","recipientType"].includes(key)?{playerId:"",otherId:""}:{}),...(key==="type"?{goalType:"normal_goal",cardType:"straight_red",recipientType:"player"}:{})}));};
+  const update=(key,value)=>{setNotice("");setEvent(prev=>({...prev,[key]:value,...(["type","side","goalType","recipientType"].includes(key)?{playerId:"",otherId:"",quickName:"",quickNumber:"",quickAssist:""}:{}),...(key==="type"?{goalType:"normal_goal",cardType:"straight_red",recipientType:"player"}:{})}));};
   function chooseStage(value){setStage(value);setNotice("");const [m,s]=clockFields(value==="1"?0:duration*30);setMinutes(value==="ht"?m:"");setSeconds(value==="ht"?s:"00");setEvent(prev=>({...prev,period:value==="2"?2:1,minute:""}));}
   function add(){
     const timing=earlierEventTime(duration,event.period,event.minute);
@@ -38,7 +42,9 @@ export default function JoinMatchInProgress({match,home,away,squads,busy,onPubli
     if(event.type==="sub"&&(!event.playerId||!event.otherId||event.playerId===event.otherId)){setNotice("Select two different substitution players.");return;}
     if(event.otherId&&event.otherId===event.playerId){setNotice("Select a different second player.");return;}
     if(draft.length>=150){setNotice("A maximum of 150 earlier events can be entered.");return;}
-    const next={...event,...timing,playerName:playerPool.find(p=>p.id===event.playerId)?.name||"",otherName:ownSquad.find(p=>p.id===event.otherId)?.name||""};
+    if(event.quickName.trim() && (!allowQuick || event.quickName.trim().length<2 || (event.quickNumber!=="" && (!Number.isInteger(Number(event.quickNumber))||Number(event.quickNumber)<1||Number(event.quickNumber)>99)))){setNotice("Enter a valid player name and optional shirt number.");return;}
+    if(event.quickAssist.trim() && (!quickTeam(ownId) || (!event.playerId&&!event.quickName.trim()) || event.quickAssist.trim().length<2)){setNotice("Enter a valid assister and scorer.");return;}
+    const next={...event,...timing,quickName:event.quickName.trim(),quickAssist:event.quickAssist.trim(),playerName:playerPool.find(p=>p.id===event.playerId)?.name||event.quickName.trim(),otherName:ownSquad.find(p=>p.id===event.otherId)?.name||event.quickAssist.trim()};
     setDraft(old=>[...old,next]);setEditing(false);setEvent({...blank,period});setNotice("");
   }
   async function publish(){if(!valid||busy||editing)return;setNotice("");await onPublish({period,elapsedSeconds:elapsed,halfTime:stage==="ht",events:chronologicalEvents(draft)});}
@@ -59,8 +65,10 @@ export default function JoinMatchInProgress({match,home,away,squads,busy,onPubli
         {event.type==="goal"&&<label>Goal type<select value={event.goalType} onChange={e=>update("goalType",e.target.value)}><option value="normal_goal">Normal goal</option><option value="penalty">Penalty goal</option><option value="free_kick">Direct free kick</option><option value="own_goal">Own goal</option></select></label>}
         {event.type==="red"&&<label>Card type<select value={event.cardType} onChange={e=>update("cardType",e.target.value)}><option value="straight_red">Straight red</option><option value="second_yellow">Second yellow</option></select></label>}
         {["red","yellow"].includes(event.type)&&<label>Recipient<select value={event.recipientType} onChange={e=>update("recipientType",e.target.value)}><option value="player">Player</option><option value="team_official">Team official</option></select></label>}
-        {event.recipientType!=="team_official"&&<Players label={event.type==="sub"?"Player on":event.type==="goal"?"Scorer":"Player"} players={playerPool} value={event.playerId} onChange={v=>{update("playerId",v);if(v===event.otherId)update("otherId","");}} required={event.type==="sub"}/>}
-        {(event.type==="sub"||event.type==="goal"&&event.goalType==="normal_goal")&&<Players label={event.type==="sub"?"Player off":"Assist"} players={ownSquad.filter(p=>p.id!==event.playerId)} value={event.otherId} onChange={v=>update("otherId",v)} required={event.type==="sub"}/>}
+        {event.recipientType!=="team_official"&&<Players label={event.type==="sub"?"Player on":event.type==="goal"?"Scorer":"Player"} players={playerPool} value={event.playerId} onChange={v=>{update("playerId",v);update("quickName","");update("quickNumber","");if(v===event.otherId)update("otherId","");}} required={event.type==="sub"}/>}
+        {allowQuick&&<><label>Or enter a new player name<input value={event.quickName} maxLength={100} onChange={e=>{update("quickName",e.target.value);update("playerId","");}} /></label>{event.quickName.trim()&&<label>Shirt number (optional)<input type="number" min="1" max="99" value={event.quickNumber} onChange={e=>update("quickNumber",e.target.value)} /></label>}</>}
+        {(event.type==="sub"||event.type==="goal"&&event.goalType==="normal_goal")&&<Players label={event.type==="sub"?"Player off":"Assist"} players={ownSquad.filter(p=>p.id!==event.playerId)} value={event.otherId} onChange={v=>{update("otherId",v);update("quickAssist","");}} required={event.type==="sub"}/>}
+        {event.type==="goal"&&event.goalType==="normal_goal"&&quickTeam(ownId)&&<label>Or enter a new assister<input value={event.quickAssist} maxLength={100} onChange={e=>{update("quickAssist",e.target.value);update("otherId","");}} /></label>}
         <div className="tl-join-actions"><button type="button" onClick={()=>{setEditing(false);setNotice("");}}>Discard event</button><button type="button" className="admin-primary-button" onClick={add}>Save earlier event</button></div>
       </div>}
       {notice&&<p role="alert">{notice}</p>}

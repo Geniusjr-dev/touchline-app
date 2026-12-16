@@ -36,6 +36,7 @@ export default function PlayerCentre({ id }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `id=eq.${id}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_lineups", filter: `player_id=eq.${id}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "events", filter: `player_id=eq.${id}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "events", filter: `assist_player_id=eq.${id}` }, refresh)
       .subscribe();
     const stopRefresh = watchPublicRefresh(refresh, { interval: 60000 });
     return () => { stopRefresh(); window.clearTimeout(timer); supabase.removeChannel(channel); };

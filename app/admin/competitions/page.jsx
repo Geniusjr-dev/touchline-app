@@ -122,6 +122,7 @@ function CompetitionEditor({ competition, teams, onSaved }) {
   const [sub, setSub] = useState(competition.sub || "");
   const [format, setFormat] = useState(competition.competition_type || "tournament");
   const [duration, setDuration] = useState(String(competition.match_duration_minutes || 90));
+  const [quickPlayers, setQuickPlayers] = useState(Boolean(competition.allow_event_players));
   const [country, setCountry] = useState(competition.country || "Ghana");
   const [logoUrl, setLogoUrl] = useState(competition.logo_url || "");
   const [themeColor, setThemeColor] = useState(competition.theme_color || "#4B125F");
@@ -142,7 +143,7 @@ function CompetitionEditor({ competition, teams, onSaved }) {
     if (format === "tournament" && entries.some((entry) => Number(entry.group_number) > groups)) {
       return setMessage("Move teams out of groups above the new group limit first.");
     }
-    const { error } = await updateCompetition(competition.id, name.trim(), sub.trim() || null, Number(duration), format, groups, perGroup, { country, logoUrl, themeColor });
+    const { error } = await updateCompetition(competition.id, name.trim(), sub.trim() || null, Number(duration), format, groups, perGroup, { country, logoUrl, themeColor, quickPlayers });
     if (error) return setMessage(error.message);
     if (format !== "tournament") {
       await Promise.all(entries.filter((entry) => entry.group_number).map((entry) => setCompetitionTeam(competition.id, entry.team_id, null)));
@@ -200,6 +201,7 @@ function CompetitionEditor({ competition, teams, onSaved }) {
             <Field label="Duration"><select value={duration} onChange={(e) => setDuration(e.target.value)} style={inp}>{[60, 70, 80, 90].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></Field>
             {format === "tournament" && <><Field label="Groups"><input type="number" min="1" max="26" value={groupCount} onChange={(e) => setGroupCount(e.target.value)} style={inp} /></Field><Field label="Teams per group"><input type="number" min="2" max="32" value={teamsPerGroup} onChange={(e) => setTeamsPerGroup(e.target.value)} style={inp} /></Field></>}
           </div>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, margin: "12px 0" }}><input type="checkbox" checked={quickPlayers} onChange={e => setQuickPlayers(e.target.checked)} /> Allow quick player registration for matches without published lineups</label>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <button type="submit" style={btn}>Save settings</button>
             <button type="button" onClick={removeCompetition} style={dangerBtn}>Delete competition</button>

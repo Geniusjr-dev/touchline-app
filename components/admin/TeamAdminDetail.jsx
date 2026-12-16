@@ -258,12 +258,13 @@ function Squad({ teamId }) {
 
 function PlayerEditor({ player, teamId, refresh }) {
   const [open, setOpen] = useState(false);
-  const [values, setValues] = useState({ name: player.name || "", display_name: player.display_name || "", number: player.number ?? "", position: player.position || "Goalkeeper", country: player.country || "Ghana", date_of_birth: player.date_of_birth || "", photo_url: player.photo_url || "" });
+  const [values, setValues] = useState({ name: player.name || "", display_name: player.display_name || "", number: player.number ?? "", position: player.position || "", country: player.country || "Ghana", date_of_birth: player.date_of_birth || "", photo_url: player.photo_url || "" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [verifyProfile, setVerifyProfile] = useState(false);
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   async function upload(file) { if (!file) return; setBusy(true); try { set("photo_url", await uploadTeamMedia(file, teamId, "players")); } catch (error) { setMessage(error.message); } finally { setBusy(false); } }
-  async function save() { if (!values.name.trim() || !values.display_name.trim()) { setMessage("Enter both the full name and lineup display name."); return; } setBusy(true); setMessage(""); const { error } = await updatePlayer(player.id, { ...values, number: values.number ? Number(values.number) : null }); setBusy(false); if (error) { setMessage(error.message); return; } setMessage("Saved"); await refresh(); }
+  async function save() { if (!values.name.trim() || !values.display_name.trim()) { setMessage("Enter both the full name and lineup display name."); return; } setBusy(true); setMessage(""); const { error } = await updatePlayer(player.id, { ...values, verify_event_profile: verifyProfile, number: values.number ? Number(values.number) : null }); setBusy(false); if (error) { setMessage(error.message); return; } setMessage("Saved"); await refresh(); }
   async function remove() { if (!window.confirm(`Remove ${values.name} from this squad?`)) return; setBusy(true); await deletePlayer(player.id); await refresh(); }
   return (
     <div style={{ borderTop: "1px solid #26282B", padding: "10px 0" }}>
@@ -276,6 +277,7 @@ function PlayerEditor({ player, teamId, refresh }) {
         <Field label="Country"><input value={values.country} onChange={(event) => set("country", event.target.value)} style={inp} /></Field>
         <Field label="Date of birth"><input type="date" value={values.date_of_birth} onChange={(event) => set("date_of_birth", event.target.value)} style={inp} /></Field>
         <ImageUpload label="Photo" src={values.photo_url} onFile={upload} fallback="PL" />
+        {player.event_registered && <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={verifyProfile} onChange={e => setVerifyProfile(e.target.checked)} /> Confirm this event-created player for the registered squad</label>}
         <div style={{ ...formRow, alignSelf: "end" }}><button type="button" onClick={save} disabled={busy} style={btn}>Save</button><button type="button" onClick={remove} disabled={busy} style={dangerBtn}>Remove</button></div>
         {message && <Message error={message !== "Saved"}>{message}</Message>}
       </div>}
@@ -320,7 +322,7 @@ function TrophyEditor({ trophy, teamId, refresh }) {
   return <div style={{ ...formGrid, borderTop: "1px solid #26282B", padding: "12px 0" }}><Field label="Name"><input value={values.name} onChange={(event) => set("name", event.target.value)} style={inp} /></Field><Field label="Season"><input value={values.season} onChange={(event) => set("season", event.target.value)} style={inp} /></Field><Field label="Date won"><input type="date" value={values.won_on} onChange={(event) => set("won_on", event.target.value)} style={inp} /></Field><ImageUpload label="Image" src={values.image_url} onFile={upload} fallback="🏆" /><div style={{ ...formRow, alignSelf: "end" }}><button type="button" onClick={save} disabled={busy} style={btn}>Save</button><button type="button" onClick={remove} disabled={busy} style={dangerBtn}>Remove</button></div></div>;
 }
 
-function PositionSelect({ value, onChange }) { return <select value={value} onChange={(event) => onChange(event.target.value)} style={inp}>{POSITIONS.map((position) => <option key={position}>{position}</option>)}</select>; }
+function PositionSelect({ value, onChange }) { return <select value={value} onChange={(event) => onChange(event.target.value)} style={inp}><option value="">Not recorded</option>{POSITIONS.map((position) => <option key={position}>{position}</option>)}</select>; }
 
 function ImageUpload({ label, src, onFile, onRemove, fallback, color, teamLogo = false, name = "" }) {
   return <Field label={label}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{teamLogo ? <Crest logo={src} color={color} label={name || "Team"} size={38} ring="#32363C" /> : <AdminImage src={src} fallback={fallback} color={color} />}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onFile(event.target.files?.[0])} style={{ color: "#8E939B", fontSize: 11, maxWidth: 180 }} />{src && onRemove && <button type="button" onClick={onRemove} style={{ ...dangerBtn, padding: "7px 9px", fontSize: 11 }}>Remove</button>}</div></Field>;

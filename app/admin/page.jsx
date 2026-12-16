@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 
 export default function AdminHome() {
-  const { role } = useAuth();
+  const { role, memberships } = useAuth();
   const cards = role === "admin"
     ? [
         { href: "/admin/news", title: "News", desc: "Publish announcements and reports to the public News tab." },
         { href: "/admin/teams", title: "Teams", desc: "Add and manage the teams in your tournaments." },
         { href: "/admin/matches", title: "Matches", desc: "Create fixtures, assign scorers and open the live scorer." },
+        ...(memberships.some((m) => m.active && m.role === "admin" && m.organization?.slug === "touchline") ? [{ href: "/admin/analytics", title: "Analytics", desc: "Review public app usage and competition engagement." }] : []),
       ]
     : [{ href: "/admin/matches", title: "Assigned matches", desc: "Open a match assigned to you and score it live." }];
   return (

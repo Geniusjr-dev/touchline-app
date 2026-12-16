@@ -26,6 +26,7 @@ export default function AdminPortalShell({ children }) {
   const router = useRouter();
   const path = usePathname();
   const isLogin = path === "/admin/login";
+  const showAnalytics = role === "admin" && memberships.some((m) => m.active && m.role === "admin" && m.organization?.slug === "touchline");
 
   useEffect(() => {
     if (!loading && profile?.role === "team_rep") router.replace("/team-rep");
@@ -74,6 +75,7 @@ export default function AdminPortalShell({ children }) {
         <nav aria-label="Administration" className="admin-primary-nav">
           {role === "admin" && <AdminTab href="/admin/teams" path={path}>Teams</AdminTab>}
           <AdminTab href="/admin/matches" path={path}>Matches</AdminTab>
+          {showAnalytics && <AdminTab href="/admin/analytics" path={path}>Analytics</AdminTab>}
         </nav>
         <div className="admin-header-actions">
           <button type="button" onClick={toggle} aria-label={`Use ${mode === "dark" ? "light" : "dark"} mode`} style={{ background: t.pill, color: t.text, border: `1px solid ${t.pillBorder}`, borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer" }}>{mode === "dark" ? "Light" : "Dark"}</button>

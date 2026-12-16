@@ -331,6 +331,7 @@ export default function MatchesHome() {
               <button type="button" onClick={() => { toggle(); setMenuOpen(false); }} className="w-full text-left px-4 py-3" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>
                 {mode === "dark" ? "Light mode" : "Dark mode"}
               </button>
+              <Link href="/privacy" onClick={() => setMenuOpen(false)} className="block w-full px-4 py-3" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>Analytics privacy</Link>
             </div>
           )}
         </div>

@@ -31,7 +31,7 @@ export default function JoinMatchInProgress({match,home,away,squads,savedLineups
   const otherSquad=squads[event.side==="home"?match.away_id:match.home_id]||[];
   const ownId=event.side==="home"?match.home_id:match.away_id;
   const otherId=event.side==="home"?match.away_id:match.home_id;
-  const quickTeam=id=>Boolean(match.competition?.allow_event_players&&!savedLineups[id]?.starters?.some(Boolean));
+  const quickTeam=id=>Boolean(match.competition?.allow_event_players&&!savedLineups[id]?.starters?.some(Boolean)&&!savedLineups[id]?.substitutes?.length);
   const allowQuick=event.type!=="sub"&&event.recipientType!=="team_official"&&quickTeam(event.type==="goal"&&event.goalType==="own_goal"?otherId:ownId);
   const playerPool=event.type==="goal"&&event.goalType==="own_goal"?otherSquad:ownSquad;
   const update=(key,value)=>{setNotice("");setEvent(prev=>({...prev,[key]:value,...(["type","side","goalType","recipientType"].includes(key)?{playerId:"",otherId:"",quickName:"",quickNumber:"",quickAssist:""}:{}),...(key==="type"?{goalType:"normal_goal",cardType:"straight_red",recipientType:"player"}:{})}));};

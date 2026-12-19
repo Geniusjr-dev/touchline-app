@@ -31,7 +31,7 @@ export default function AdminPortalShell({ children }) {
   useEffect(() => {
     if (!loading && profile?.role === "team_rep") router.replace("/team-rep");
     if (!loading && !accessError && !user && !isLogin) router.replace("/admin/login");
-    if (!loading && user && role === "scorer" && path.startsWith("/admin/teams")) router.replace("/admin/matches");
+    if (!loading && user && ((role === "scorer" && path.startsWith("/admin/teams")) || (role && role !== "admin" && profile?.role !== "team_rep" && (path === "/admin/competitions" || path.startsWith("/admin/competitions/"))))) router.replace("/admin/matches");
   }, [loading, user, role, profile?.role, path, isLogin, router, accessError]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function AdminPortalShell({ children }) {
   if (!activeOrganizationId || !role) {
     return <PortalFrame><div style={{ color: "#8E939B", padding: 24, textAlign: "center" }}>Your account has not been added to a Touchline organization yet. Ask an administrator to grant access.</div></PortalFrame>;
   }
-  if (role === "scorer" && path.startsWith("/admin/teams")) return <PortalLoading />;
+  if (((role === "scorer" && path.startsWith("/admin/teams")) || (role && role !== "admin" && profile?.role !== "team_rep" && (path === "/admin/competitions" || path.startsWith("/admin/competitions/"))))) return <PortalLoading />;
 
   return (
     <div data-admin-theme data-theme={mode} className="admin-portal" style={{ minHeight: "100vh", background: t.page, color: t.text }}>
@@ -74,6 +74,7 @@ export default function AdminPortalShell({ children }) {
         <Link href="/admin" className="admin-brand"><span style={{ color: "#4FC263" }}>⚡</span>Touchline <span style={{ color: "#8E939B" }}>admin</span></Link>
         <nav aria-label="Administration" className="admin-primary-nav">
           {role === "admin" && <AdminTab href="/admin/teams" path={path}>Teams</AdminTab>}
+          {role === "admin" && <AdminTab href="/admin/competitions" path={path}>Competitions</AdminTab>}
           <AdminTab href="/admin/matches" path={path}>Matches</AdminTab>
           {showAnalytics && <AdminTab href="/admin/analytics" path={path}>Analytics</AdminTab>}
         </nav>

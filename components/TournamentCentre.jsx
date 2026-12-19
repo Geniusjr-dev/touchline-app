@@ -34,7 +34,7 @@ function Standings({ season, t }) {
   return <div className="tl-standings-panel">
     <StandingsControls view={view} onChange={setView} t={t} />
     {groups.map(({ group, rows }) => <StandingsCard key={group} title={`Group ${String.fromCharCode(64 + group)}`} rows={rows} markerFor={markerFor} view={view} t={t} />)}
-    {result.ranked.length > 0 && <StandingsCard title="Best third-placed teams" rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
+    {result.ranked.length > 0 && <StandingsCard title={result.wildcardRank && result.wildcardRank !== 3 ? `Best teams in position ${result.wildcardRank}` : "Best third-placed teams"} rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
     <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(result.roundLabel)}</div>
     {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
   </div>;

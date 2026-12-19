@@ -13,6 +13,7 @@ import {
 } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
+import KnockoutProgressionEditor from "@/components/admin/KnockoutProgressionEditor";
 import { Crest } from "@/components/ui";
 
 const groupName = (number) => `Group ${String.fromCharCode(64 + Number(number))}`;
@@ -208,6 +209,7 @@ function CompetitionEditor({ competition, teams, onSaved }) {
           </div>
         </form>
 
+        {competition.competition_type === "tournament" && <KnockoutProgressionEditor competition={competition} teams={teams} />}
         <div style={{ fontSize: 14, fontWeight: 750, margin: "18px 0 4px" }}>{format === "tournament" ? "Assign teams to groups" : "Register teams"}</div>
         <div style={{ color: "#8E939B", fontSize: 12, marginBottom: 8 }}>{format === "friendly" ? "Registration is optional for friendly competitions." : format === "league" ? "All registered teams appear in the overall table, including teams that have not played yet." : "A group cannot exceed the configured teams-per-group limit."}</div>
         <div style={{ border: "1px solid #26282B", borderRadius: 10, overflow: "hidden" }}>

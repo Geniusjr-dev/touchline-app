@@ -13,6 +13,7 @@ import { Trophy } from "lucide-react";
 import { BottomNav, Crest } from "@/components/ui";
 import { BRACKET, buildKnockoutLayout } from "@/lib/knockout-layout.mjs";
 import { IMEC_ID } from "@/lib/competition-name.mjs";
+import { liveKnockout } from "@/lib/live-knockout.mjs";
 import { formatMatchDate as dated } from "@/lib/match-date.mjs";
 import { editionQualification, fixtureStages, matchWinner, seasonFinal, shootoutLoser } from "@/lib/tournament.mjs";
 
@@ -66,13 +67,14 @@ function BracketMatch({ match, teams, t, label }) {
   const metadata = [status, date, kickoff].filter(Boolean).join(" \u00B7 ");
   const description = [label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`,
     scored ? `${match.hs} - ${match.as}` : null, metadata, match.venueName].filter(Boolean).join(", ");
-  return <Link href={`/match/${match.id}`} aria-label={description} title={description}
+  const Card = match.projection ? "div" : Link;
+  return <Card {...(match.projection ? {} : { href: `/match/${match.id}` })} aria-label={match.projection ? `Projected: ${description}` : description} title={description}
     className="flex flex-col items-center rounded-md border px-1 py-[3px] text-center leading-tight hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-    style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: t.card, borderColor: t.divider, color: t.text }}>
+    style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: t.card, borderColor: t.divider, borderStyle: match.projection ? "dashed" : "solid", color: t.text }}>
     <div className="grid w-full grid-cols-2 gap-0.5">
       {["home", "away"].map((side) => {
         const id = match[side];
-        const name = teamName(teams, id);
+        const name = id ? teamName(teams, id) : match[side + "Seed"] || "TBD";
         const displayName = teams[id]?.short?.trim() || name;
         return <div key={side} className="flex min-w-0 flex-col items-center gap-px">
           <TeamMark id={id} teams={teams} t={t} size={18} />
@@ -85,7 +87,7 @@ function BracketMatch({ match, teams, t, label }) {
     <span className="mt-0.5 block w-full truncate text-[9px] leading-[10px] tabular-nums" style={{ color: t.dim }}>{metadata}</span>
     {match.venueName && <span className="block w-full truncate text-[9px] leading-[10px]" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</span>}
     {label && <span className={`mt-auto rounded px-1 py-px text-[9px] font-bold leading-none ${label === "FINAL" ? "bg-[#f5d86e] text-[#392c03]" : "bg-[#69bce8] text-[#12394d]"}`}>{label}</span>}
-  </Link>;
+  </Card>;
 }
 
 function Knockout({ matches, teams, t, finalTrophy }) {
@@ -164,8 +166,12 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
 }
 
 export function TournamentKnockout({ season, competition, teams, t }) {
-  return <Knockout key={season.id || "legacy"}
-    matches={season.matches}
-    teams={teams} t={t}
-    finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />;
+  const projection = liveKnockout(season, competition);
+  return <>
+    {projection.projected && <p className="mb-2 px-2 text-xs" style={{ color: t.dim }}>Live projection: dashed fixtures are provisional until officially assigned.</p>}
+    <Knockout key={season.id || "legacy"}
+      matches={projection.matches}
+      teams={teams} t={t}
+      finalTrophy={competition.id === IMEC_ID ? "/imec-final-trophy.webp" : null} />
+  </>;
 }

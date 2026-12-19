@@ -3,22 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { knockoutRound } from "@/lib/tournament.mjs";
+import styles from "./CompetitionAdminWorkspace.module.css";
 import { entrantOptions,stageName,groupCombinations,createDraft,sourceOptions,validateDraft } from "@/lib/knockout-config.mjs";
 
-const input={width:"100%",padding:"9px 10px",background:"#0E0F11",border:"1px solid #34373C",borderRadius:8,color:"white",minWidth:0};
-const button={padding:"10px 14px",background:"#4FC263",border:0,borderRadius:8,color:"#062",fontWeight:750,cursor:"pointer"};
-const secondary={...button,background:"#25282D",color:"#fff",border:"1px solid #444"};
-const columns={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10};
-const box={padding:12,border:"1px solid #34373C",borderRadius:10,marginTop:12};
-const statusText={fontSize:12,color:"#B7BBC2",lineHeight:1.5};
-function Field({label,children}){return <label style={{display:"grid",gap:5,fontSize:12,color:"#B7BBC2"}}>{label}{children}</label>;}
+const input={width:"100%",padding:"9px 10px",background:"var(--co-inset)",border:"1px solid var(--co-control-line)",borderRadius:8,color:"var(--co-text)",minWidth:0};
+const button={padding:"10px 14px",background:"var(--co-primary)",border:0,borderRadius:8,color:"var(--co-primary-text)",fontWeight:750,cursor:"pointer",minHeight:44};
+const secondary={...button,background:"var(--co-secondary)",color:"var(--co-text)",border:"1px solid var(--co-control-line)"};
+const columns={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(180px,100%),1fr))",gap:10};
+const box={padding:12,border:"1px solid var(--co-line)",borderRadius:10,marginTop:12,minWidth:0};
+const statusText={fontSize:12,color:"var(--co-muted)",lineHeight:1.5};
+function Field({label,children}){return <label style={{display:"grid",gap:5,fontSize:12,color:"var(--co-muted)"}}>{label}{children}</label>;}
 function stageOf(m){const round=knockoutRound(m.match_round)?.name;return round==="Third place"?0:round==="Final"?2:round==="Semi-finals"?4:round==="Quarter-finals"?8:round?.startsWith("Round of ")?Number(round.slice(9)):null;}
 const sourceLabel=s=>s.startsWith("W:")?"Winner "+s.slice(2):s.startsWith("L:")?"Loser "+s.slice(2):s.startsWith("T:")?"Best-ranked qualifier "+s.slice(2):"Group "+s[0]+", position "+s.slice(1);
 const fixtureLabel=(m,teams)=>[m.match_date||"Date TBD",m.kickoff||"Time TBD",teams.find(t=>t.id===m.home_id)?.name||(m.home_id?"Assigned":"TBD"), "vs",teams.find(t=>t.id===m.away_id)?.name||(m.away_id?"Assigned":"TBD"),m.id.slice(0,8)].join(" ");
 async function query(q){const {data,error}=await q;if(error)throw Error(error.message);return data;}
 
-export default function KnockoutProgressionEditor({competition,teams=[]}) {
-  const [open,setOpen]=useState(false),[editions,setEditions]=useState([]),[editionId,setEditionId]=useState("");
+export default function KnockoutProgressionEditor({competition,teams=[],standalone=false}) {
+  const [open,setOpen]=useState(standalone),[editions,setEditions]=useState([]),[editionId,setEditionId]=useState("");
   const [loaded,setLoaded]=useState(null),[draft,setDraft]=useState(null),[stage,setStage]=useState(null);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
   const [label,setLabel]=useState(""),[adopt,setAdopt]=useState(false);
@@ -81,8 +82,8 @@ export default function KnockoutProgressionEditor({competition,teams=[]}) {
   }
   const max=loaded?loaded.groupCount*loaded.teamCount:0;
   const combinations=draft?.wildcard.count&&draft.wildcard.mode==="matrix"?groupCombinations(draft.groupCount,draft.wildcard.count):[];
-  return <section style={{...box,marginTop:18}}>
-    <button type="button" style={{...secondary,width:"100%",textAlign:"left"}} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Knockout progression {open?"▴":"▾"}</button>
+  return <section className={`${styles.knockout} ${standalone ? styles.panel : ""}`} style={standalone ? undefined : {...box,marginTop:18}}>
+    {standalone ? <h2>Knockout progression</h2> : <button type="button" style={{...secondary,width:"100%",textAlign:"left"}} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Knockout progression {open?"▴":"▾"}</button>}
     {open&&<div style={{marginTop:12}}>
       <Field label="Tournament edition"><select style={input} value={editionId} disabled={busy} onChange={e=>{setMessage("");setEditionId(e.target.value);}}><option value="">Select edition</option>{editions.map(e=><option key={e.id} value={e.id}>{e.label}{e.completed?" (completed)":""}</option>)}</select></Field>
       <details style={{marginTop:12}}>
@@ -95,7 +96,7 @@ export default function KnockoutProgressionEditor({competition,teams=[]}) {
       {loaded&&!loaded.valid&&<p style={statusText}>This edition needs equal-sized registered groups numbered consecutively before a standard knockout bracket can be configured.</p>}
       {loaded?.valid&&<div style={{marginTop:12}}>
         <p style={statusText}>{loaded.groupCount} groups · {loaded.teamCount} teams per group{loaded.rule?" · Automatic progression enabled":""}</p>
-        {locked&&<p style={{...statusText,color:"#F5C518"}}>Rules locked: an official knockout participant or result already exists. Existing matches and assignments are protected.</p>}
+        {locked&&<p style={{...statusText,color:"var(--co-warning)"}}>Rules locked: an official knockout participant or result already exists. Existing matches and assignments are protected.</p>}
         {!draft&&!locked&&<div style={columns}>{entrantOptions.filter(n=>n<=max).map(n=><button key={n} style={secondary} type="button" onClick={()=>generate(n,n>=4)}>Configure {n} qualifiers</button>)}</div>}
         {draft&&<>
           {!locked&&<details style={box}><summary style={{cursor:"pointer",fontSize:13}}>Bracket format and best-ranked qualifiers</summary>
@@ -129,7 +130,7 @@ export default function KnockoutProgressionEditor({competition,teams=[]}) {
           {!locked&&<button type="button" style={{...button,marginTop:12}} onClick={save} disabled={busy}>{busy?"Saving…":"Save automatic progression"}</button>}
         </>}
       </div>}
-      {error&&<p role="alert" style={{color:"#F87070",fontSize:13}}>{error}</p>}{message&&<p role="status" style={{color:"#4FC263",fontSize:13}}>{message}</p>}
+      {error&&<p role="alert" style={{color:"var(--co-danger)",fontSize:13}}>{error}</p>}{message&&<p role="status" style={{color:"var(--co-accent)",fontSize:13}}>{message}</p>}
     </div>}
   </section>;
 }

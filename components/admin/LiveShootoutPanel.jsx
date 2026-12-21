@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 export default function LiveShootoutPanel({ match, home, away, onSaved }) {
   const [firstSide, setFirstSide] = useState("home");
   const [pending, setPending] = useState(false);
+  const [taker, setTaker] = useState("");
   const [error, setError] = useState("");
   const state = match.live_shootout;
   const progress = state ? shootoutProgress(state) : null;
@@ -17,11 +18,12 @@ export default function LiveShootoutPanel({ match, home, away, onSaved }) {
     setPending(true);
     setError("");
     try {
-      const result = await supabase.rpc("record_shootout_action", {
-        p_match_id: match.id, p_action: action, p_first_side: firstSide, p_expected: state ?? null,
+      const result = await supabase.rpc("record_shootout_action_v2", {
+        p_match_id: match.id, p_action: action, p_first_side: firstSide, p_expected: state ?? null, p_taker: ["goal", "miss"].includes(action) ? taker.trim() || null : null,
       });
       if (result.error) throw result.error;
-      onSaved(result.data);
+      if (["goal", "miss", "undo", "cancel"].includes(action)) setTaker("");
+      onSaved(result.data, action);
     } catch (failure) {
       setError(failure.message || "Could not update the shootout.");
     } finally {
@@ -40,6 +42,10 @@ export default function LiveShootoutPanel({ match, home, away, onSaved }) {
         <option value="home">{home}</option>
         <option value="away">{away}</option>
       </select>
+    </label>}
+    {state && !state.complete && !progress.decisive && <label className="block text-sm">Penalty taker (optional)
+      <input className="mt-1 block w-full rounded-lg border px-3 py-2" style={{ background: "var(--admin-inset)", color: "var(--admin-text)", borderColor: "var(--admin-divider)" }}
+        value={taker} disabled={pending} maxLength={100} placeholder="Leave blank if unknown" onChange={event => setTaker(event.target.value)} />
     </label>}
     <div className="flex flex-wrap gap-2">
       {!state && <button type="button" className={button} disabled={pending} onClick={() => record("start")}>Start shootout</button>}

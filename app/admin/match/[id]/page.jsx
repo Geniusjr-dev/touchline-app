@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { readAdminMatch } from "@/lib/matchCache";
 import { Crest } from "@/components/ui";
 import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
-import { knockoutRound } from "@/lib/tournament.mjs";
+import { directPenaltyKnockout, matchAwaitingPenalties, shootoutSummary } from "@/lib/shootout-phase.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
 import JoinMatchInProgress, { ResyncMatchClock } from "@/components/admin/JoinMatchInProgress";
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
@@ -492,6 +492,10 @@ export default function Scorer() {
 
   async function changeStatus(status) {
     const previousStatus = m.status;
+    if (status === "et_live" && !["et_live", "et_ht"].includes(previousStatus) && m.competition?.competition_type === "tournament") {
+      setError("Tournament matches do not start extra time. Tied knockout games proceed to penalties.");
+      return;
+    }
     if (m.status === "scheduled" && status === "live") {
       await startScheduledMatch("live");
       return;
@@ -770,7 +774,15 @@ export default function Scorer() {
     };
   }
 
-  const actions = statusActions(m.status, fullTimeLocked, isRetrospective, m.current_period);
+  const tournament = m.competition?.competition_type === "tournament";
+  const directPenalties = directPenaltyKnockout(m);
+  const tiedKnockout = directPenalties && storedHome === storedAway && m.home_id && m.away_id;
+  const awaitingShootout = matchAwaitingPenalties(m);
+  const actions = statusActions(m.status, fullTimeLocked, isRetrospective, m.current_period)
+    .filter(action => !(tournament && action.status === "et_live" && !["et_live", "et_ht"].includes(m.status)))
+    .map(action => tiedKnockout && action.status === "ft" && m.status !== "ft"
+      ? { ...action, label: "End playing time · Go to penalties" }
+      : action);
   const pendingGoalPools = pending?.type === "goal_attribution" && pending.event
     ? goalAttributionPools(pending.event)
     : null;
@@ -789,7 +801,7 @@ export default function Scorer() {
         <div className="admin-score-team"><Badge t={home} size={32} /><span>{home.name}</span></div>
         <div className="admin-score-center">
           <strong>{displayedHome} - {displayedAway}</strong>
-          <span className="admin-score-status" data-live={["live", "et_live"].includes(m.status)}>{clockStatus(m, now)}</span>
+          <span className="admin-score-status" data-live={["live", "et_live"].includes(m.status) || awaitingShootout}>{clockStatus(m, now)}</span>
         </div>
         <div className="admin-score-team admin-score-away"><Badge t={away} size={32} /><span>{away.name}</span></div>
       </div>
@@ -913,6 +925,17 @@ export default function Scorer() {
 
       </section>
       <section id="match-panel-live" aria-label="Live scoring" hidden={section !== "live"} className="admin-workspace-panel">
+      {m.status === "ft" && storedHome === storedAway && m.home_id && m.away_id
+        && directPenaltyKnockout(m)
+        && (m.live_shootout || (m.home_penalties == null && m.away_penalties == null)) && (
+          <LiveShootoutPanel key={m.id} match={m} home={home.name} away={away.name}
+            onSaved={(state, action) => {
+              setM((current) => ({ ...current, live_shootout: state }));
+              if (state?.complete) void load();
+              if (!isRetrospective && ["start", "finish"].includes(action)) void notifyFollowers({ kind: "status", previousStatus: "penalties" });
+            }} />
+      )}
+
       {m.status === "scheduled" && joinDraftFor === id && <JoinMatchInProgress savedLineups={savedLineups} key={id} match={m} home={home} away={away} squads={squads} busy={busy} onCancel={() => setJoinDraftFor(null)} onPublish={publishJoinDraft} />}
       {m.status === "scheduled" && joinDraftFor !== id && (
         <div style={card}>
@@ -959,7 +982,7 @@ export default function Scorer() {
                 <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
               )}
             </div>
-            {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Full-time lock is active. Reopen the result only if a correction is necessary.</div>}
+            {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Playing-time record is locked. Reopen only for a correction.</div>}
           </div>
 
           {!fullTimeLocked && (
@@ -1005,8 +1028,8 @@ export default function Scorer() {
             <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
           )}
         </div>
-        {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Full-time lock is active. Events cannot be added, changed or deleted.</div>}
-        {m.status === "ft" && !m.locked_at && <div style={{ color: "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock full time again.</div>}
+        {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Playing-time record is locked. Goals and other match events cannot be edited unless reopened.</div>}
+        {m.status === "ft" && !m.locked_at && <div style={{ color: "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock the playing-time record again.</div>}
       </div>}
 
       {["live", "et_live"].includes(m.status) && !isRetrospective && <ResyncMatchClock key={id} match={m} busy={busy} onSave={(period, seconds) => run(() => resyncLiveMatchClock(id, period, seconds))} />}
@@ -1062,13 +1085,6 @@ export default function Scorer() {
           </div>
         ))}
       </div>}
-
-      {m.status === "ft" && storedHome === storedAway && m.home_id && m.away_id
-        && m.competition?.competition_type === "tournament" && knockoutRound(m.match_round)
-        && (m.live_shootout || (m.home_penalties == null && m.away_penalties == null)) && (
-          <LiveShootoutPanel key={m.id} match={m} home={home.name} away={away.name}
-            onSaved={(state) => { setM((current) => ({ ...current, live_shootout: state })); if (state?.complete) void load(); }} />
-      )}
 
       </section>
       <section id="match-panel-stats" aria-label="Statistics" hidden={section !== "stats"} className="admin-workspace-panel">
@@ -1498,6 +1514,8 @@ function statusActions(status, locked, retrospective = false, period = 0) {
 }
 
 function clockStatus(match, now) {
+  const shootout = shootoutSummary(match);
+  if (shootout) return shootout.phase === "complete" ? `FULL TIME · ${shootout.message.toUpperCase()}` : shootout.message.toUpperCase();
   if (match.status === "awarded") return "RESULT AWARDED";
   if (match.status === "cancelled") return "MATCH CANCELLED";
   if (match.status === "postponed") return "MATCH POSTPONED";

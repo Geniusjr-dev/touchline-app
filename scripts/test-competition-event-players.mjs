@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { isMatchComplete } from '../lib/shootout-phase.mjs';
 import { recordedPlayerMatches } from '../lib/player-profile.mjs';
 const db=readFileSync(new URL('../lib/db.js',import.meta.url),'utf8');
-const sql=readFileSync(new URL('../supabase/034_competition_stats_event_players.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../supabase/034_competition_stats_event_players.sql',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const tournament=readFileSync(new URL('../components/TournamentCentre.jsx',import.meta.url),'utf8');
 const admin=readFileSync(new URL('../app/admin/match/[id]/page.jsx',import.meta.url),'utf8');
 const stats=readFileSync(new URL('../components/CompetitionStatistics.jsx',import.meta.url),'utf8');
 const helpers=db.slice(db.indexOf('function normalizedPersonName('),db.indexOf('function buildTeamOfWeek('));
-const context=vm.createContext({});
+const context=vm.createContext({isMatchComplete});
 vm.runInContext(helpers+'\nthis.playerStats=buildCompetitionPlayerStats; this.teamStats=buildCompetitionTeamStats;',context);
 const players=[{id:'p',name:'Daniel Mensah',team_id:'h',event_registered:true,display_name:'Daniel'},{id:'a',name:'Assister',team_id:'h'},{id:'b',name:'Bench',team_id:'h'},{id:'o',name:'Opponent',team_id:'v'},{id:'d1',name:'Same',team_id:'h'},{id:'d2',name:'Same',team_id:'h'}];
 const teams={h:{id:'h',name:'Home'},v:{id:'v',name:'Away'}};

@@ -1,4 +1,5 @@
 "use client";
+import { shootoutPhase } from "@/lib/shootout-phase.mjs";
 import { contrastInk } from "@/lib/design-system.mjs";
 import { useState } from "react";
 import Link from "next/link";
@@ -86,6 +87,10 @@ export function StatusChip({ m, t, now }) {
     <span className="fixture-status-chip inline-flex items-center justify-center" title={description} aria-label={description} style={{ ...base, fontSize: String(label).length > 5 ? 9 : base.fontSize, padding: String(label).length > 5 ? "0 2px" : base.padding, color, background }}>{label}</span>
   );
   if (m.abandoned) return chip("ABN", "Abandoned");
+  const phase = shootoutPhase(m);
+  if (phase === "complete") return chip("PEN", "Decided on penalties");
+  if (phase === "live") return chip("PEN", "Penalty shootout live", contrastInk(t.green), t.green);
+  if (phase === "pending") return chip("PEN", "Awaiting penalties", t.warningText);
   if (m.status === "live" || m.status === "et_live") {
     const minute = liveMinute(m, now);
     return chip(minute, `${m.status === "et_live" ? "Extra time, " : "Live, "}minute ${minute}`, contrastInk(t.green), t.green);

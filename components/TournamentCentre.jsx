@@ -1,5 +1,6 @@
 "use client";
 
+import { shootoutPhase } from "@/lib/shootout-phase.mjs";
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
 import { PlayerStatistics, TeamStatistics } from "@/components/CompetitionStatistics";
 import { competitionHeaderColour } from "@/lib/design-system.mjs";
@@ -62,7 +63,8 @@ function BracketMatch({ match, teams, t, label }) {
   const scored = match.abandoned || ["live", "ht", "et_live", "et_ht", "ft", "awarded"].includes(match.status);
   const date = dated(match.date, { fallback: "TBD" });
   const kickoff = !scored && match.time ? String(match.time).slice(0, 5) : null;
-  const status = match.abandoned ? "Abandoned" : match.shootout ? "PEN" :
+  const phase = shootoutPhase(match);
+  const status = match.abandoned ? "Abandoned" : phase === "live" ? "PEN live" : phase === "pending" ? "PEN pending" : phase === "complete" ? "PEN" :
     match.status === "postponed" ? "Postponed" : match.status === "cancelled" ? "Cancelled" : null;
   const metadata = [status, date, kickoff].filter(Boolean).join(" \u00B7 ");
   const description = [label || match.round, `${teamName(teams, match.home)} vs ${teamName(teams, match.away)}`,

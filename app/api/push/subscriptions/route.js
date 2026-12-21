@@ -1,3 +1,4 @@
+import { matchAwaitingPenalties } from "@/lib/shootout-phase.mjs";
 import { getPushAdminClient, pushIsConfigured, sameOriginRequest } from "@/lib/server/push";
 
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function POST(request) {
     const { targetId, targetTable, linkTable, targetColumn, subscription, action = "subscribe" } = await parseRequest(request);
     const admin = getPushAdminClient();
     const { data: target, error: targetError } = await admin.from(targetTable)
-      .select(targetTable === "matches" ? "id,status" : "id").eq("id", targetId).maybeSingle();
+      .select(targetTable === "matches" ? "id,status,home_id,away_id,home_score,away_score,match_round,home_penalties,away_penalties,live_shootout,competition:competition_id(competition_type)" : "id").eq("id", targetId).maybeSingle();
     if (targetError) throw targetError;
     if (!target) return Response.json({ error: "Team or match not found." }, { status: 404 });
 
@@ -57,7 +58,7 @@ export async function POST(request) {
       return Response.json({ enabled: Boolean(link) });
     }
 
-    if (["ft", "awarded", "cancelled"].includes(target.status)) {
+    if (["ft", "awarded", "cancelled"].includes(target.status) && !matchAwaitingPenalties(target)) {
       return Response.json({ error: "This match is no longer accepting new alerts." }, { status: 409 });
     }
 

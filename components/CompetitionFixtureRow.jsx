@@ -20,7 +20,6 @@ export default function CompetitionFixtureRow({ match, teams, t, now, first = fa
     <span className="tl-fixture-side tl-fixture-home">{name(home, match.home)}<Crest logo={home.logoUrl} size={27} ring={t.divider} /></span>
     <span className="tl-fixture-middle">
       <strong style={{ color: scored ? t.text : t.dim, textDecoration: cancelled ? "line-through" : undefined }}>{scored ? `${match.hs} - ${match.as}` : match.time || "TBD"}</strong>
-      {match.shootout && <small style={{ color: t.dim }}>PEN</small>}
     </span>
     <span className="tl-fixture-side"><Crest logo={away.logoUrl} size={27} ring={t.divider} />{name(away, match.away)}</span>
     <span aria-hidden="true" />

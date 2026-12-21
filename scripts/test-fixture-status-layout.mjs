@@ -7,10 +7,10 @@ for (const [source, middle] of [[home, 'fixture-match-time'], [shared, 'tl-fixtu
   assert.equal((source.match(/<StatusChip\b/g) || []).length, 1);
   assert.match(source, /className="fixture-status-slot[^"\n]*"><StatusChip/);
   assert.ok(source.indexOf('fixture-status-slot') < source.indexOf(middle));
-  assert.match(source, /\.shootout &&[^\n]*>PEN</);
+  assert.doesNotMatch(source, /\.shootout &&[^\n]*>PEN</);
 }
 const ui = read('components/ui.jsx');
-for (const label of ['FT', 'HT', 'ET HT', 'AWD', 'PP', 'CANC', 'ABN']) assert.ok(ui.includes(`chip("${label}"`));
+for (const label of ['FT', 'HT', 'ET HT', 'AWD', 'PP', 'CANC', 'ABN', 'PEN']) assert.ok(ui.includes(`chip("${label}"`));
 assert.match(ui, /const minute = liveMinute\(m, now\)/);
 const css = read('app/globals.css');
 for (const match of css.matchAll(/(?:\.matches-board \.fixture-match-row|\.tl-competition-fixture)\s*\{[^}]*?grid-template-columns:\s*(\d+px) minmax\(0,1fr\) \d+px minmax\(0,1fr\) (\d+px)/g)) assert.equal(match[1], match[2]);

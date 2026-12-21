@@ -1,4 +1,5 @@
 "use client";
+import { isMatchInProgress, isMatchComplete } from "@/lib/shootout-phase.mjs";
 import TeamFixtureList from "./TeamFixtureList";
 import fixtureStyles from "./FixtureRefinement.module.css";
 import { contrastInk } from "@/lib/design-system.mjs";
@@ -198,7 +199,7 @@ function Overview({ state, t, onMatches }) {
   const { team, matches, teams } = state;
   const ordered = useMemo(() => [...matches].sort((a, b) => matchSortValue(a).localeCompare(matchSortValue(b))), [matches]);
   const nextMatch = ordered.find((match) => match.status === "scheduled" && match.date && match.date >= new Date().toISOString().slice(0, 10));
-  const form = [...ordered].filter((match) => ["ft", "awarded"].includes(match.status)).slice(-5);
+  const form = [...ordered].filter((match) => isMatchComplete(match)).slice(-5);
   return (
     <>
       {nextMatch && (
@@ -240,7 +241,7 @@ function Matches({ state, t }) {
   const seasons = profileSeasons(state.matches);
   const filtered = state.matches.filter((match) => season === "all" || profileSeasonKey(match) === season);
   const ordered = [...filtered].sort((a, b) => {
-    const upcoming = (match) => ["scheduled", "live", "ht", "et_live", "et_ht"].includes(match.status);
+    const upcoming = (match) => match.status === "scheduled" || isMatchInProgress(match);
     if (upcoming(a) !== upcoming(b)) return upcoming(a) ? -1 : 1;
     return upcoming(a) ? matchSortValue(a).localeCompare(matchSortValue(b)) : matchSortValue(b).localeCompare(matchSortValue(a));
   });

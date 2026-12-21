@@ -6,7 +6,9 @@ import { competitionPagePath } from "@/lib/home-fixtures.mjs";
 import CompetitionLink, { warmCompetition } from "@/components/CompetitionLink";
 import FollowButton from "@/components/FollowButton";
 import lineupStyles from "./MatchLineup.module.css";
-import { shootoutProgress } from "@/lib/live-shootout.mjs";
+import { isMatchInProgress, isMatchComplete, publicMatchStatus, shootoutSummary } from "@/lib/shootout-phase.mjs";
+import { shootoutLoser } from "@/lib/tournament.mjs";
+import ShootoutFacts from "@/components/ShootoutFacts";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -258,15 +260,16 @@ export default function MatchCentre({ id }) {
 
   if (!state) return <MatchPageShell t={t} onBack={goBack} error={loadError} onRetry={load} />;
   const { match: m, teams, detail: d } = state;
-  const penalties = m.liveShootout ? shootoutProgress(m.liveShootout) : null;
   if (!m) return <MatchPageShell t={t} onBack={goBack} error="Match not found." onRetry={load} />;
 
+  const penalties = shootoutSummary(m);
+  const loser = shootoutLoser(m);
   const h = teams[m.home] || { name: "TBD", color: "#555" };
   const a = teams[m.away] || { name: "TBD", color: "#555" };
   const homeKitColor = m.homeKitColor || h.color || "#18A558";
   const awayKitColor = m.awayKitColor || a.color || "#2563EB";
-  const live = ["live", "ht", "et_live", "et_ht"].includes(m.status);
-  const ended = ["ft", "awarded"].includes(m.status);
+  const live = isMatchInProgress(m);
+  const ended = isMatchComplete(m);
   const unavailable = !m.abandoned && ["cancelled", "postponed"].includes(m.status);
   const started = live || ended;
   const statsAvailable = statsAvailableForMatch(m, availabilityNow);
@@ -333,12 +336,12 @@ export default function MatchCentre({ id }) {
               <Share2 size={19} color={t.text} />
             </button>
             <FollowButton type="match" id={m.id} name={`${h.name} vs ${a.name}`} iconOnly className="h-10 w-10" />
-            <MatchNotificationButton key={m.id} matchId={m.id} status={m.status} color={t.text} />
+            <MatchNotificationButton key={m.id} matchId={m.id} status={publicMatchStatus(m) === "pen_complete" ? "ft" : publicMatchStatus(m)} color={t.text} />
           </div>
         </div>
 
         <div className="match-centre-identity grid items-start px-3 pb-3" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(90px, 30%) minmax(0, 1fr)", minHeight: 112, alignItems: "center" }}>
-          <MatchHeaderTeam id={m.home} team={h} color={homeKitColor} t={t} />
+          <MatchHeaderTeam id={m.home} team={h} color={homeKitColor} t={t} eliminated={Boolean(loser && loser === m.home)} />
           <div className="flex flex-col items-center min-w-0">
             {m.status === "scheduled"
               ? <span className="match-centre-score" style={{ color: t.text, fontSize: "clamp(25px, 7vw, 32px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
@@ -350,24 +353,10 @@ export default function MatchCentre({ id }) {
             {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break</span>}
             {(m.status === "live" || m.status === "et_live") && <LiveMatchClock match={m} theme={t} announcedStoppage={announcedStoppage} />}
             {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
-            {ended && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>{m.shootout ? `Pen ${m.shootout.home} - ${m.shootout.away}` : penalties ? `Penalties live: ${penalties.homeScore} - ${penalties.awayScore}` : m.status === "awarded" ? "Awarded result" : "Full time"}</span>}
+            {(penalties || ended) && <span aria-live="polite" style={{ color: penalties?.phase === "live" ? t.green : t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4, textAlign: "center", lineHeight: 1.3 }}>{penalties?.message || (m.status === "awarded" ? "Awarded result" : "Full time")}</span>}
           </div>
-          <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} />
+          <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} eliminated={Boolean(loser && loser === m.away)} />
         </div>
-
-        {penalties && <section aria-label="Shootout kicks" aria-live="polite" className="tl-shootout mx-auto max-w-md space-y-2 px-4 pb-4">
-          {[[h.name, penalties.home], [a.name, penalties.away]].map(([name, kicks], side) => (
-            <div key={side} className="tl-shootout-row">
-              <strong>{name}</strong>
-              <div className="tl-shootout-kicks">{kicks.map((goal, index) => (
-                <span key={index} aria-label={`Kick ${index + 1}: ${goal ? "scored" : "missed"}`}
-                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-white ${goal ? "bg-emerald-700" : "bg-red-700"}`}>
-                  {goal ? "✓" : "×"}
-                </span>
-              ))}</div>
-            </div>
-          ))}
-        </section>}
 
         {hasScorerSummary && (
           <div className="match-centre-identity grid px-8 pb-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 18px minmax(0, 1fr)", columnGap: 7, alignItems: "start" }}>
@@ -399,6 +388,7 @@ export default function MatchCentre({ id }) {
       <div className={activeTab === "Lineup" ? lineupStyles.content : "touchline-public-content"} onTouchStart={startTabSwipe} onTouchEnd={finishTabSwipe} style={{ minHeight: "calc(100vh - 220px)", touchAction: "pan-y" }}>
       {/* content */}
       {(activeTab === "Preview" || activeTab === "Facts") && <FactsPreview t={t} m={m} d={d} started={started} />}
+      {activeTab === "Facts" && penalties && <ShootoutFacts match={m} home={h} away={a} t={t} />}
       {activeTab === "Commentary" && <Commentary t={t} m={m} d={d} h={h} a={a} />}
       {activeTab === "Lineup" && <LineupTab t={t} m={m} h={h} a={a} lineups={d?.lineups || {}} events={d?.events || []} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Stats" && <StatsTab t={t} stats={d?.stats} homeColor={homeKitColor} awayColor={awayKitColor} />}
@@ -471,10 +461,10 @@ function MatchKnockout({ competitionId, editionId, t, visible }) {
   </section>;
 }
 
-function MatchHeaderTeam({ id, team, color, t }) {
+function MatchHeaderTeam({ id, team, color, t, eliminated }) {
   const content = <>
     <Crest color={color} logo={team.logoUrl} label={team.name} size={48} ring={t.divider} />
-    <span className="match-centre-team-name mt-2 text-center" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 600, lineHeight: 1.3, maxWidth: 140 }}>{team.name}</span>
+    <span className="match-centre-team-name mt-2 text-center" style={{ color: eliminated ? t.dim : t.text, textDecoration: eliminated ? "line-through" : undefined, fontSize: "var(--type-body)", fontWeight: 600, lineHeight: 1.3, maxWidth: 140 }}>{team.name}</span>
   </>;
   const className = "flex min-w-0 flex-col items-center";
   return id ? <Link aria-label={team.name} href={`/team/${id}`} className={className}>{content}</Link>
@@ -851,8 +841,9 @@ function FactsPreview({ t, m, d, started }) {
 }
 
 function Timeline({ t, events = [], match }) {
-  const timelineEvents = [...events];
   const currentPeriod = Number(match.current_period || 0);
+  const endLabel = shootoutSummary(match) ? (currentPeriod >= 3 ? "AET" : "NT") : "FT";
+  const timelineEvents = events.map(event => event.type === "full" ? { ...event, label: endLabel } : event);
   const showHalfTime = match.status === "ht" || match.status === "ft" || currentPeriod >= 2;
   const hasHalfTime = timelineEvents.some((event) => event.type === "half");
   const hasFullTime = timelineEvents.some((event) => event.type === "full");
@@ -867,7 +858,7 @@ function Timeline({ t, events = [], match }) {
     });
   }
   if (match.status === "ft" && !hasFullTime) {
-    timelineEvents.push({ type: "full", label: "FT", score: `${match.hs} - ${match.as}`, m: 999999 });
+    timelineEvents.push({ type: "full", label: endLabel, score: `${match.hs} - ${match.as}`, m: 999999 });
   }
   if (!timelineEvents.length) return null;
   const sorted = timelineEvents.sort((x, y) => x.m - y.m);
@@ -912,7 +903,7 @@ function Ev({ e, t }) {
     return <div className="flex items-center gap-3 py-3">
       <div className="flex-1" style={{ height: 1, background: t.divider }} />
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 26, height: 26, border: `1.5px solid ${t.faint}`, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }}>{e.label}</span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 26, height: 26, border: `1.5px solid ${t.faint}`, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }} title={e.label === "NT" ? "End of normal time" : e.label === "AET" ? "End of extra time" : undefined}>{e.label}</span>
         <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700 }}>{e.score}</span>
       </div>
       <div className="flex-1" style={{ height: 1, background: t.divider }} />
@@ -1208,9 +1199,11 @@ function Commentary({ t, m, d, h, a }) {
   const fullTimeLines = m.status === "ft" ? [{
     sort: 900000001,
     m: finalWhistleMinute(m),
-    text: `Full-time: ${h.name} ${m.hs}-${m.as} ${a.name}.`,
+    text: `${shootoutSummary(m) ? "End of playing time" : "Full-time"}: ${h.name} ${m.hs}-${m.as} ${a.name}.`,
   }] : [];
-  const lines = [...eventLines, ...commentaryMilestones(m, h, a, halfScore, !d.events.some((event) => event.type === "half")), ...fullTimeLines]
+  const shootout = shootoutSummary(m);
+  const penaltyLines = shootout ? [{ sort: 900000002, m: "PEN", text: shootout.phase === "complete" ? `Shootout complete. ${h.name} ${shootout.home}-${shootout.away} ${a.name} on penalties.` : shootout.message }] : [];
+  const lines = [...penaltyLines, ...eventLines, ...commentaryMilestones(m, h, a, halfScore, !d.events.some((event) => event.type === "half")), ...fullTimeLines]
     .filter((line) => line.text)
     .sort((x, y) => y.sort - x.sort);
   return <div className="px-2 py-1">
@@ -1304,7 +1297,7 @@ function H2H({ t, h, a, homeId, awayId, meetings }) {
                 <span style={{ color: t.dim, background: t.chip, borderRadius: 99, padding: "4px 8px", fontSize: "var(--type-badge)", fontWeight: 600 }}>{meeting.competitionName}</span>
               </div>
               <div className="grid items-center" style={{ gridTemplateColumns: "32px minmax(0, 1fr)", columnGap: 5 }}>
-                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 30, height: 22, background: t.chip, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }}>FT</span>
+                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 30, height: 22, background: t.chip, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }}>{meeting.shootout ? "PEN" : "FT"}</span>
                 <div className="flex items-center justify-center" style={{ gap: 7, minWidth: 0 }}>
                   <span className="truncate" style={{ flex: 1, color: t.text, textAlign: "right", fontSize: "var(--type-label)", fontWeight: 700 }}>{historicalHome.name}</span>
                   <Crest color={historicalHome.color} logo={historicalHome.logoUrl} label={historicalHome.name} size={27} ring={t.divider} />

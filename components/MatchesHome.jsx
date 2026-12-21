@@ -1,4 +1,5 @@
 "use client";
+import { isMatchInProgress } from "@/lib/shootout-phase.mjs";
 import fixtureStyles from "./FixtureRefinement.module.css";
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import Link from "next/link";
@@ -94,7 +95,6 @@ function MatchRow({ m, teams, t, now }) {
         {showScore
           ? <span className="fixture-match-time" style={{ color: t.text, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 750, whiteSpace: "nowrap" }}>{m.hs} - {m.as}</span>
           : <span className="fixture-match-time" style={{ color: t.dim, fontSize: "var(--fixture-score-size, 15px)", fontWeight: 700, whiteSpace: "nowrap", textDecoration: ["postponed", "cancelled"].includes(m.status) ? "line-through" : "none" }}>{m.time || "TBD"}</span>}
-        {m.shootout && <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span>}
       </div>
       <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 5 }}>
         <Crest color={a.color} logo={a.logoUrl} label={awayName} size={27} ring={t.divider} />
@@ -290,7 +290,7 @@ export default function MatchesHome() {
       ...competition,
       matches: competition.matches.filter((match) => {
         const onSelectedDate = (match.date || todayKey) === selectedDate;
-        const passesLiveFilter = !liveOnly || ["live", "ht", "et_live", "et_ht"].includes(match.status);
+        const passesLiveFilter = !liveOnly || isMatchInProgress(match);
         return onSelectedDate && passesLiveFilter;
       }),
     }))

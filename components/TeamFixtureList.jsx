@@ -23,7 +23,7 @@ function TeamFixture({ match, teams, teamId, t, now }) {
   const competition = visibleFixtureCompetition(match);
   const date = formatMatchDate(match.date, { weekday: true, fallback: "Date TBC" });
   const remember = () => cachePublicMatch(match, teams);
-  const summary = [display.outcomeLabel, display.decidedOnPens ? "penalties" : null].filter(Boolean).join(" on ");
+  const summary = [display.outcomeLabel, display.decidedOnPens ? (display.penLoser === teamId ? "eliminated on penalties" : "won shootout") : null].filter(Boolean).join("; ");
   return <Link href={`/match/${match.id}`} onPointerDown={remember} onClick={remember} onFocus={remember}
     className={styles.teamFixture} style={{ "--fixture-text": t.text, "--fixture-muted": t.dim, "--fixture-line": t.divider, "--fixture-hover": t.pill }}>
     <span className={styles.fixtureMeta}>

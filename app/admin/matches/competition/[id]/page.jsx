@@ -1,5 +1,6 @@
 "use client";
 
+import { publicMatchStatus, isMatchInProgress } from "@/lib/shootout-phase.mjs";
 import { competitionLabel } from "@/lib/competition-name.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -136,7 +137,7 @@ export default function CompetitionMatchesPage() {
             const awayName = teamName(match.away, "Away team");
             return (
               <article key={match.id} className="admin-match-list-row" style={card}>
-                <span style={{ color: statusColor(match.status), fontSize: 12, fontWeight: 800, textTransform: "uppercase" }}>{match.status}</span>
+                <span style={{ color: statusColor(publicMatchStatus(match)), fontSize: 12, fontWeight: 800, textTransform: "uppercase" }}>{({ pen_pending: "PEN pending", pen_live: "PEN live", pen_complete: "PEN" })[publicMatchStatus(match)] || match.status}</span>
                 <div style={{ minWidth: 0 }}>
                   <div className="flex items-center flex-wrap" style={{ gap: 9, fontSize: 15 }}>
                     <span className="inline-flex items-center" style={{ gap: 7 }}><Crest logo={match.home?.logo_url} color={match.home?.color} label={homeName} size={30} ring="#32363C" /><span>{homeName}</span></span>
@@ -164,7 +165,7 @@ export default function CompetitionMatchesPage() {
                     </>
                   )}
                   <Link href={adminMatchPath(match.id, returnPath)} onPointerDown={() => cacheAdminMatch(match)} onClick={() => cacheAdminMatch(match)} style={primaryButton}>
-                    {["live", "ht", "et_live", "et_ht"].includes(match.status) ? "Score match" : "Open match"}
+                    {isMatchInProgress(match) ? "Score match" : "Open match"}
                   </Link>
                 </div>
               </article>
@@ -182,9 +183,9 @@ function teamName(team, fallback) {
 }
 
 function statusColor(status) {
-  if (["live", "et_live"].includes(status)) return "#F04444";
-  if (["ft", "awarded", "cancelled"].includes(status)) return "#8E939B";
-  if (["ht", "et_ht", "postponed"].includes(status)) return "#F5C518";
+  if (["live", "et_live", "pen_live"].includes(status)) return "#F04444";
+  if (["ft", "awarded", "cancelled", "pen_complete"].includes(status)) return "#8E939B";
+  if (["ht", "et_ht", "postponed", "pen_pending"].includes(status)) return "#F5C518";
   return "#4FC263";
 }
 

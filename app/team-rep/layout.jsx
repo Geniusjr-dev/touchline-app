@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Touchline Team Portal",
+  title: "Team portal",
   robots: { index: false, follow: false },
 };
 

@@ -1,5 +1,7 @@
 import TeamCentre from "@/components/TeamCentre";
 
+export const metadata = { title: "Team" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params, searchParams }) {

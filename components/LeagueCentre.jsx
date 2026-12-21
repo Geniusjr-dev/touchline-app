@@ -56,7 +56,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
         if (result) setState(result);
         setLoadError(result ? "" : "This competition is unavailable.");
       })
-      .catch(() => setLoadError("This competition could not be loaded."));
+      .catch(() => setLoadError("Could not load the competition."));
   }, [id]);
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function LeagueCentre({ id, tournamentView, tournamentEdition }) 
   }
 
   return (
-    <div className="touchline-public-shell league-web" style={{ "--league-card": t.card, "--league-text": t.text, "--league-muted": t.dim, "--league-divider": t.divider, "--league-inset": t.seg, background: t.bg, color: t.text, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 82 }}>
+    <div className="touchline-public-shell league-web" style={{ "--league-card": "var(--tl-color-card)", "--league-text": "var(--tl-color-text)", "--league-muted": "var(--tl-color-dim)", "--league-divider": "var(--tl-color-divider)", "--league-inset": "var(--tl-color-seg)", background: "var(--tl-color-bg)", color: "var(--tl-color-text)", maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 82 }}>
       <nav className="league-web-bar" aria-label="Touchline">
         <Link href="/">Touchline</Link>
         <div><Link href="/">Matches</Link><Link href="/leagues">Leagues</Link></div>
@@ -148,7 +148,7 @@ function Fixtures({ matches, teams, t, now }) {
   return (
     <div className="league-fixture-panel">
       <div className="league-fixture-controls flex items-center gap-2 px-2 pt-1">
-        <div className="league-fixture-modes grid grid-cols-2 flex-1 rounded-full p-1" style={{ background: t.seg }}>
+        <div className="league-fixture-modes grid grid-cols-2 flex-1 rounded-full p-1" style={{ background: "var(--tl-color-seg)" }}>
           {["date", "round"].map((option) => (
             <button key={option} type="button" aria-pressed={grouping === option} onClick={() => { setGrouping(option); if (window.matchMedia("(min-width: 900px)").matches) setTeamId("all"); setPeriod(null); }} className="rounded-full" style={segmentStyle(t, grouping === option)}>By {option}</button>
           ))}
@@ -167,9 +167,9 @@ function Fixtures({ matches, teams, t, now }) {
       </div>}
       {!groups.length && <EmptyCard t={t}>No fixtures match this filter.</EmptyCard>}
       {groups.map(([key, group]) => (
-        <section key={key} className={`league-fixture-group mx-2 my-3 rounded-2xl overflow-hidden${grouping === "date" && Number.isFinite(Date.parse(key)) && Math.floor(Date.parse(key) / (86400000 * 15)) !== activePeriod ? " league-outside-period" : ""}`} style={{ background: t.card }}>
-          <div className="league-fixture-date flex items-center px-3 py-2" style={{ borderBottom: `1px solid ${t.divider}` }}>
-            <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 650 }}>{grouping !== "round" && key !== "Date to be confirmed" ? dateLabel(key) : key}</span>
+        <section key={key} className={`league-fixture-group mx-2 my-3 rounded-2xl overflow-hidden${grouping === "date" && Number.isFinite(Date.parse(key)) && Math.floor(Date.parse(key) / (86400000 * 15)) !== activePeriod ? " league-outside-period" : ""}`} style={{ background: "var(--tl-color-card)" }}>
+          <div className="league-fixture-date flex items-center px-3 py-2" style={{ borderBottom: `1px solid var(--tl-color-divider)` }}>
+            <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", fontWeight: 650 }}>{grouping !== "round" && key !== "Date to be confirmed" ? dateLabel(key) : key}</span>
           </div>
           {group.map((match, index) => <CompetitionFixtureRow key={match.id} match={match} teams={teams} t={t} now={now} first={index === 0} detail={match.round || dateLabel(match.date, false)} />)}
         </section>
@@ -195,17 +195,17 @@ function TeamOfWeek({ rounds, t }) {
   return (
     <div style={{ padding: "7px 8px 10px" }}>
       <div className="flex items-center justify-between" style={{ margin: "0 4px 9px" }}>
-        <div><h2 style={{ margin: 0, fontSize: "var(--type-subheading)" }}>Team of the Week</h2><div style={{ color: t.dim, fontSize: "var(--type-caption)", marginTop: 3 }}>Touchline rating</div></div>
+        <div><h2 style={{ margin: 0, fontSize: "var(--type-subheading)" }}>Team of the Week</h2><div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)", marginTop: 3 }}>Touchline rating</div></div>
         <select value={selectedRound.label} onChange={(event) => setRoundLabel(event.target.value)} style={filterSelect(t)}>{rounds.map((round) => <option key={round.label} value={round.label}>{round.label}</option>)}</select>
       </div>
-      <div className="relative overflow-hidden rounded-2xl" style={{ minHeight: 610, padding: "30px 10px 24px", background: "#087447", border: "1px solid rgba(255,255,255,0.18)" }}>
+      <div className="relative overflow-hidden rounded-lg" style={{ minHeight: 610, padding: "30px 10px 24px", background: "#087447", border: "1px solid rgba(255,255,255,0.18)" }}>
         <PitchLines />
         <TotwRow players={groups.forward} t={t} />
         <TotwRow players={groups.midfielder} t={t} />
         <TotwRow players={groups.defender} t={t} />
         <TotwRow players={groups.goalkeeper} t={t} />
       </div>
-      <p style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.5, margin: "10px 5px 0" }}>Ratings use recorded lineups, goals, assists, cards, clean sheets and match results.</p>
+      <p style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)", lineHeight: 1.5, margin: "10px 5px 0" }}>Ratings use recorded lineups, goals, assists, cards, clean sheets and match results.</p>
     </div>
   );
 }
@@ -231,7 +231,7 @@ function PitchLines() {
 }
 
 function Seasons({ seasons, t }) {
-  if (!seasons.length) return <EmptyCard t={t}>No seasons recorded yet.</EmptyCard>;
+  if (!seasons.length) return <EmptyCard t={t}>No editions recorded.</EmptyCard>;
 
   return (
     <div className="league-seasons-grid">
@@ -240,8 +240,8 @@ function Seasons({ seasons, t }) {
           key={season.id}
           competitionId={season.id}
           href={`/league/${season.id}`}
-          className="league-season-card block rounded-2xl active:opacity-70"
-          style={{ background: t.card, border: `1px solid ${t.divider}` }}
+          className="league-season-card block rounded-lg active:opacity-70"
+          style={{ background: "var(--tl-color-card)", border: `1px solid var(--tl-color-divider)` }}
         >
           <h2 style={{ margin: 0, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>
             {season.label}
@@ -252,8 +252,8 @@ function Seasons({ seasons, t }) {
               <SeasonTeam row={season.runnerUp} label={season.completed ? "Runner-up" : "Second place"} t={t} />
             </div>
           ) : (
-            <p style={{ margin: "24px 0 0", color: t.dim, fontSize: "var(--type-label)" }}>
-              No standings recorded yet.
+            <p style={{ margin: "24px 0 0", color: "var(--tl-color-dim)", fontSize: "var(--type-label)" }}>
+              No table yet.
             </p>
           )}
         </CompetitionLink>
@@ -285,7 +285,7 @@ function SeasonTeam({ row, label, t }) {
       <Crest logo={row.logoUrl} label={row.name} size={32} ring={t.divider} />
       <span className="min-w-0" style={{ overflowWrap: "anywhere" }}>
         <span className="block" style={{ fontSize: "var(--type-body)" }}>{row.name}</span>
-        <span className="block" style={{ color: t.dim, fontSize: "var(--type-caption)" }}>{label}</span>
+        <span className="block" style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)" }}>{label}</span>
       </span>
     </div>
   );
@@ -300,27 +300,27 @@ function filterSelect(t) {
 }
 
 function EmptyCard({ t, children }) {
-  return <div className="mx-2 my-3 rounded-2xl text-center" style={{ padding: "30px 20px", background: t.card, color: t.dim, fontSize: "var(--type-body)", lineHeight: 1.5 }}>{children}</div>;
+  return <div className="mx-2 my-3 rounded-lg text-center" style={{ padding: "30px 20px", background: "var(--tl-color-card)", color: "var(--tl-color-dim)", fontSize: "var(--type-body)", lineHeight: 1.5 }}>{children}</div>;
 }
 
 function LeagueShell({ t, error, onRetry }) {
   return (
-    <div style={{ background: t.bg, color: t.text, minHeight: "100vh", paddingBottom: 82 }}>
+    <div style={{ background: "var(--tl-color-bg)", color: "var(--tl-color-text)", minHeight: "100vh", paddingBottom: 82 }}>
       {error ? (
         <main className="mx-auto max-w-4xl px-4 py-6">
-          <div className="rounded-2xl p-5 text-center" style={{ background: t.card }}>
+          <div className="rounded-lg p-5 text-center" style={{ background: "var(--tl-color-card)" }}>
             <p role="alert">{error}</p>
-            <button type="button" onClick={() => onRetry(true)} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: t.accent, color: contrastInk(t.accent) }}>Try again</button>
+            <button type="button" onClick={() => onRetry(true)} className="mt-3 rounded-full px-4 py-2 font-bold" style={{ background: "var(--tl-color-accent)", color: contrastInk(t.accent) }}>Try again</button>
             <Link href="/leagues" className="mt-3 block text-sm font-semibold">Back to leagues</Link>
           </div>
         </main>
       ) : (
         <main aria-busy="true" aria-label="Loading competition" className="mx-auto max-w-4xl px-3 py-4">
-          <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
-            <div className="h-28 rounded-xl" style={{ background: t.seg }} />
-            <div className="h-10 rounded-full" style={{ background: t.seg }} />
-            <div className="rounded-xl p-3" style={{ background: t.card }}>
-              {[0, 1, 2, 3].map((row) => <div key={row} className="my-3 h-7 rounded-md" style={{ background: t.seg }} />)}
+          <div aria-hidden="true" className="space-y-3">
+            <div className="h-28 rounded-xl" style={{ background: "var(--tl-color-seg)" }} />
+            <div className="h-10 rounded-full" style={{ background: "var(--tl-color-seg)" }} />
+            <div className="rounded-xl p-3" style={{ background: "var(--tl-color-card)" }}>
+              {[0, 1, 2, 3].map((row) => <div key={row} className="my-3 h-7 rounded-md" style={{ background: "var(--tl-color-seg)" }} />)}
             </div>
           </div>
         </main>

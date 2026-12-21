@@ -3,8 +3,17 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 
 export const metadata = {
-  title: "Touchline: grassroots live scores",
-  description: "Live scores, fixtures and tables for grassroots football tournaments.",
+  title: { default: "Touchline \u2014 Live grassroots football scores", template: "%s · Touchline" },
+  description: "Live grassroots football scores, fixtures, results and tables.",
+  icons: { icon: [{ url: "/touchline-launch-icon.svg", type: "image/svg+xml" }], apple: "/apple-icon" },
+  openGraph: {
+    type: "website",
+    siteName: "Touchline",
+    title: "Touchline \u2014 Live grassroots football scores",
+    description: "Fixtures, results and live scores from grassroots football.",
+    images: [{ url: "https://touchline-app-jet.vercel.app/touchline-share.png", width: 1200, height: 630, alt: "Touchline \u2014 Live grassroots football scores" }],
+  },
+  twitter: { card: "summary_large_image", title: "Touchline \u2014 Live grassroots football scores", description: "Fixtures, results and live scores from grassroots football.", images: ["https://touchline-app-jet.vercel.app/touchline-share.png"] },
   applicationName: "Touchline",
   appleWebApp: {
     capable: true,
@@ -14,7 +23,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#101211",
+  themeColor: "#0D1512",
   viewportFit: "cover",
 };
 

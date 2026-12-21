@@ -13,7 +13,7 @@ function FixtureTeam({ id, teams, display, home, t }) {
   const name = team.displayName || team.name || "TBD";
   const crossedOut = display.cancelled || Boolean(id && id === display.penLoser);
   const nameElement = <span className={styles.name} title={team.fullName || team.name}
-    style={{ color: crossedOut ? t.dim : t.text, textDecoration: crossedOut ? "line-through" : undefined }}>{name}</span>;
+    style={{ color: crossedOut ? "var(--tl-color-dim)" : "var(--tl-color-text)", textDecoration: crossedOut ? "line-through" : undefined }}>{name}</span>;
   const crest = <span className={styles.crest}><Crest logo={team.logoUrl} label={name} size={28} ring={t.divider} /></span>;
   return <span className={home ? styles.homeSide : styles.awaySide}>{home ? <>{nameElement}{crest}</> : <>{crest}{nameElement}</>}</span>;
 }
@@ -25,7 +25,7 @@ function TeamFixture({ match, teams, teamId, t, now }) {
   const remember = () => cachePublicMatch(match, teams);
   const summary = [display.outcomeLabel, display.decidedOnPens ? (display.penLoser === teamId ? "eliminated on penalties" : "won shootout") : null].filter(Boolean).join("; ");
   return <Link href={`/match/${match.id}`} onPointerDown={remember} onClick={remember} onFocus={remember}
-    className={styles.teamFixture} style={{ "--fixture-text": t.text, "--fixture-muted": t.dim, "--fixture-line": t.divider, "--fixture-hover": t.pill }}>
+    className={styles.teamFixture} style={{ "--fixture-text": "var(--tl-color-text)", "--fixture-muted": "var(--tl-color-dim)", "--fixture-line": "var(--tl-color-divider)", "--fixture-hover": "var(--tl-color-pill)" }}>
     <span className={styles.fixtureMeta}>
       <span className={styles.fixtureDate}>{date}</span>
       {competition && <span className={styles.competitionMeta} title={competition}>{competition}</span>}
@@ -37,13 +37,14 @@ function TeamFixture({ match, teams, teamId, t, now }) {
           aria-label={summary ? `${display.scoreText}, ${summary}` : undefined}
           style={{
             background: display.resultColor || "transparent",
-            color: display.resultColor ? "#FFFFFF" : display.showScore ? t.text : t.dim,
+            color: display.resultColor ? "#FFFFFF" : display.showScore ? "var(--tl-color-text)" : "var(--tl-color-dim)",
             textDecoration: display.cancelled ? "line-through" : undefined,
           }}>{display.scoreText}</strong>
         {display.decidedOnPens && <span className={styles.penalty}>PEN</span>}
       </span>
       <FixtureTeam id={match.away} teams={teams} display={display} t={t} />
     </span>
+    {match.venueName && <span className={styles.fixtureVenue}>{match.venueName}</span>}
     {display.showStatus && <span className={styles.teamStatus}><StatusChip m={match} t={t} now={now} /></span>}
   </Link>;
 }

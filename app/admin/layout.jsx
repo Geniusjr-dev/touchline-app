@@ -1,8 +1,8 @@
 import AdminPortalShell from "@/components/admin/AdminPortalShell";
 
 export const metadata = {
-  title: "Touchline Admin",
-  description: "Protected Touchline competition administration portal.",
+  title: { default: "Admin · Touchline", template: "%s · Touchline" },
+  description: "Touchline competition administration.",
   robots: {
     index: false,
     follow: false,

@@ -82,12 +82,12 @@ export default function SearchCentre() {
   const current = result?.query === query ? result : null;
   const groups = (current?.groups || []).filter((group) => filter === "All" || group.title === filter);
   const update = (text) => { previousQuery = text; setValue(text); setResult(null); };
-  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: t.bg, color: t.text }}>
+  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: "var(--tl-color-bg)", color: "var(--tl-color-text)" }}>
     <DiscoveryHeader title="Search" t={t} back={() => window.history.length > 1 ? router.back() : router.push("/")}/>
     <main className="tl-discovery-width tl-discovery-main">
-      <div role="search" className="tl-discovery-search" style={{ background: t.card, borderColor: t.divider }}>
-        <Search size={20} aria-hidden="true" style={{ color: t.dim }}/>
-        <input autoFocus type="search" inputMode="search" maxLength={80} aria-label="Search teams, competitions and players" placeholder="Teams, competitions, players" value={value} onChange={(event) => update(event.target.value)} style={{ color: t.text }}/>
+      <div role="search" className="tl-discovery-search" style={{ background: "var(--tl-color-card)", borderColor: "var(--tl-color-divider)" }}>
+        <Search size={20} aria-hidden="true" style={{ color: "var(--tl-color-dim)" }}/>
+        <input autoFocus type="search" inputMode="search" maxLength={80} aria-label="Search teams, competitions and players" placeholder="Teams, competitions, players" value={value} onChange={(event) => update(event.target.value)} style={{ color: "var(--tl-color-text)" }}/>
         {value && <button type="button" className="tl-discovery-icon" aria-label="Clear search" onClick={() => update("")}><X size={19}/></button>}
       </div>
       <DiscoveryTabs items={["All", "Teams", "Competitions", "Players"]} value={filter} setValue={setFilter} t={t} label="Search categories"/>
@@ -95,14 +95,14 @@ export default function SearchCentre() {
       {query && !current && <DiscoverySkeleton t={t}/>}
       {current?.error && <DiscoveryState t={t} retry={() => { setResult(null); setRetry((v) => v + 1); }}>Search is unavailable right now.</DiscoveryState>}
       {current && !current.error && !groups.length && <DiscoveryState t={t}>No matching results.</DiscoveryState>}
-      {groups.map(({ title, rows }) => <section key={title} className="tl-discovery-card" style={{ background: t.card, borderColor: t.divider }}>
+      {groups.map(({ title, rows }) => <section key={title} className="tl-discovery-card" style={{ background: "var(--tl-color-card)", borderColor: "var(--tl-color-divider)" }}>
         <h2 className="tl-discovery-section-title">{title}</h2>
         {rows.map((row) => {
           const isCompetition = title === "Competitions";
           const ResultLink = isCompetition ? CompetitionLink : Link;
-          return <ResultLink key={row.id} {...(isCompetition ? { competitionId: row.id } : {})} href={row.href} className="tl-discovery-result tl-discovery-result-link" style={{ borderColor: t.divider }}>
-            {title === "Players" ? <ProfileAvatar src={row.image} size={36}/> : <Crest size={32} logo={row.image} ring={t.divider}/>}
-            <span><strong>{row.name}</strong>{row.detail && <small style={{ color: t.dim }}>{row.detail}</small>}</span><ChevronRight size={16} style={{ color: t.dim }}/>
+          return <ResultLink key={row.id} {...(isCompetition ? { competitionId: row.id } : {})} href={row.href} className="tl-discovery-result tl-discovery-result-link" style={{ borderColor: "var(--tl-color-divider)" }}>
+            {title === "Players" ? <ProfileAvatar src={row.image} size={36}/> : <Crest size={32} logo={row.image} label={row.name} ring={t.divider}/>}
+            <span><strong>{row.name}</strong>{row.detail && <small style={{ color: "var(--tl-color-dim)" }}>{row.detail}</small>}</span><ChevronRight size={16} style={{ color: "var(--tl-color-dim)" }}/>
           </ResultLink>;
         })}
       </section>)}

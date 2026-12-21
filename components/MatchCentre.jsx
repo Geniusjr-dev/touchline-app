@@ -83,7 +83,7 @@ function matchDateLabel(dateKey, kickoff) {
       ? "Tomorrow"
       : difference === -1
         ? "Yesterday"
-        : matchDate.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: matchDate.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+        : matchDate.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: matchDate.getFullYear() === today.getFullYear() ? undefined : "numeric" });
   return [day, kickoff].filter(Boolean).join(" · ");
 }
 
@@ -124,8 +124,8 @@ function LiveMatchClock({ match, theme, announcedStoppage }) {
     return () => window.clearInterval(ticker);
   }, []);
   return (
-    <span className="inline-flex items-center gap-1.5" style={{ color: theme.red, fontSize: "var(--type-caption)", fontWeight: 700, marginTop: 3 }}>
-      <span className="inline-block rounded-full" style={{ width: 6, height: 6, background: theme.red }} />
+    <span className="tl-live-clock inline-flex items-center gap-1.5" style={{ color: `var(--tl-live-text, ${theme.red})`, marginTop: 3 }}>
+      <span className="tl-live-dot" aria-hidden="true" />
       {match.status === "et_live" ? "ET " : ""}{formatMatchClock(match, clockNow)}{announcedStoppage ? ` · +${announcedStoppage} added` : ""}
     </span>
   );
@@ -185,7 +185,7 @@ export default function MatchCentre({ id }) {
       setLoadError("");
       cachePublicMatch(updated.match, updated.teams, updated.detail);
     } catch {
-      setLoadError("The match could not be refreshed. Check your connection and try again.");
+      setLoadError("Could not refresh the match. Check your connection and try again.");
     }
   }, [id]);
 
@@ -325,14 +325,14 @@ export default function MatchCentre({ id }) {
   const countdownLabel = m.status === "scheduled" ? matchCountdownLabel(m.date) : "";
 
   return (
-    <div className="touchline-public-shell tl-match-page" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
-      {loadError && <div role="status" className="tl-refresh-notice" style={{ color: t.dim, background: t.card }}>{loadError} <button type="button" style={{ color: t.accent }} onClick={() => load(true)}>Retry</button></div>}
-      <div className="match-centre-header" style={{ background: t.bg }}>
+    <div className="touchline-public-shell tl-match-page" style={{ background: "var(--tl-color-bg)", maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
+      {loadError && <div role="status" className="tl-refresh-notice" style={{ color: "var(--tl-color-dim)", background: "var(--tl-color-card)" }}>{loadError} <button type="button" style={{ color: "var(--tl-color-accent)" }} onClick={() => load(true)}>Retry</button></div>}
+      <div className="match-centre-header" style={{ background: "var(--tl-color-bg)" }}>
         <div className="match-centre-toolbar flex items-center justify-between px-4" style={{ height: 54 }}>
-          <button aria-label="Return to matches" onClick={goBack} className="flex items-center justify-center rounded-full" style={{ width: 44, height: 44, background: t.pill, border: `1px solid ${t.pillBorder}` }}>
+          <button aria-label="Return to matches" onClick={goBack} className="flex items-center justify-center rounded-full" style={{ width: 44, height: 44, background: "var(--tl-color-pill)", border: `1px solid var(--tl-color-pill-border)` }}>
             <ChevronLeft size={23} color={t.text} />
           </button>
-          <div className="flex items-center rounded-full" style={{ height: 44, background: t.pill, border: `1px solid ${t.pillBorder}` }}>
+          <div className="flex items-center rounded-full" style={{ height: 44, background: "var(--tl-color-pill)", border: `1px solid var(--tl-color-pill-border)` }}>
             <button aria-label="Share match" onClick={shareMatch} className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
               <Share2 size={19} color={t.text} />
             </button>
@@ -345,27 +345,27 @@ export default function MatchCentre({ id }) {
           <MatchHeaderTeam id={m.home} team={h} color={homeKitColor} t={t} eliminated={Boolean(loser && loser === m.home)} />
           <div className="flex flex-col items-center min-w-0">
             {m.status === "scheduled"
-              ? <span className="match-centre-score" style={{ color: t.text, fontSize: "clamp(25px, 7vw, 32px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
+              ? <span className="match-centre-score" style={{ color: "var(--tl-color-text)", fontSize: "clamp(28px, 7.5vw, 38px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{m.time || "TBD"}</span>
               : unavailable
-                ? <span className="match-centre-score" style={{ color: t.text, fontSize: 12, fontWeight: 700, textTransform: "uppercase", overflowWrap: "anywhere" }}>{m.status}</span>
-              : <span className="match-centre-score flex items-center gap-1.5" style={{ color: t.text, fontSize: "clamp(27px, 7vw, 36px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{hs} <span style={{ color: t.dim }}>-</span> {as}</span>}
-            {countdownLabel && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 650, marginTop: 4 }}>{countdownLabel}</span>}
-            {m.status === "ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Half time</span>}
-            {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break</span>}
+                ? <span className="match-centre-score" style={{ color: "var(--tl-color-text)", fontSize: 12, fontWeight: 700, textTransform: "uppercase", overflowWrap: "anywhere" }}>{m.status}</span>
+              : <span className="match-centre-score flex items-center gap-1.5" style={{ color: "var(--tl-color-text)", fontSize: "clamp(32px, 8vw, 42px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{hs} <span style={{ color: "var(--tl-color-dim)" }}>-</span> {as}</span>}
+            {countdownLabel && <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)", fontWeight: 650, marginTop: 4 }}>{countdownLabel}</span>}
+            {m.status === "ht" && <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Half time</span>}
+            {m.status === "et_ht" && <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break</span>}
             {(m.status === "live" || m.status === "et_live") && <LiveMatchClock match={m} theme={t} announcedStoppage={announcedStoppage} />}
-            {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
-            {(penalties || ended) && <span aria-live="polite" style={{ color: penalties?.phase === "live" ? t.green : t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4, textAlign: "center", lineHeight: 1.3 }}>{penalties?.message || (m.status === "awarded" ? "Awarded result" : "Full time")}</span>}
+            {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: "var(--tl-color-dim)" }}>Abandoned</span>}
+            {(penalties || ended) && <span aria-live="polite" style={{ color: penalties?.phase === "live" ? "var(--tl-live-text)" : "var(--tl-color-dim)", fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4, textAlign: "center", lineHeight: 1.3 }}>{penalties?.message || (m.status === "awarded" ? "Awarded result" : "Full time")}</span>}
           </div>
           <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} eliminated={Boolean(loser && loser === m.away)} />
         </div>
 
         {hasScorerSummary && (
           <div className="match-centre-identity grid px-8 pb-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 18px minmax(0, 1fr)", columnGap: 7, alignItems: "start" }}>
-            <div style={{ color: t.dim, fontSize: "var(--type-label)", lineHeight: 1.4, textAlign: "right", minWidth: 0 }}>
+            <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-label)", lineHeight: 1.4, textAlign: "right", minWidth: 0 }}>
               {homeScorers.map((scorer) => <div key={scorer}>{scorer}</div>)}
             </div>
             <span className="inline-flex justify-center" style={{ paddingTop: 1 }}><MonoFootball size={13} color={t.text} /></span>
-            <div style={{ color: t.dim, fontSize: "var(--type-label)", lineHeight: 1.4, textAlign: "left", minWidth: 0 }}>
+            <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-label)", lineHeight: 1.4, textAlign: "left", minWidth: 0 }}>
               {awayScorers.map((scorer) => <div key={scorer}>{scorer}</div>)}
             </div>
           </div>
@@ -375,8 +375,8 @@ export default function MatchCentre({ id }) {
           {tabs.map((tb) => {
             const on = tb === activeTab;
             return (
-              <button data-match-tab={tb} key={tb} onClick={() => selectTab(tb)} className={`match-centre-tab shrink-0 relative h-full${on ? " is-active" : ""}`} style={{ color: on ? t.text : t.tab, fontSize: "var(--type-body)", fontWeight: on ? 700 : 550 }}>
-                {tb}{on && <span className="absolute left-0 right-0" style={{ bottom: 0, height: 3, background: t.accent, borderRadius: 4 }} />}
+              <button data-match-tab={tb} key={tb} onClick={() => selectTab(tb)} className={`match-centre-tab shrink-0 relative h-full${on ? " is-active" : ""}`} style={{ color: on ? "var(--tl-color-text)" : "var(--tl-color-tab)", fontSize: "var(--type-body)", fontWeight: on ? 700 : 550 }}>
+                {tb}{on && <span className="absolute left-0 right-0" style={{ bottom: 0, height: 3, background: "var(--tl-color-accent)", borderRadius: 4 }} />}
               </button>
             );
           })}
@@ -452,11 +452,11 @@ function MatchKnockout({ competitionId, editionId, t, visible }) {
   if (!visible) return null;
   return <section className="mx-auto min-w-0 max-w-[100rem] px-3 py-4" aria-label="Match knockout">
     {season && <TournamentKnockout season={season} competition={state.competition} teams={state.teams} t={t} />}
-    {(!season || error) && <div className="rounded-2xl p-4" role="status" style={{ background: t.card, color: t.dim }}>
+    {(!season || error) && <div className="rounded-lg p-4" role="status" style={{ background: "var(--tl-color-card)", color: "var(--tl-color-dim)" }}>
       {error ? <>
-        <p>The knockout bracket could not be refreshed.</p>
+        <p>Could not refresh the bracket.</p>
         <button type="button" className="mt-2 font-bold underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Try again</button>
-      </> : state ? "No knockout bracket is available for this edition." : "Loading knockout bracket..."}
+      </> : state ? "No knockout bracket for this edition." : "Loading bracket…"}
     </div>}
   </section>;
 }
@@ -464,7 +464,7 @@ function MatchKnockout({ competitionId, editionId, t, visible }) {
 function MatchHeaderTeam({ id, team, color, t, eliminated }) {
   const content = <>
     <Crest color={color} logo={team.logoUrl} label={team.name} size={48} ring={t.divider} />
-    <span className="match-centre-team-name mt-2 text-center" style={{ color: eliminated ? t.dim : t.text, textDecoration: eliminated ? "line-through" : undefined, fontSize: "var(--type-body)", fontWeight: 600, lineHeight: 1.3, maxWidth: 140 }}>{team.name}</span>
+    <span className="match-centre-team-name mt-2 text-center" style={{ color: eliminated ? "var(--tl-color-dim)" : "var(--tl-color-text)", textDecoration: eliminated ? "line-through" : undefined, fontSize: "var(--type-body)", fontWeight: 600, lineHeight: 1.3, maxWidth: 140 }}>{team.name}</span>
   </>;
   const className = "flex min-w-0 flex-col items-center";
   return id ? <Link aria-label={team.name} href={`/team/${id}`} className={className}>{content}</Link>
@@ -473,23 +473,23 @@ function MatchHeaderTeam({ id, team, color, t, eliminated }) {
 
 function MatchPageShell({ t, onBack, error, onRetry }) {
   return (
-    <div className="touchline-public-shell" style={{ background: t.bg, maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
+    <div className="touchline-public-shell" style={{ background: "var(--tl-color-bg)", maxWidth: 480, margin: "0 auto", minHeight: "100vh", paddingBottom: 74 }}>
       <div className="flex items-center justify-between px-3" style={{ height: 48 }}>
-        <button onClick={onBack} aria-label="Return to matches" className="flex items-center justify-center rounded-full" style={{ width: 38, height: 38, background: t.pill }}>
+        <button onClick={onBack} aria-label="Return to matches" className="flex items-center justify-center rounded-full" style={{ width: 38, height: 38, background: "var(--tl-color-pill)" }}>
           <ChevronLeft size={22} color={t.text} />
         </button>
-        <div className="rounded-full" style={{ width: 82, height: 38, background: t.pill }} />
+        <div className="rounded-full" style={{ width: 82, height: 38, background: "var(--tl-color-pill)" }} />
       </div>
       <div className="grid items-center px-8" style={{ height: 104, gridTemplateColumns: "1fr 90px 1fr" }}>
-        <div className="rounded-full mx-auto" style={{ width: 44, height: 44, background: t.card }} />
-        <div className="rounded-lg mx-auto" style={{ width: 54, height: 24, background: t.card }} />
-        <div className="rounded-full mx-auto" style={{ width: 44, height: 44, background: t.card }} />
+        <div className="rounded-full mx-auto" style={{ width: 44, height: 44, background: "var(--tl-color-card)" }} />
+        <div className="rounded-lg mx-auto" style={{ width: 54, height: 24, background: "var(--tl-color-card)" }} />
+        <div className="rounded-full mx-auto" style={{ width: 44, height: 44, background: "var(--tl-color-card)" }} />
       </div>
       <div style={{ height: 46 }} />
       {error && (
-        <div className="mx-3 mt-4 rounded-2xl" style={{ padding: 18, background: t.card, color: t.text }}>
+        <div className="mx-3 mt-4 rounded-lg" style={{ padding: 18, background: "var(--tl-color-card)", color: "var(--tl-color-text)" }}>
           <div style={{ fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{error}</div>
-          <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: 9, background: t.accent, color: contrastInk(t.accent), fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
+          <button onClick={onRetry} style={{ marginTop: 12, padding: "8px 14px", borderRadius: "var(--tl-radius-control)", background: "var(--tl-color-accent)", color: contrastInk(t.accent), fontSize: "var(--type-body)", fontWeight: 800 }}>Try again</button>
         </div>
       )}
       <BottomNav t={t} active="Matches" />
@@ -497,12 +497,12 @@ function MatchPageShell({ t, onBack, error, onRetry }) {
   );
 }
 
-function Card({ t, children, style }) { return <div className="mx-2 my-2 overflow-hidden" style={{ background: t.card, borderRadius: 12, border: `1px solid ${t.divider}`, ...style }}>{children}</div>; }
+function Card({ t, children, style }) { return <div className="mx-2 my-2 overflow-hidden" style={{ background: "var(--tl-color-card)", borderRadius: "var(--tl-radius-card)", border: `1px solid var(--tl-color-divider)`, ...style }}>{children}</div>; }
 function Empty({ t, title, note }) {
   return <Card t={t} style={{ padding: "40px 16px" }}>
     <div className="text-center">
-      <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 700, marginBottom: 4 }}>{title}</div>
-      <div style={{ color: t.dim, fontSize: "var(--type-body)" }}>{note}</div>
+      <div style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)", fontWeight: 700, marginBottom: 4 }}>{title}</div>
+      <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)" }}>{note}</div>
     </div>
   </Card>;
 }
@@ -522,7 +522,7 @@ function StatsTab({ t, stats, homeColor, awayColor }) {
   ];
   return (
     <Card t={t} style={{ padding: "18px 16px 16px" }}>
-      <div className="text-center" style={{ color: t.text, fontSize: "var(--type-body)", marginBottom: 8 }}>Ball possession</div>
+      <div className="text-center" style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", marginBottom: 8 }}>Ball possession</div>
       <div className="flex overflow-hidden" style={{ height: 30, borderRadius: 8, marginBottom: 14 }}>
         <div className="flex items-center px-3" style={{ width: `${s.home_possession}%`, background: homeColor, color: homeTextColor, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{s.home_possession}%</div>
         <div className="flex items-center justify-end px-3" style={{ width: `${s.away_possession}%`, background: awayColor, color: awayTextColor, fontSize: "var(--type-emphasis)", fontWeight: 700 }}>{s.away_possession}%</div>
@@ -532,13 +532,13 @@ function StatsTab({ t, stats, homeColor, awayColor }) {
         return (
           <div key={label} className="tl-match-stat-row">
             <div className="grid items-center" style={{ gridTemplateColumns: "42px 1fr 42px" }}>
-              <strong style={{ color: t.text, textAlign: "left" }}>{home}</strong>
-              <span className="text-center" style={{ color: t.dim }}>{label}</span>
-              <strong style={{ color: t.text, textAlign: "right" }}>{away}</strong>
+              <strong style={{ color: "var(--tl-color-text)", textAlign: "left" }}>{home}</strong>
+              <span className="text-center" style={{ color: "var(--tl-color-dim)" }}>{label}</span>
+              <strong style={{ color: "var(--tl-color-text)", textAlign: "right" }}>{away}</strong>
             </div>
             <div className="tl-match-stat-tracks" aria-hidden="true">
-              <span style={{ background: t.track }}><i style={{ background: homeColor, width: `${total ? Math.max(0, Number(home) || 0) / total * 100 : 0}%` }} /></span>
-              <span style={{ background: t.track }}><i style={{ background: awayColor, width: `${total ? Math.max(0, Number(away) || 0) / total * 100 : 0}%` }} /></span>
+              <span style={{ background: "var(--tl-color-track)" }}><i style={{ background: homeColor, width: `${total ? Math.max(0, Number(home) || 0) / total * 100 : 0}%` }} /></span>
+              <span style={{ background: "var(--tl-color-track)" }}><i style={{ background: awayColor, width: `${total ? Math.max(0, Number(away) || 0) / total * 100 : 0}%` }} /></span>
             </div>
           </div>
         );
@@ -556,7 +556,7 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
   return (
     <div style={{ paddingTop: 8 }}>
       {hasStarters && (!homeLineup.starters.length || !awayLineup.starters.length) && (
-        <Card t={t} style={{ marginInline: 0, padding: "10px 12px", color: t.dim, fontSize: "var(--type-caption)" }}>
+        <Card t={t} style={{ marginInline: 0, padding: "10px 12px", color: "var(--tl-color-dim)", fontSize: "var(--type-caption)" }}>
           Starting lineup not yet available for {!homeLineup.starters.length ? h.name : a.name}.
         </Card>
       )}
@@ -594,13 +594,13 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
         <h2 className="px-4 pt-4 font-bold">Coach</h2>
         <div className="grid grid-cols-2 gap-3 p-4">
           {[h.coach, a.coach].map((coach, index) => <div key={index} className="flex min-w-0 flex-col items-center gap-1 text-center text-sm">
-            {coach?.name ? <><LineupAvatar photoUrl={coach.photoUrl} /><strong>{coach.name}</strong></> : <span style={{ color: t.dim }}>TBD</span>}
+            {coach?.name ? <><LineupAvatar photoUrl={coach.photoUrl} /><strong>{coach.name}</strong></> : <span style={{ color: "var(--tl-color-dim)" }}>TBD</span>}
           </div>)}
         </div>
       </Card>}
       {hasSubstitutes ? (
-        <Card t={t} style={{ overflow: "hidden", borderRadius: 13 }}>
-          <div className="px-3 py-2.5" style={{ color: t.text, fontSize: "var(--type-label)", fontWeight: 800, background: t.groupHead, borderBottom: `1px solid ${t.divider}` }}>Bench</div>
+        <Card t={t} style={{ overflow: "hidden", borderRadius: "var(--tl-radius-card)" }}>
+          <div className="px-3 py-2.5" style={{ color: "var(--tl-color-text)", fontSize: "var(--type-label)", fontWeight: 800, background: "var(--tl-color-group-head)", borderBottom: `1px solid var(--tl-color-divider)` }}>Bench</div>
           <div className="grid grid-cols-2" style={{ minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
               <SubstituteTeamHeading team={h} color={homeColor} t={t} />
@@ -766,16 +766,16 @@ function LineupEventBadges({ player, side, events, compact = false }) {
 
 function SubstituteTeamHeading({ team, color, t, away = false }) {
   return (
-    <div className={`flex items-center gap-2 px-3 ${away ? "flex-row-reverse text-right" : ""}`} style={{ height: 36, background: t.chip, borderBottom: `1px solid ${t.divider}` }}>
+    <div className={`flex items-center gap-2 px-3 ${away ? "flex-row-reverse text-right" : ""}`} style={{ height: 36, background: "var(--tl-color-chip)", borderBottom: `1px solid var(--tl-color-divider)` }}>
       <Crest color={color} logo={team.logoUrl} label={team.name} size={20} ring={t.divider} />
-      <span className="truncate" style={{ color: t.text, fontSize: "var(--type-badge)", fontWeight: 700 }}>{team.name}</span>
+      <span className="truncate" style={{ color: "var(--tl-color-text)", fontSize: "var(--type-badge)", fontWeight: 700 }}>{team.name}</span>
     </div>
   );
 }
 
 function SubstituteList({ players, side, events, t }) {
-  if (!players.length) return <div className="px-3 py-3" style={{ color: t.dim, fontSize: "var(--type-caption)" }}>No substitutes listed</div>;
-  return <div className={lineupStyles.benchList} style={{ "--lineup-divider": t.divider }}>
+  if (!players.length) return <div className="px-3 py-3" style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)" }}>No substitutes listed</div>;
+  return <div className={lineupStyles.benchList} style={{ "--lineup-divider": "var(--tl-color-divider)" }}>
     {players.map((player) => (
       <Link href={`/player/${player.id}`} key={player.id} className={lineupStyles.benchRow}>
         <span className="relative inline-flex shrink-0">
@@ -783,11 +783,11 @@ function SubstituteList({ players, side, events, t }) {
           <LineupEventBadges player={player} side={side} events={events} compact />
         </span>
         <div className="min-w-0">
-          <div className={lineupStyles.benchName} style={{ color: t.text }}>
-            {player.number != null && <span style={{ color: t.dim, marginRight: 4, fontVariantNumeric: "tabular-nums" }}>{player.number}</span>}
+          <div className={lineupStyles.benchName} style={{ color: "var(--tl-color-text)" }}>
+            {player.number != null && <span style={{ color: "var(--tl-color-dim)", marginRight: 4, fontVariantNumeric: "tabular-nums" }}>{player.number}</span>}
             {player.displayName || player.name}
           </div>
-          <div className={lineupStyles.benchPosition} style={{ color: t.dim }}>{player.position || "Substitute"}</div>
+          <div className={lineupStyles.benchPosition} style={{ color: "var(--tl-color-dim)" }}>{player.position || "Substitute"}</div>
         </div>
       </Link>
     ))}
@@ -824,30 +824,30 @@ function MatchInformation({ t, m, separated }) {
             <div className="flex items-center gap-3 min-w-0">
               <Disc3 size={20} color={t.dim} />
               <div className="min-w-0">
-                <div className="truncate" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 650 }}>{m.venueName || "Match venue"}</div>
-                {m.venueLocation && <div className="truncate" style={{ color: t.dim, fontSize: "var(--type-body)" }}>{m.venueLocation}</div>}
+                <div className="truncate" style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", fontWeight: 650 }}>{m.venueName || "Match venue"}</div>
+                {m.venueLocation && <div className="truncate" style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)" }}>{m.venueLocation}</div>}
               </div>
             </div>
             <MapPin size={17} color={t.dim} aria-hidden="true" />
           </div>
-          {(m.venueCapacity || m.venueSurface) && <div style={{ height: 1, background: t.divider }} />}
+          {(m.venueCapacity || m.venueSurface) && <div style={{ height: 1, background: "var(--tl-color-divider)" }} />}
           {(m.venueCapacity || m.venueSurface) && (
             <div className="flex items-center gap-8 px-4 py-3">
-              {m.venueCapacity && <span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}><b>Capacity</b> <span style={{ color: t.dim }}>{Number.isFinite(capacity) ? capacity.toLocaleString() : m.venueCapacity}</span></span>}
-              {m.venueSurface && <span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}><b>Surface</b> <span style={{ color: t.dim }}>{m.venueSurface}</span></span>}
+              {m.venueCapacity && <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)" }}><b>Capacity</b> <span style={{ color: "var(--tl-color-dim)" }}>{Number.isFinite(capacity) ? capacity.toLocaleString() : m.venueCapacity}</span></span>}
+              {m.venueSurface && <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)" }}><b>Surface</b> <span style={{ color: "var(--tl-color-dim)" }}>{m.venueSurface}</span></span>}
             </div>
           )}
-          {m.weather && <div style={{ height: 1, background: t.divider }} />}
-          {m.weather && <div className="px-4 py-3" style={{ color: t.text, fontSize: "var(--type-emphasis)" }}><b>Weather</b> <span style={{ color: t.dim }}>{m.weather}</span></div>}
+          {m.weather && <div style={{ height: 1, background: "var(--tl-color-divider)" }} />}
+          {m.weather && <div className="px-4 py-3" style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)" }}><b>Weather</b> <span style={{ color: "var(--tl-color-dim)" }}>{m.weather}</span></div>}
         </Card>
       )}
 
       <Card t={t}>
-        <div className="px-4 py-3 flex items-center gap-3"><Calendar size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 650 }}>{matchDateLabel(m.date, m.time)}</span></div>
-        <div style={{ height: 1, background: t.divider }} />
-        <div className="px-4 py-3 flex items-center gap-3"><>{competitionHref ? <CompetitionLink competitionId={m.competitionId} href={competitionHref} className="tl-match-competition-link" style={{ color: t.text }}>{competition}<span aria-hidden="true">›</span></CompetitionLink> : <span style={{ color: t.text, fontSize: "var(--type-body)" }}>{competition}</span>}</></div>
-        {m.refereeName && <div style={{ height: 1, background: t.divider }} />}
-        {m.refereeName && <div className="px-4 py-3 flex items-center gap-3"><Disc3 size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}>Referee <b>{m.refereeName}</b></span></div>}
+        <div className="px-4 py-3 flex items-center gap-3"><Calendar size={17} color={t.dim} /><span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)", fontWeight: 650 }}>{matchDateLabel(m.date, m.time)}</span></div>
+        <div style={{ height: 1, background: "var(--tl-color-divider)" }} />
+        <div className="px-4 py-3 flex items-center gap-3"><>{competitionHref ? <CompetitionLink competitionId={m.competitionId} href={competitionHref} className="tl-match-competition-link" style={{ color: "var(--tl-color-text)" }}>{competition}<span aria-hidden="true">›</span></CompetitionLink> : <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)" }}>{competition}</span>}</></div>
+        {m.refereeName && <div style={{ height: 1, background: "var(--tl-color-divider)" }} />}
+        {m.refereeName && <div className="px-4 py-3 flex items-center gap-3"><Disc3 size={17} color={t.dim} /><span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)" }}>Referee <b>{m.refereeName}</b></span></div>}
       </Card>
 
     </>
@@ -867,7 +867,7 @@ function Timeline({ t, sorted }) {
 }
 function RunScore({ score, scored, t }) {
   const [x, y] = String(score || "0 - 0").split(" - ");
-  return <span style={{ color: t.dim, fontSize: "var(--type-body)" }}>(<span style={{ color: scored === "home" ? t.green : t.dim, fontWeight: 700 }}>{x}</span> - <span style={{ color: scored === "away" ? t.green : t.dim, fontWeight: 700 }}>{y}</span>)</span>;
+  return <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)" }}>(<span style={{ color: scored === "home" ? "var(--tl-live-text)" : "var(--tl-color-dim)", fontWeight: 700 }}>{x}</span> - <span style={{ color: scored === "away" ? "var(--tl-live-text)" : "var(--tl-color-dim)", fontWeight: 700 }}>{y}</span>)</span>;
 }
 
 function GoalEvent({ e, t }) {
@@ -880,13 +880,13 @@ function GoalEvent({ e, t }) {
   const content = (
     <div style={{ minWidth: 0, textAlign: align }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: justify, gap: 5, minHeight: 16, lineHeight: "16px" }}>
-        {primaryText && <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{primaryText}</span>}
+        {primaryText && <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", fontWeight: 700 }}>{primaryText}</span>}
         <RunScore score={e.score} scored={e.scored} t={t} />
       </div>
-      {knownAssist && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: 3 }}>Assist by {e.assist}</div>}
+      {knownAssist && <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: 3 }}>Assist by {e.assist}</div>}
     </div>
   );
-  const minute = <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700, lineHeight: "16px", whiteSpace: "nowrap" }}>{fotMobMinuteLabel(e.min)}</span>;
+  const minute = <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", fontWeight: 700, lineHeight: "16px", whiteSpace: "nowrap" }}>{fotMobMinuteLabel(e.min)}</span>;
   const ball = <span className="inline-flex items-center justify-center" style={{ width: 16, height: 16 }}><MonoFootball size={15} color={t.text} /></span>;
 
   if (e.side === "home") {
@@ -898,45 +898,45 @@ function GoalEvent({ e, t }) {
 function Ev({ e, t }) {
   if (e.type === "half" || e.type === "full") {
     return <div className="flex items-center gap-3 py-3">
-      <div className="flex-1" style={{ height: 1, background: t.divider }} />
+      <div className="flex-1" style={{ height: 1, background: "var(--tl-color-divider)" }} />
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 26, height: 26, border: `1.5px solid ${t.faint}`, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }} title={e.label === "NT" ? "End of normal time" : e.label === "AET" ? "End of extra time" : undefined}>{e.label}</span>
-        <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700 }}>{e.score}</span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 26, height: 26, border: `1.5px solid var(--tl-color-faint)`, color: "var(--tl-color-dim)", fontSize: "var(--type-badge)", fontWeight: 800 }} title={e.label === "NT" ? "End of normal time" : e.label === "AET" ? "End of extra time" : undefined}>{e.label}</span>
+        <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-body)", fontWeight: 700 }}>{e.score}</span>
       </div>
-      <div className="flex-1" style={{ height: 1, background: t.divider }} />
+      <div className="flex-1" style={{ height: 1, background: "var(--tl-color-divider)" }} />
     </div>;
   }
   if (e.type === "goal") return <GoalEvent e={e} t={t} />;
-  const icon = e.type === "yellow" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.yellow, display: "inline-block" }} />
-    : e.type === "red" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.red, display: "inline-block" }} />
-    : e.type === "miss" ? <span className="inline-flex items-center justify-center" style={{ position: "relative", width: 18, height: 18 }}><MonoFootball size={15} color={t.text} /><span className="inline-flex items-center justify-center rounded-full" style={{ position: "absolute", right: -4, bottom: -3, width: 10, height: 10, background: t.red }}><X size={8} color={contrastInk(t.red)} strokeWidth={4} /></span></span>
+  const icon = e.type === "yellow" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: "var(--tl-color-yellow)", display: "inline-block" }} />
+    : e.type === "red" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: "var(--tl-color-red)", display: "inline-block" }} />
+    : e.type === "miss" ? <span className="inline-flex items-center justify-center" style={{ position: "relative", width: 18, height: 18 }}><MonoFootball size={15} color={t.text} /><span className="inline-flex items-center justify-center rounded-full" style={{ position: "absolute", right: -4, bottom: -3, width: 10, height: 10, background: "var(--tl-color-red)" }}><X size={8} color={contrastInk(t.red)} strokeWidth={4} /></span></span>
     : <span className="inline-flex flex-col items-center" style={{ gap: 2 }}>
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.green }}><ArrowUp size={10} color={contrastInk(t.green)} strokeWidth={3} /></span>
-        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: t.red }}><ArrowDown size={10} color={contrastInk(t.red)} strokeWidth={3} /></span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: "var(--tl-color-green)" }}><ArrowUp size={10} color={contrastInk(t.green)} strokeWidth={3} /></span>
+        <span className="inline-flex items-center justify-center rounded-full" style={{ width: 15, height: 15, background: "var(--tl-color-red)" }}><ArrowDown size={10} color={contrastInk(t.red)} strokeWidth={3} /></span>
       </span>;
   const body = (align) => {
     if (e.type === "sub") {
       const playerOn = hasKnownScorer(e.player) ? e.player : null;
       const playerOff = hasKnownScorer(e.assist) ? e.assist : null;
       return <div style={{ textAlign: align }}>
-        {playerOn && <div style={{ color: t.green, fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{playerOn}</div>}
-        {playerOff && <div style={{ color: t.red, fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{playerOff}</div>}
+        {playerOn && <div style={{ color: "var(--tl-color-green)", fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{playerOn}</div>}
+        {playerOff && <div style={{ color: "var(--tl-color-red)", fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{playerOff}</div>}
       </div>;
     }
     if (e.type === "miss") {
       return <div style={{ textAlign: align }}>
-        <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{hasKnownScorer(e.player) ? e.player : "Missed penalty"}</div>
-        {hasKnownScorer(e.player) && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: 2 }}>Missed penalty</div>}
+        <div style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{hasKnownScorer(e.player) ? e.player : "Missed penalty"}</div>
+        {hasKnownScorer(e.player) && <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: 2 }}>Missed penalty</div>}
       </div>;
     }
     const cardRecipient = hasKnownScorer(e.player) ? e.player : e.recipientType === "team_official" ? "Team official" : null;
     const cardReason = e.cardType === "second_yellow" ? "Second booking" : CARD_REASON_PHRASES[e.cardReason];
     return cardRecipient || cardReason ? <div style={{ textAlign: align }}>
-      {cardRecipient && <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{cardRecipient}</div>}
-      {cardReason && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: cardRecipient ? 2 : 0 }}>{cardReason}</div>}
+      {cardRecipient && <div style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{cardRecipient}</div>}
+      {cardReason && <div style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: cardRecipient ? 2 : 0 }}>{cardReason}</div>}
     </div> : null;
   };
-  const minute = <div className="flex flex-col items-center shrink-0" style={{ minWidth: 34 }}><span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{fotMobMinuteLabel(e.min)}</span></div>;
+  const minute = <div className="flex flex-col items-center shrink-0" style={{ minWidth: 34 }}><span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", fontWeight: 700 }}>{fotMobMinuteLabel(e.min)}</span></div>;
   if (e.side === "home") return <div className="flex items-start gap-2 py-2.5" style={{ paddingRight: 12 }}>{minute}<span className="shrink-0 mt-0.5">{icon}</span><div className="flex-1">{body("left")}</div></div>;
   return <div className="flex items-start gap-2 py-2.5 justify-end" style={{ paddingLeft: 12 }}><div className="flex-1">{body("right")}</div><span className="shrink-0 mt-0.5">{icon}</span>{minute}</div>;
 }
@@ -992,7 +992,7 @@ function goalCommentary(event, home, away) {
   const scoreline = `${home.name} ${homeScore}-${awayScore} ${away.name}.`;
   const knownScorer = hasKnownScorer(event.player);
   const goalType = event.goalType === "direct_goal" ? "normal_goal" : event.goalType || "normal_goal";
-  const heading = goalType === "own_goal" ? "OWN GOAL!" : "GOAL!";
+  const heading = goalType === "own_goal" ? "Own goal" : "Goal!";
   if (!knownScorer) return `${heading} ${scoreline}`;
 
   let descriptions;
@@ -1156,7 +1156,7 @@ function commentaryMilestones(match, home, away, halfScore, includeHalfTime = tr
 }
 
 function Commentary({ t, m, d, h, a }) {
-  if (!d) return <Empty t={t} title="Commentary" note="Commentary is generated from match events as they are recorded." />;
+  if (!d) return <Empty t={t} title="Commentary" note="Match updates appear here as events are recorded." />;
   const firstHalfEvents = d.events.filter((event) => Number(event.period || 1) === 1);
   const halfScore = {
     home: goalsBySide(firstHalfEvents, "home"),
@@ -1205,13 +1205,13 @@ function Commentary({ t, m, d, h, a }) {
     .sort((x, y) => y.sort - x.sort);
   return <div className="px-2 py-1">
     {lines.map((line, index) => (
-      <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: t.card, borderColor: t.divider, gridTemplateColumns: line.m ? undefined : "minmax(0, 1fr)" }}>
+      <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: "var(--tl-color-card)", borderColor: "var(--tl-color-divider)", gridTemplateColumns: line.m ? undefined : "minmax(0, 1fr)" }}>
         {line.m && (
-          <div style={{ color: t.text, fontSize: "var(--type-label)", lineHeight: 1.5, fontWeight: 700 }}>
+          <div style={{ color: "var(--tl-color-text)", fontSize: "var(--type-label)", lineHeight: 1.5, fontWeight: 700 }}>
             {fotMobMinuteLabel(line.m)}
           </div>
         )}
-        <div style={{ color: t.text, fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
+        <div style={{ color: "var(--tl-color-text)", fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
       </div>
     ))}
   </div>;
@@ -1243,16 +1243,16 @@ function TableTab({ t, m, rows }) {
   const live = ["live", "ht", "et_live", "et_ht"].includes(m.status);
   return <div className="tl-standings-panel px-2">
     <StandingsControls view={view} onChange={setView} t={t}>
-      <select aria-label="Table scope" className="tl-standings-scope" value={scope} onChange={(event) => setScope(event.target.value)} style={{ background: t.pill, borderColor: t.pillBorder, color: t.text }}>
+      <select aria-label="Table scope" className="tl-standings-scope" value={scope} onChange={(event) => setScope(event.target.value)} style={{ background: "var(--tl-color-pill)", borderColor: "var(--tl-color-pill-border)", color: "var(--tl-color-text)" }}>
         <option value="overall">Overall</option><option value="home">Home</option><option value="away">Away</option>
       </select>
     </StandingsControls>
     <StandingsCard title={title} rows={scopedRows} view={view} t={t} markerFor={markerFor} highlightIds={[m.home, m.away]} liveHighlight={live} />
     {qualification && scope === "overall" && <>
-      <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>
-      {qualification.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>}
+      <div translate="no" className="tl-standings-legend" style={{ color: "var(--tl-color-dim)" }}><span style={{ background: "var(--tl-color-green)" }} />Qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>
+      {qualification.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: "var(--tl-color-dim)" }}><span data-qualification="secondary" style={{ background: "var(--tl-color-yellow)" }} />Possible qualification to {qualificationDisplayLabel(qualification.roundLabel)}</div>}
     </>}
-    {competitionType === "league" && <div className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Champion position</div>}
+    {competitionType === "league" && <div className="tl-standings-legend" style={{ color: "var(--tl-color-dim)" }}><span data-qualification="secondary" style={{ background: "var(--tl-color-yellow)" }} />Champion position</div>}
   </div>;
 }
 
@@ -1276,9 +1276,9 @@ function H2H({ t, h, a, homeId, awayId, meetings }) {
           <H2HCount value={record.draws} label="Drawn" color={t.drawPill} textColor={contrastInk(t.drawPill)} t={t} />
           <H2HCount value={record.awayWins} label="Won" color={a.color} textColor={readableTextColor(a.color)} t={t} />
         </div>
-        <div className="flex overflow-hidden" style={{ height: 5, borderRadius: 99, marginTop: 16, background: t.track }}>
+        <div className="flex overflow-hidden" style={{ height: 5, borderRadius: 99, marginTop: 16, background: "var(--tl-color-track)" }}>
           {record.homeWins > 0 && <span style={{ width: `${record.homeWins / total * 100}%`, background: h.color }} />}
-          {record.draws > 0 && <span style={{ width: `${record.draws / total * 100}%`, background: t.drawPill }} />}
+          {record.draws > 0 && <span style={{ width: `${record.draws / total * 100}%`, background: "var(--tl-color-draw-pill)" }} />}
           {record.awayWins > 0 && <span style={{ width: `${record.awayWins / total * 100}%`, background: a.color }} />}
         </div>
       </Card>
@@ -1288,19 +1288,19 @@ function H2H({ t, h, a, homeId, awayId, meetings }) {
           const historicalHome = meeting.homeId === homeId ? h : a;
           const historicalAway = meeting.awayId === awayId ? a : h;
           return (
-            <Link key={meeting.id} href={`/match/${meeting.id}`} style={{ display: "block", padding: "13px 12px", borderBottom: index === meetings.length - 1 ? "none" : `1px solid ${t.divider}` }}>
+            <Link key={meeting.id} href={`/match/${meeting.id}`} style={{ display: "block", padding: "13px 12px", borderBottom: index === meetings.length - 1 ? "none" : `1px solid var(--tl-color-divider)` }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
-                <span style={{ color: t.dim, fontSize: "var(--type-badge)", fontWeight: 650 }}>{formatH2HDate(meeting.date)}</span>
-                <span style={{ color: t.dim, background: t.chip, borderRadius: 99, padding: "4px 8px", fontSize: "var(--type-badge)", fontWeight: 600 }}>{meeting.competitionName}</span>
+                <span style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-badge)", fontWeight: 650 }}>{formatH2HDate(meeting.date)}</span>
+                <span style={{ color: "var(--tl-color-dim)", background: "var(--tl-color-chip)", borderRadius: 99, padding: "4px 8px", fontSize: "var(--type-badge)", fontWeight: 600 }}>{meeting.competitionName}</span>
               </div>
               <div className="grid items-center" style={{ gridTemplateColumns: "32px minmax(0, 1fr)", columnGap: 5 }}>
-                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 30, height: 22, background: t.chip, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }}>{meeting.shootout ? "PEN" : "FT"}</span>
+                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 30, height: 22, background: "var(--tl-color-chip)", color: "var(--tl-color-dim)", fontSize: "var(--type-badge)", fontWeight: 800 }}>{meeting.shootout ? "PEN" : "FT"}</span>
                 <div className="flex items-center justify-center" style={{ gap: 7, minWidth: 0 }}>
-                  <span className="truncate" style={{ flex: 1, color: t.text, textAlign: "right", fontSize: "var(--type-label)", fontWeight: 700 }}>{historicalHome.name}</span>
+                  <span className="truncate" style={{ flex: 1, color: "var(--tl-color-text)", textAlign: "right", fontSize: "var(--type-label)", fontWeight: 700 }}>{historicalHome.name}</span>
                   <Crest color={historicalHome.color} logo={historicalHome.logoUrl} label={historicalHome.name} size={27} ring={t.divider} />
-                  <strong style={{ color: t.text, fontSize: "var(--type-emphasis)", minWidth: 39, textAlign: "center", whiteSpace: "nowrap" }}>{meeting.homeScore} - {meeting.awayScore}</strong>
+                  <strong style={{ color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)", minWidth: 39, textAlign: "center", whiteSpace: "nowrap" }}>{meeting.homeScore} - {meeting.awayScore}</strong>
                   <Crest color={historicalAway.color} logo={historicalAway.logoUrl} label={historicalAway.name} size={27} ring={t.divider} />
-                  <span className="truncate" style={{ flex: 1, color: t.text, textAlign: "left", fontSize: "var(--type-label)", fontWeight: 700 }}>{historicalAway.name}</span>
+                  <span className="truncate" style={{ flex: 1, color: "var(--tl-color-text)", textAlign: "left", fontSize: "var(--type-label)", fontWeight: 700 }}>{historicalAway.name}</span>
                 </div>
               </div>
             </Link>
@@ -1315,7 +1315,7 @@ function H2HCount({ value, label, color, textColor, t }) {
   return (
     <div className="flex flex-col items-center">
       <span className="inline-flex items-center justify-center rounded-full" style={{ minWidth: 46, height: 32, padding: "0 11px", background: color, color: textColor, fontSize: "var(--type-emphasis)" }}>{value}</span>
-      <span style={{ color: t.text, fontSize: "var(--type-label)", fontWeight: 650, marginTop: 7 }}>{label}</span>
+      <span style={{ color: "var(--tl-color-text)", fontSize: "var(--type-label)", fontWeight: 650, marginTop: 7 }}>{label}</span>
     </div>
   );
 }

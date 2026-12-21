@@ -55,23 +55,23 @@ export default function FollowingCentre() {
   }, [hasItems, retry]);
   const fixtures = followedFixtures(feed, items, now ? new Date(now).toISOString().slice(0, 10) : "");
   const stories = newsForFollowing(posts, items);
-  const cardStyle = { background: t.card, borderColor: t.divider };
-  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: t.bg, color: t.text }}>
-    <DiscoveryHeader title="Following" t={t}><Link href="/search" className="tl-discovery-header-action" style={{ color: t.accent }}>Add favourites</Link></DiscoveryHeader>
+  const cardStyle = { background: "var(--tl-color-card)", borderColor: "var(--tl-color-divider)" };
+  return <div className="touchline-public-shell tl-discovery-shell" style={{ background: "var(--tl-color-bg)", color: "var(--tl-color-text)" }}>
+    <DiscoveryHeader title="Following" t={t}><Link href="/search" className="tl-discovery-header-action" style={{ color: "var(--tl-color-accent)" }}>Add favourites</Link></DiscoveryHeader>
     <main className="tl-discovery-width tl-discovery-main">
       <DiscoveryTabs items={['Matches', 'Favourites', 'News']} value={tab} setValue={(value) => { previousTab = value; setTab(value); }} t={t} label="Following sections"/>
-      {!hasItems ? <div className="tl-discovery-state" style={{ ...cardStyle, color: t.dim }}><Star size={32}/><strong style={{ color: t.text }}>No favourites yet</strong><p>Follow teams and competitions to see their matches and news.</p><Link href="/search" className="tl-discovery-cta" style={{ background: t.accent, color: t.bg === '#101211' ? '#101211' : '#fff' }}>Find favourites</Link></div> : <>
+      {!hasItems ? <div className="tl-discovery-state" style={{ ...cardStyle, color: "var(--tl-color-dim)" }}><Star size={32}/><strong style={{ color: "var(--tl-color-text)" }}>No favourites yet</strong><p>Follow teams and competitions to see their matches and news.</p><Link href="/search" className="tl-discovery-cta" style={{ background: "var(--tl-brand-primary)", color: "var(--tl-brand-ink)" }}>Find favourites</Link></div> : <>
         {tab === 'Matches' && <>
-          {failed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>Fixtures could not be refreshed.</DiscoveryState>}
+          {failed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>Could not refresh fixtures.</DiscoveryState>}
           {!feed && !failed && <DiscoverySkeleton t={t}/>}
           {feed && !fixtures.length && <DiscoveryState t={t}>No live or upcoming matches.</DiscoveryState>}
           {!!fixtures.length && <section className="tl-discovery-card" style={cardStyle}>
             <h2 className="tl-discovery-section-title">Live and upcoming</h2>
-            {fixtures.map((match) => <div key={match.id} className="tl-follow-fixture" style={{ borderColor: t.divider }}><div className="tl-follow-fixture-meta" style={{ color: t.dim }}><span>{match.compName || 'Match'}</span><span>{isLiveFixture(match) ? <strong style={{ color: t.accent }}>Live</strong> : formatMatchDate(match.date, { weekday: true })}</span></div><CompetitionFixtureRow match={match} teams={feed.teams || {}} t={t} now={now} first={true}/></div>)}
+            {fixtures.map((match) => <div key={match.id} className="tl-follow-fixture" style={{ borderColor: "var(--tl-color-divider)" }}><div className="tl-follow-fixture-meta" style={{ color: "var(--tl-color-dim)" }}><span>{match.compName || 'Match'}</span><span>{isLiveFixture(match) ? <strong className="tl-live-clock"><span className="tl-live-dot" aria-hidden="true" /> Live</strong> : formatMatchDate(match.date, { weekday: true })}</span></div><CompetitionFixtureRow match={match} teams={feed.teams || {}} t={t} now={now} first={true}/></div>)}
           </section>}
         </>}
         {tab === 'Favourites' && <>
-          {saveFailed && <DiscoveryState t={t}>Could not update favourites.</DiscoveryState>}
+          {saveFailed && <DiscoveryState t={t}>Could not save favourites.</DiscoveryState>}
           {sections.map(([type, title, href]) => {
             const saved = items.filter((item) => item.type === type);
             if (!saved.length) return null;
@@ -81,15 +81,15 @@ export default function FollowingCentre() {
                 const rawName = current?.displayName || current?.name || item.name;
                 const name = type === 'competition' ? competitionLabel(rawName, item.id) : rawName;
                 const SavedLink = type === 'competition' ? CompetitionLink : Link;
-                return <div key={item.id} className="tl-discovery-result tl-follow-item" style={{ borderColor: t.divider }}><SavedLink {...(type === 'competition' ? { competitionId: item.id } : {})} href={href + encodeURIComponent(item.id)} className="tl-discovery-result-link">{type !== 'match' && <Crest logo={current?.logoUrl || item.logoUrl} size={32}/>}<span>{name}</span><ChevronRight size={15} style={{ color: t.dim }}/></SavedLink><button type="button" className="tl-discovery-icon" aria-label={`Unfollow ${name}`} onClick={() => setSaveFailed(!toggleFollow(item))}><X size={18} style={{ color: t.dim }}/></button></div>;
+                return <div key={item.id} className="tl-discovery-result tl-follow-item" style={{ borderColor: "var(--tl-color-divider)" }}><SavedLink {...(type === 'competition' ? { competitionId: item.id } : {})} href={href + encodeURIComponent(item.id)} className="tl-discovery-result-link">{type !== 'match' && <Crest logo={current?.logoUrl || item.logoUrl} size={32}/>}<span>{name}</span><ChevronRight size={15} style={{ color: "var(--tl-color-dim)" }}/></SavedLink><button type="button" className="tl-discovery-icon" aria-label={`Unfollow ${name}`} onClick={() => setSaveFailed(!toggleFollow(item))}><X size={18} style={{ color: "var(--tl-color-dim)" }}/></button></div>;
               })}
             </section>;
           })}
         </>}
         {tab === 'News' && <>
-          {newsFailed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>News could not be refreshed.</DiscoveryState>}
+          {newsFailed && <DiscoveryState t={t} retry={() => setRetry((v) => v + 1)}>Could not refresh news.</DiscoveryState>}
           {!posts && !newsFailed && <DiscoverySkeleton t={t}/>}
-          {posts && !stories.length && <DiscoveryState t={t}>No news from your favourites yet.</DiscoveryState>}
+          {posts && !stories.length && <DiscoveryState t={t}>No news from your favourites.</DiscoveryState>}
           {!!stories.length && <section className="tl-discovery-card" style={cardStyle}>{stories.map((post, i) => <NewsStory key={post.id} post={post} t={t} featured={i === 0} from="following"/>)}</section>}
         </>}
       </>}

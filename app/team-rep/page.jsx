@@ -8,9 +8,9 @@ import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/f
 import { supabase } from "@/lib/supabase";
 
 const positions = ["Goalkeeper", "Defender", "Midfielder", "Forward"];
-const input = "w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white";
-const button = "rounded-lg bg-emerald-400 px-4 py-2 font-bold text-slate-950 disabled:opacity-50";
-const panel = "space-y-4 rounded-xl bg-slate-800 p-4";
+const input = "tl-team-input w-full rounded-lg border px-3 py-2";
+const button = "admin-primary-button px-4 py-2 font-bold disabled:opacity-50";
+const panel = "tl-team-panel space-y-4 rounded-lg p-4";
 
 export default function TeamPortal() {
   const { user, profile, loading, accessError, retryAccess, signIn, signOut } = useAuth();
@@ -47,10 +47,10 @@ export default function TeamPortal() {
   }
 
   const verified = eligible && assignment?.user === user?.id ? assignment : null;
-  return <main className="min-h-screen bg-slate-950 px-4 py-6 text-white">
+  return <main className="tl-team-portal min-h-screen px-4 py-6">
     <div className="mx-auto max-w-3xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Touchline Team Portal</h1>
+        <h1 className="text-2xl font-bold">Touchline team portal</h1>
         {user ? <button onClick={signOut}>Sign out</button> : <Link href="/">Public matches</Link>}
       </header>
       {!user && !loading && !accessError && <form className={panel} onSubmit={submitLogin}>
@@ -59,7 +59,7 @@ export default function TeamPortal() {
         <button className={button} disabled={signingIn}>Sign in as team representative</button>
         {message && <p role="alert">{message}</p>}
       </form>}
-      {(loading || (eligible && !verified)) && <p role="status">Checking team access…</p>}
+      {(loading || (eligible && !verified)) && <div className="tl-admin-skeleton" role="status" aria-label="Checking team access"><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
       {accessError && <div role="alert"><p>Could not check team access. Check your connection.</p><button className={button} onClick={retryAccess}>Try again</button></div>}
       {user && !loading && !accessError && !eligible && <p>This account has no team portal access. Use the login assigned by your organiser.</p>}
       {verified && !verified.team && <p>{verified.error || "No team is assigned to this account. Contact the organiser."}</p>}

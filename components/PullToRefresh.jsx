@@ -79,16 +79,16 @@ export default function PullToRefresh() {
         top: `max(8px, env(safe-area-inset-top))`,
         width: 38,
         height: 38,
-        background: t.card,
-        color: t.text,
-        border: `1px solid ${t.divider}`,
-        boxShadow: "0 6px 20px rgba(0,0,0,.28)",
+        background: "var(--tl-color-card)",
+        color: "var(--tl-color-text)",
+        border: `1px solid var(--tl-color-divider)`,
+        boxShadow: "var(--tl-shadow)",
         opacity: visible ? 1 : 0,
         pointerEvents: "none",
         transform: `translate(-50%, ${visible ? Math.max(0, distance - 34) : -54}px)`,
       }}
     >
-      <RefreshCw size={18} className={refreshing ? "animate-spin" : ""} style={{ transform: refreshing ? undefined : `rotate(${Math.min(220, distance * 2.4)}deg)` }} />
+      <RefreshCw size={18} aria-hidden="true" style={{ transform: refreshing ? undefined : `rotate(${Math.min(220, distance * 2.4)}deg)` }} />
     </div>
   );
 }

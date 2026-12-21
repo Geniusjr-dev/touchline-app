@@ -2,14 +2,14 @@ export default function manifest() {
   return {
     name: "Touchline",
     short_name: "Touchline",
-    description: "Grassroots football live scores, fixtures and match alerts.",
+    description: "Live grassroots football scores, fixtures, results and alerts.",
     start_url: "/",
     display: "standalone",
-    background_color: "#101211",
-    theme_color: "#101211",
+    background_color: "#0D1512",
+    theme_color: "#0D1512",
     icons: [
       {
-        src: "/touchline-icon.svg",
+        src: "/touchline-launch-icon.svg",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any maskable",

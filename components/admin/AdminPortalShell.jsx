@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/ui";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
@@ -49,29 +50,29 @@ export default function AdminPortalShell({ children }) {
   if (isLogin) return children;
   if (loading) return <PortalLoading />;
   if (profile?.status === "suspended") {
-    return <PortalFrame><div style={{ color: "#F04444", padding: 24, textAlign: "center" }}>This Touchline account has been suspended.</div></PortalFrame>;
+    return <PortalFrame><div style={{ color: "var(--tl-color-red)", padding: 24, textAlign: "center" }}>This Touchline account has been suspended.</div></PortalFrame>;
   }
   if (accessError) {
     return (
       <PortalFrame>
-        <div style={{ width: "min(360px, calc(100% - 32px))", background: "#161719", border: "1px solid #2A2C30", borderRadius: 14, padding: 20, textAlign: "center" }}>
-          <div style={{ color: "#FFFFFF", fontSize: 14, fontWeight: 750 }}>Organization access could not be verified.</div>
-          <div style={{ color: "#8E939B", fontSize: 12, lineHeight: 1.5, marginTop: 7 }}>Your membership has not been removed. Check the connection and try again.</div>
-          <button type="button" onClick={retryAccess} style={{ marginTop: 14, background: "#4FC263", color: "#07130B", border: 0, borderRadius: 9, padding: "9px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Try again</button>
+        <div style={{ width: "min(360px, calc(100% - 32px))", background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: "var(--tl-radius-card)", padding: 20, textAlign: "center" }}>
+          <div style={{ color: "var(--admin-text)", fontSize: 14, fontWeight: 750 }}>Could not verify organisation access.</div>
+          <div style={{ color: "var(--admin-dim)", fontSize: 12, lineHeight: 1.5, marginTop: 7 }}>Check your connection and try again.</div>
+          <button type="button" onClick={retryAccess} style={{ marginTop: 14, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", border: 0, borderRadius: "var(--tl-radius-control)", padding: "9px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Try again</button>
         </div>
       </PortalFrame>
     );
   }
   if (!user) return <PortalLoading />;
   if (!activeOrganizationId || !role) {
-    return <PortalFrame><div style={{ color: "#8E939B", padding: 24, textAlign: "center" }}>Your account has not been added to a Touchline organization yet. Ask an administrator to grant access.</div></PortalFrame>;
+    return <PortalFrame><div style={{ color: "var(--admin-dim)", padding: 24, textAlign: "center" }}>Your account has not been added to a Touchline organization yet. Ask an administrator to grant access.</div></PortalFrame>;
   }
   if (((role === "scorer" && path.startsWith("/admin/teams")) || (role && role !== "admin" && profile?.role !== "team_rep" && (path === "/admin/competitions" || path.startsWith("/admin/competitions/"))))) return <PortalLoading />;
 
   return (
-    <div data-admin-theme data-theme={mode} className="admin-portal" style={{ minHeight: "100vh", background: t.page, color: t.text }}>
-      <header className="admin-header" style={{ borderBottom: "1px solid #26282B", background: "#0A0A0A" }}>
-        <Link href="/admin" className="admin-brand"><span style={{ color: "#4FC263" }}>⚡</span>Touchline <span style={{ color: "#8E939B" }}>admin</span></Link>
+    <div data-admin-theme data-theme={mode} className="admin-portal" style={{ minHeight: "100vh", background: "var(--tl-color-page)", color: "var(--tl-color-text)" }}>
+      <header className="admin-header" style={{ borderBottom: "1px solid var(--admin-divider)", background: "var(--admin-inset)" }}>
+        <Link href="/admin" className="admin-brand"><BrandMark />Touchline <span style={{ color: "var(--admin-dim)" }}>admin</span></Link>
         <nav aria-label="Administration" className="admin-primary-nav">
           {role === "admin" && <AdminTab href="/admin/teams" path={path}>Teams</AdminTab>}
           {role === "admin" && <AdminTab href="/admin/competitions" path={path}>Competitions</AdminTab>}
@@ -79,13 +80,13 @@ export default function AdminPortalShell({ children }) {
           {showAnalytics && <AdminTab href="/admin/analytics" path={path}>Analytics</AdminTab>}
         </nav>
         <div className="admin-header-actions">
-          <button type="button" onClick={toggle} aria-label={`Use ${mode === "dark" ? "light" : "dark"} mode`} style={{ background: t.pill, color: t.text, border: `1px solid ${t.pillBorder}`, borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer" }}>{mode === "dark" ? "Light" : "Dark"}</button>
+          <button type="button" onClick={toggle} aria-label={`Use ${mode === "dark" ? "light" : "dark"} mode`} style={{ background: "var(--tl-color-pill)", color: "var(--tl-color-text)", border: `1px solid var(--tl-color-pill-border)`, borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer" }}>{mode === "dark" ? "Light" : "Dark"}</button>
           {memberships.length > 1 && (
             <select
               value={activeOrganizationId}
               onChange={(event) => setActiveOrganization(event.target.value)}
               aria-label="Active organization"
-              style={{ background: "#161719", color: "#fff", border: "1px solid #2A2C30", borderRadius: 8, padding: "6px 8px", fontSize: 12 }}
+              style={{ background: "var(--admin-card)", color: "var(--admin-text)", border: "1px solid var(--admin-divider)", borderRadius: 8, padding: "6px 8px", fontSize: 12 }}
             >
               {memberships.map((membership) => (
                 <option key={membership.organization_id} value={membership.organization_id}>{membership.organization?.name || "Organization"}</option>
@@ -102,7 +103,7 @@ export default function AdminPortalShell({ children }) {
                 // The return button will use the admin dashboard when storage is unavailable.
               }
             }}
-            style={{ color: "#8E939B", fontSize: 13 }}
+            style={{ color: "var(--admin-dim)", fontSize: 13 }}
           >
             Public site
           </Link>
@@ -118,7 +119,7 @@ export default function AdminPortalShell({ children }) {
               await signOut();
               router.replace("/admin/login");
             }}
-            style={{ background: "#161719", color: "#fff", border: "1px solid #2A2C30", borderRadius: 8, padding: "6px 12px", fontSize: 13, cursor: "pointer" }}
+            style={{ background: "var(--admin-card)", color: "var(--admin-text)", border: "1px solid var(--admin-divider)", borderRadius: 8, padding: "6px 12px", fontSize: 13, cursor: "pointer" }}
           >
             Sign out
           </button>
@@ -131,15 +132,15 @@ export default function AdminPortalShell({ children }) {
 
 function PortalFrame({ children }) {
   const { t, mode } = useTheme();
-  return <div data-admin-theme data-theme={mode} style={{ minHeight: "100dvh", background: "var(--tl-loading-bg)", color: t.text, display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>;
+  return <div data-admin-theme data-theme={mode} style={{ minHeight: "100dvh", background: "var(--tl-loading-bg)", color: "var(--tl-color-text)", display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>;
 }
 
 function PortalLoading() {
   const { t } = useTheme();
-  return <PortalFrame><div role="status" aria-label="Checking administrator access" style={{ width: "min(320px, calc(100% - 32px))", textAlign: "center", color: t.dim }}><div style={{ height: 8, width: 96, margin: "0 auto", borderRadius: 4, background: "var(--tl-loading-chip)" }} /><span className="sr-only">Checking access</span></div></PortalFrame>;
+  return <PortalFrame><div role="status" aria-label="Checking administrator access" style={{ width: "min(320px, calc(100% - 32px))", textAlign: "center", color: "var(--tl-color-dim)" }}><div className="tl-admin-skeleton" aria-hidden="true"><span /><span /><span /></div><span className="sr-only">Checking access</span></div></PortalFrame>;
 }
 
 function AdminTab({ href, path, children }) {
   const active = path === href || path.startsWith(`${href}/`);
-  return <Link href={href} aria-current={active ? "page" : undefined} className="admin-nav-link" style={{ color: active ? "#4FC263" : "#8E939B", fontWeight: active ? 700 : 500 }}>{children}</Link>;
+  return <Link href={href} aria-current={active ? "page" : undefined} className="admin-nav-link" style={{ color: active ? "var(--admin-accent)" : "var(--admin-dim)", fontWeight: active ? 700 : 500 }}>{children}</Link>;
 }

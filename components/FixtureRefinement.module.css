@@ -2,7 +2,7 @@
    compact board styles without changing unrelated application screens. */
 :global(.matches-board) .homeGroup {
   margin-block: 11px 14px;
-  border-radius: 14px;
+  border-radius: var(--tl-radius-card);
 }
 :global(.matches-board) .homeGroup > :global(.fixture-stage-group) { padding-block: 2px 5px; }
 :global(.matches-board) .homeRow:global(.fixture-match-row) {
@@ -22,7 +22,7 @@
   border-top-width: 0 !important;
 }
 .competitionRow :global(.tl-fixture-detail) { font-size: 12px; line-height: 1.35; padding: 2px 8px; }
-.competitionRow :global(.tl-fixture-middle) strong { font-size: 15px; line-height: 1.25; }
+.competitionRow :global(.tl-fixture-middle) strong { font-size: 19px; line-height: 1.25; }
 .competitionRow :global(.tl-fixture-side) { gap: 6px; }
 .competitionRow + .competitionRow { border-top: 1px solid color-mix(in srgb, currentColor 5%, transparent) !important; }
 
@@ -42,7 +42,7 @@
   justify-content: center;
   gap: 9px;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--tl-radius-control);
 }
 .teamFixture:hover, .teamFixture:focus-visible { background: var(--fixture-hover); }
 .teamFixture:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
@@ -86,7 +86,8 @@
 .crest { display: flex; flex: 0 0 auto; align-items: center; }
 .teamScore { display: grid; place-items: center; gap: 3px; text-align: center; font-variant-numeric: tabular-nums; }
 .resultChip, .plainScore {
-  font-size: 15px;
+  font-family: var(--tl-display);
+  font-size: 19px;
   font-weight: 750;
   line-height: 1.15;
   padding: 6px 8px;
@@ -108,7 +109,7 @@
   .homeSide, .awaySide { gap: 5px; }
   .teamFixtureBody { column-gap: 4px; grid-template-columns: minmax(0,1fr) minmax(48px,auto) minmax(0,1fr); }
   .crest > span { width: 25px !important; height: 25px !important; }
-  .resultChip, .plainScore { font-size: 14px; padding-inline: 6px; }
+  .resultChip, .plainScore { font-size: 17px; padding-inline: 6px; }
 }
 @media (min-width: 700px) {
   :global(.matches-board) .homeRow:global(.fixture-match-row) { min-height: 72px !important; }
@@ -116,3 +117,5 @@
   .teamList { padding-inline: 14px; }
   .teamFixture { padding-block: 15px; }
 }
+
+.fixtureVenue { color: var(--fixture-muted); font-size: 11px; line-height: 1.2; text-align: center; }

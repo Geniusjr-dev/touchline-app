@@ -12,7 +12,7 @@ export default function LiveShootoutPanel({ match, home, away, onSaved }) {
   const state = match.live_shootout;
   const progress = state ? shootoutProgress(state) : null;
   const nextTeam = progress?.nextSide === "away" ? away : home;
-  const button = "rounded-lg bg-white/10 px-4 py-2 font-bold disabled:opacity-50";
+  const button = "tl-admin-shootout-button px-4 py-2 font-bold disabled:opacity-50";
 
   async function record(action) {
     setPending(true);
@@ -31,14 +31,14 @@ export default function LiveShootoutPanel({ match, home, away, onSaved }) {
     }
   }
 
-  return <section className="mb-4 space-y-3 rounded-xl border border-white/15 p-4">
+  return <section className="tl-admin-shootout mb-4 space-y-3 p-4">
     <h2 className="text-lg font-bold">Penalty shootout</h2>
     {progress && <div aria-live="polite">
       <p className="font-bold">{home} {progress.homeScore} - {progress.awayScore} {away}</p>
       <p>{state.complete ? "Shootout result confirmed" : progress.decisive ? "Winner decided. Confirm the result." : `Next kick: ${nextTeam}`}</p>
     </div>}
     {!state && <label className="block">First kick
-      <select className="ml-2 rounded bg-slate-800 px-2 py-1 text-white" value={firstSide} disabled={pending} onChange={(event) => setFirstSide(event.target.value)}>
+      <select className="tl-admin-shootout-button ml-2 px-2 py-1" value={firstSide} disabled={pending} onChange={(event) => setFirstSide(event.target.value)}>
         <option value="home">{home}</option>
         <option value="away">{away}</option>
       </select>
@@ -57,6 +57,6 @@ export default function LiveShootoutPanel({ match, home, away, onSaved }) {
         {progress.decisive && <button type="button" className={button} disabled={pending} onClick={() => record("finish")}>Confirm shootout result</button>}
       </>}
     </div>
-    {error && <p role="alert" className="text-red-400">{error}</p>}
+    {error && <p role="alert" className="tl-admin-shootout-error">{error}</p>}
   </section>;
 }

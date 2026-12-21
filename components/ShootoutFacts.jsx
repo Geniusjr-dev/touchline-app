@@ -1,6 +1,7 @@
 "use client";
 
 import { shootoutKickRecords } from "@/lib/live-shootout.mjs";
+import { matchFactsShootoutKicks } from "@/lib/match-facts.mjs";
 import { shootoutSummary } from "@/lib/shootout-phase.mjs";
 import { Check, X } from "lucide-react";
 
@@ -37,8 +38,8 @@ export default function ShootoutFacts({ match, home, away, t }) {
           <span className="text-sm font-semibold break-words">{team.displayName || team.name}</span>
           <div className="flex flex-wrap gap-1.5">{kicks.filter(k => k.side === side).map(kick => <KickMark key={kick.number} kick={kick} team={name[side]} />)}</div>
         </div>)}
-      </div> : <ol className="mt-3 space-y-2" aria-label="Kicks in order">
-        {kicks.map((kick, index) => <li key={index} className="grid grid-cols-2 items-center gap-2">
+      </div> : <ol className="mt-3 space-y-2" aria-label={summary.phase === "live" ? "Latest kicks first" : "Kicks in order"}>
+        {matchFactsShootoutKicks(match, kicks).map(kick => <li key={`${kick.side}-${kick.number}`} className="grid grid-cols-2 items-center gap-2">
           <div className={kick.side === "home" ? "flex items-center gap-2 min-w-0" : "col-start-2 flex flex-row-reverse items-center gap-2 text-right min-w-0"}>
             <KickMark kick={kick} team={name[kick.side]} />
             {kick.name && <div className="min-w-0"><div className="break-words text-sm font-semibold">{kick.name}</div><div className="text-xs tabular-nums" style={{ color: t.dim }}>{kick.home} - {kick.away}</div></div>}

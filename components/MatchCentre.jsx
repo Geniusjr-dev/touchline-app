@@ -9,6 +9,7 @@ import lineupStyles from "./MatchLineup.module.css";
 import { isMatchInProgress, isMatchComplete, publicMatchStatus, shootoutSummary } from "@/lib/shootout-phase.mjs";
 import { shootoutLoser } from "@/lib/tournament.mjs";
 import ShootoutFacts from "@/components/ShootoutFacts";
+import { matchFactsSections, matchFactsTimeline } from "@/lib/match-facts.mjs";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -387,8 +388,7 @@ export default function MatchCentre({ id }) {
       {activeTab !== "Knockout" && (
       <div className={activeTab === "Lineup" ? lineupStyles.content : "touchline-public-content"} onTouchStart={startTabSwipe} onTouchEnd={finishTabSwipe} style={{ minHeight: "calc(100vh - 220px)", touchAction: "pan-y" }}>
       {/* content */}
-      {(activeTab === "Preview" || activeTab === "Facts") && <FactsPreview t={t} m={m} d={d} started={started} />}
-      {activeTab === "Facts" && penalties && <ShootoutFacts match={m} home={h} away={a} t={t} />}
+      {(activeTab === "Preview" || activeTab === "Facts") && <FactsPreview t={t} m={m} d={d} h={h} a={a} />}
       {activeTab === "Commentary" && <Commentary t={t} m={m} d={d} h={h} a={a} />}
       {activeTab === "Lineup" && <LineupTab t={t} m={m} h={h} a={a} lineups={d?.lineups || {}} events={d?.events || []} homeColor={homeKitColor} awayColor={awayKitColor} />}
       {activeTab === "Stats" && <StatsTab t={t} stats={d?.stats} homeColor={homeKitColor} awayColor={awayKitColor} />}
@@ -795,14 +795,26 @@ function SubstituteList({ players, side, events, t }) {
 }
 
 // ---------- Facts / Preview ----------
-function FactsPreview({ t, m, d, started }) {
+function FactsPreview({ t, m, d, h, a }) {
+  return (
+    <div style={{ paddingTop: 1 }}>
+      {matchFactsSections(m).map(section => {
+        if (section === "timeline") return d ? <Timeline key={section} t={t} events={d.events} match={m} /> : null;
+        if (section === "shootout") return <ShootoutFacts key={section} match={m} home={h} away={a} t={t} />;
+        return <MatchInformation key={section} t={t} m={m} />;
+      })}
+    </div>
+  );
+}
+
+function MatchInformation({ t, m }) {
   const hasVenue = Boolean(m.venueName || m.venueLocation || m.venueCapacity || m.venueSurface || m.weather);
   const stage = matchStageLabel(m);
   const competition = [m.compName || "Match", stage].filter(Boolean).join(" · ");
   const capacity = Number(m.venueCapacity);
   const competitionHref = competitionPagePath({ id: m.competitionId, competitionType: m.competitionType, editionId: m.editionId });
   return (
-    <div style={{ paddingTop: 1 }}>
+    <>
       {hasVenue && (
         <Card t={t}>
           <div className="flex items-center justify-between px-3 py-3">
@@ -835,36 +847,16 @@ function FactsPreview({ t, m, d, started }) {
         {m.refereeName && <div className="px-4 py-3 flex items-center gap-3"><Disc3 size={17} color={t.dim} /><span style={{ color: t.text, fontSize: "var(--type-emphasis)" }}>Referee <b>{m.refereeName}</b></span></div>}
       </Card>
 
-      {started && d ? <Timeline t={t} events={d.events} match={m} /> : null}
-    </div>
+    </>
   );
 }
 
 function Timeline({ t, events = [], match }) {
-  const currentPeriod = Number(match.current_period || 0);
-  const endLabel = shootoutSummary(match) ? (currentPeriod >= 3 ? "AET" : "NT") : "FT";
-  const timelineEvents = events.map(event => event.type === "full" ? { ...event, label: endLabel } : event);
-  const showHalfTime = match.status === "ht" || match.status === "ft" || currentPeriod >= 2;
-  const hasHalfTime = timelineEvents.some((event) => event.type === "half");
-  const hasFullTime = timelineEvents.some((event) => event.type === "full");
-
-  if (showHalfTime && !hasHalfTime) {
-    const firstHalfEvents = events.filter((event) => Number(event.period || 1) === 1);
-    timelineEvents.push({
-      type: "half",
-      label: "HT",
-      score: `${goalsBySide(firstHalfEvents, "home")} - ${goalsBySide(firstHalfEvents, "away")}`,
-      m: 199999,
-    });
-  }
-  if (match.status === "ft" && !hasFullTime) {
-    timelineEvents.push({ type: "full", label: endLabel, score: `${match.hs} - ${match.as}`, m: 999999 });
-  }
-  if (!timelineEvents.length) return null;
-  const sorted = timelineEvents.sort((x, y) => x.m - y.m);
+  const sorted = matchFactsTimeline(match, events);
+  if (!sorted.length) return null;
   return (
     <Card t={t} style={{ paddingTop: 4, paddingBottom: 8 }}>
-      <div className="px-3">{sorted.map((e, i) => <Ev key={i} e={e} t={t} />)}</div>
+      <div className="px-3">{sorted.map((e, i) => <Ev key={e.id ?? `${e.type}-${e.m}-${i}`} e={e} t={t} />)}</div>
     </Card>
   );
 }

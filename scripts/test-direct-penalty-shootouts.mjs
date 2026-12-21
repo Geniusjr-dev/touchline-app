@@ -59,7 +59,7 @@ assert.deepEqual(shootoutKickRecords({firstSide:"home",kicks:[true,false]}).map(
 assert.deepEqual(shootoutKickRecords(null),[]);
 assert.equal(shootoutSummary({...complete,liveShootout:null}).message,"Pen 6 - 5");
 const read = f => fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
-assert.match(read("components/MatchCentre.jsx"),/activeTab === "Facts" && penalties && <ShootoutFacts/);
+assert.match(read("components/MatchCentre.jsx"),/section === "shootout"\) return <ShootoutFacts/);
 assert.doesNotMatch(read("components/MatchCentre.jsx"),/aria-label="Shootout kicks"/);
 assert.match(read("components/MatchesHome.jsx"),/passesLiveFilter = !liveOnly \|\| isMatchInProgress\(match\)/);
 assert.match(read("lib/server/push.js"),/Finished on penalties/);

@@ -796,24 +796,27 @@ function SubstituteList({ players, side, events, t }) {
 
 // ---------- Facts / Preview ----------
 function FactsPreview({ t, m, d, h, a }) {
+  const sections = matchFactsSections(m);
+  const sorted = sections.includes("timeline") && d ? matchFactsTimeline(m, d.events) : [];
+  const hasVisibleAction = sorted.length > 0 || sections.includes("shootout");
   return (
     <div style={{ paddingTop: 1 }}>
-      {matchFactsSections(m).map(section => {
-        if (section === "timeline") return d ? <Timeline key={section} t={t} events={d.events} match={m} /> : null;
+      {sections.map(section => {
+        if (section === "timeline") return sorted.length ? <Timeline key={section} t={t} sorted={sorted} /> : null;
         if (section === "shootout") return <ShootoutFacts key={section} match={m} home={h} away={a} t={t} />;
-        return <MatchInformation key={section} t={t} m={m} />;
+        return <MatchInformation key={section} t={t} m={m} separated={hasVisibleAction} />;
       })}
     </div>
   );
 }
 
-function MatchInformation({ t, m }) {
+function MatchInformation({ t, m, separated }) {
   const hasVenue = Boolean(m.venueName || m.venueLocation || m.venueCapacity || m.venueSurface || m.weather);
   const stage = matchStageLabel(m);
   const competition = [m.compName || "Match", stage].filter(Boolean).join(" · ");
   const capacity = Number(m.venueCapacity);
   const competitionHref = competitionPagePath({ id: m.competitionId, competitionType: m.competitionType, editionId: m.editionId });
-  return (
+  const cards = (
     <>
       {hasVenue && (
         <Card t={t}>
@@ -849,10 +852,12 @@ function MatchInformation({ t, m }) {
 
     </>
   );
+  // Each card already has an 8px vertical margin. Add a visual break
+  // only when the action section exists; scheduled previews stay unchanged.
+  return separated ? <div style={{ display: "flow-root", paddingTop: 16 }}>{cards}</div> : cards;
 }
 
-function Timeline({ t, events = [], match }) {
-  const sorted = matchFactsTimeline(match, events);
+function Timeline({ t, sorted }) {
   if (!sorted.length) return null;
   return (
     <Card t={t} style={{ paddingTop: 4, paddingBottom: 8 }}>

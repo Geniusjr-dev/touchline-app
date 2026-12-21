@@ -63,9 +63,12 @@ assert.deepEqual(matchFactsShootoutKicks(shootout, kicks), [...kicks].reverse())
 assert.deepEqual(matchFactsShootoutKicks(complete, kicks), kicks);
 assert.equal(kicks[0].side, "home");
 const source = fs.readFileSync(new URL("../components/MatchCentre.jsx", import.meta.url), "utf8");
-assert.match(source, /matchFactsSections\(m\)\.map/);
-assert.match(source, /const sorted = matchFactsTimeline\(match, events\)/);
-assert.match(source, /<MatchInformation key=\{section\}/);
+assert.match(source, /const sections = matchFactsSections\(m\)/);
+assert.match(source, /sections\.map/);
+assert.match(source, /const sorted = sections\.includes\("timeline"\) && d \? matchFactsTimeline\(m, d\.events\) : \[\]/);
+assert.match(source, /<MatchInformation key=\{section\} t=\{t\} m=\{m\} separated=\{hasVisibleAction\}/);
+assert.match(source, /const hasVisibleAction = sorted\.length > 0 \|\| sections\.includes\("shootout"\)/);
+assert.match(source, /return separated \? <div style=\{\{ display: "flow-root", paddingTop: 16 \}\}>\{cards\}<\/div> : cards/);
 assert.match(source, /function MatchInformation[\s\S]*?\{m\.venueName[\s\S]*?matchDateLabel\(m\.date, m\.time\)/);
 assert.match(source, /<Ev key=\{e\.id/);
-console.log("Match Facts: preview unchanged, live newest-first, final oldest-first, chronological milestones, shootout lifecycle and metadata placement passed.");
+console.log("Match Facts: preview unchanged, live newest-first, final oldest-first, chronological milestones, shootout lifecycle metadata placement and conditional information spacing passed.");

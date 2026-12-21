@@ -1,4 +1,6 @@
 "use client";
+import TeamFixtureList from "./TeamFixtureList";
+import fixtureStyles from "./FixtureRefinement.module.css";
 import { contrastInk } from "@/lib/design-system.mjs";
 
 import FollowButton from "@/components/FollowButton";
@@ -243,8 +245,8 @@ function Matches({ state, t }) {
     return upcoming(a) ? matchSortValue(a).localeCompare(matchSortValue(b)) : matchSortValue(b).localeCompare(matchSortValue(a));
   });
   return <Card t={t}>
-    <div className="tl-profile-section-head"><h2>Fixtures and results</h2><select value={season} aria-label="Competition and season" onChange={(event) => setSeason(event.target.value)} style={{ color: t.text, background: t.pill, borderColor: t.divider }}><option value="all">All competitions</option>{seasons.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div>
-    {ordered.length ? ordered.map((match, index) => <CompetitionFixtureRow key={match.id} match={match} teams={state.teams} t={t} first={index === 0} detail={[dayLabel(match.date, false), match.competitionName, match.seasonLabel].filter(Boolean).join(" · ")} />) : <p className="tl-profile-empty" style={{ color: t.dim }}>No fixtures for this selection.</p>}
+    <div className={`tl-profile-section-head ${fixtureStyles.teamHead}`}><h2>Fixtures and results</h2><select value={season} aria-label="Competition and season" onChange={(event) => setSeason(event.target.value)} style={{ color: t.text, background: t.pill, borderColor: t.divider }}><option value="all">All competitions</option>{seasons.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div>
+    {ordered.length ? <TeamFixtureList matches={ordered} teams={state.teams} teamId={state.team.id} t={t} /> : <p className="tl-profile-empty" style={{ color: t.dim }}>No fixtures for this selection.</p>}
   </Card>;
 }
 

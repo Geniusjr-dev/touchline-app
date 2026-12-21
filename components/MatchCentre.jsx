@@ -67,13 +67,6 @@ function goalTypeName(goalType) {
   return null;
 }
 
-function breakClock(match) {
-  const duration = Number(match.matchDurationMinutes || 90);
-  const extraTime = Number(match.extraTimeMinutes || 30);
-  const minute = match.status === "et_ht" ? duration + extraTime / 2 : duration / 2;
-  return `${minute}:00`;
-}
-
 function matchDateLabel(dateKey, kickoff) {
   if (!dateKey) return kickoff || "Date to be confirmed";
   const matchDate = new Date(`${dateKey}T12:00:00`);
@@ -353,8 +346,8 @@ export default function MatchCentre({ id }) {
                 ? <span className="match-centre-score" style={{ color: t.text, fontSize: 12, fontWeight: 700, textTransform: "uppercase", overflowWrap: "anywhere" }}>{m.status}</span>
               : <span className="match-centre-score flex items-center gap-1.5" style={{ color: t.text, fontSize: "clamp(27px, 7vw, 36px)", fontWeight: 700, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{hs} <span style={{ color: t.dim }}>-</span> {as}</span>}
             {countdownLabel && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 650, marginTop: 4 }}>{countdownLabel}</span>}
-            {m.status === "ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Half time · {breakClock(m)}</span>}
-            {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break · {breakClock(m)}</span>}
+            {m.status === "ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Half time</span>}
+            {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break</span>}
             {(m.status === "live" || m.status === "et_live") && <LiveMatchClock match={m} theme={t} announcedStoppage={announcedStoppage} />}
             {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
             {ended && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>{m.shootout ? `Pen ${m.shootout.home} - ${m.shootout.away}` : penalties ? `Penalties live: ${penalties.homeScore} - ${penalties.awayScore}` : m.status === "awarded" ? "Awarded result" : "Full time"}</span>}

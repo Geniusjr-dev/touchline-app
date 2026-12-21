@@ -1,4 +1,5 @@
 "use client";
+import fixtureStyles from "./FixtureRefinement.module.css";
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import Link from "next/link";
 import CompetitionLink from "@/components/CompetitionLink";
@@ -70,7 +71,7 @@ function MatchRow({ m, teams, t, now }) {
     ? { ...teamNameStyle, color: t.dim, textDecoration: "line-through" }
     : teamNameStyle;
   return (
-    <div className="fixture-match-row relative grid items-center">
+    <div className={`fixture-match-row relative grid items-center ${fixtureStyles.homeRow}`}>
       <Link
         href={`/match/${m.id}`}
         onPointerEnter={warmMatch}
@@ -87,7 +88,7 @@ function MatchRow({ m, teams, t, now }) {
       <div className="fixture-status-slot relative z-10 pointer-events-none"><StatusChip m={m} t={t} now={now} /></div>
       <div className="relative z-10 flex items-center justify-end min-w-0 pointer-events-none" style={{ gap: 5 }}>
         <span className="fixture-team-name min-w-0 text-right" style={nameStyle(m.home)}>{homeName}</span>
-        <Crest color={h.color} logo={h.logoUrl} label={homeName} size={24} ring={t.divider} />
+        <Crest color={h.color} logo={h.logoUrl} label={homeName} size={27} ring={t.divider} />
       </div>
       <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 text-center min-w-0 pointer-events-none">
         {showScore
@@ -96,7 +97,7 @@ function MatchRow({ m, teams, t, now }) {
         {m.shootout && <span className="fixture-score-status" style={{ color: t.dim }}>PEN</span>}
       </div>
       <div className="relative z-10 flex items-center justify-start min-w-0 pointer-events-none" style={{ gap: 5 }}>
-        <Crest color={a.color} logo={a.logoUrl} label={awayName} size={24} ring={t.divider} />
+        <Crest color={a.color} logo={a.logoUrl} label={awayName} size={27} ring={t.divider} />
         <span className="fixture-team-name min-w-0 text-left" style={nameStyle(m.away)}>{awayName}</span>
       </div>
       {m.status === "scheduled" && (
@@ -127,7 +128,7 @@ function Group({ c, teams, t, now }) {
     {showSeason && <span className="fixture-season-label" style={{ color: t.dim }}>· {season}</span>}
   </>;
   return (
-    <section className="fixture-group" style={{ background: t.card, borderColor: t.divider }} aria-label={heading}>
+    <section className={`fixture-group ${fixtureStyles.homeGroup}`} style={{ background: t.card, borderColor: t.divider }} aria-label={heading}>
       <div className="fixture-group-header" style={{ background: t.groupHead }}>
         {href ? <CompetitionLink competitionId={c.id} href={href} aria-label={`Open ${heading}`} title={heading} className="fixture-competition-link">{title}</CompetitionLink>
           : <div className="fixture-competition-link" title={heading}>{title}</div>}

@@ -693,12 +693,14 @@ html:has(.touchline-bottom-nav) { scroll-padding-bottom: var(--tl-nav-clearance)
 .tl-profile-section-head select { border: 1px solid; border-radius: 9px; min-height: 38px; max-width: 100%; padding: 4px 8px; font-size: 12px; }
 .tl-profile-avatar { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; background: #eef1ef; color: #bac4be; }
 .tl-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.tl-profile-person { display: flex; align-items: center; gap: 9px; padding: 8px 13px; min-height: 58px; border-bottom: 1px solid; }
-.tl-profile-person:last-child { border-bottom: 0; }
-.tl-profile-person-name { font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.tl-profile-squad-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 13px 6px; }
+.tl-profile-person { display: flex; align-items: center; gap: 10px; padding: 10px 13px; min-height: 60px; }
+.tl-profile-person-name { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .tl-profile-person-meta { font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
-.tl-profile-shirt { min-width: 27px; padding: 4px; border-radius: 6px; text-align: center; font-size: 12px; font-weight: 650; }
-.tl-profile-age { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; }
+.tl-profile-shirt { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tl-profile-age, .tl-profile-squad-age { flex: 0 0 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.tl-profile-squad-age { font-size: var(--type-caption); }
+.tl-profile-age { font-size: var(--type-body); }
 .tl-profile-club { display: flex; align-items: center; gap: 10px; padding: 13px; }
 .tl-profile-club strong, .tl-profile-club small { display: block; }
 .tl-profile-club strong { font-size: 14px; font-weight: 650; }

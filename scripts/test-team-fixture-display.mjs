@@ -37,7 +37,7 @@ assert.equal(display({ ...normal, abandoned: true }, 'a').showStatus, true);
 assert.equal(display({ ...normal, status: 'awarded' }, 'a').outcome, 'W');
 assert.equal(display({ ...normal, status: 'awarded' }, 'a').showStatus, true);
 assert.equal(display({ ...normal, status: 'scheduled', time: null }, 'a').scoreText, 'TBD');
-assert.equal(competition({ competitionName: 'IMEC', seasonLabel: '2026/2027' }), 'IMEC · 2026/2027');
+assert.equal(competition({ competitionName: 'IMEC', seasonLabel: '2026/2027' }), 'IMEC 2026/2027');
 assert.equal(competition({ competitionName: 'Bowmarie Gala 2026', seasonLabel: '2026' }), 'Bowmarie Gala 2026');
 const lum = str => {
   const rgb = str.slice(1).match(/../g).map(h => parseInt(h, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);

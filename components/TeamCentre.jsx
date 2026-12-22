@@ -287,7 +287,7 @@ function TeamMatchLine({ match, teams, t, large = false }) {
 function Table({ state, t }) {
   const [view, setView] = useState("full");
   const competition = state.tableCompetition;
-  const title = competition ? [competition.name, competition.sub, competition.groupNumber > 0 ? `Group ${String.fromCharCode(64 + competition.groupNumber)}` : null].filter(Boolean).join(" · ") : "Standings";
+  const title = competition ? [[competition.name, competition.sub].filter(Boolean).join(" "), competition.groupNumber > 0 ? `Group ${String.fromCharCode(64 + competition.groupNumber)}` : null].filter(Boolean).join(" - ") : "Standings";
   return <><Card t={t}><SectionTitle t={t}>{title}</SectionTitle></Card><StandingsControls view={view} onChange={setView} t={t} />{state.table.length ? <StandingsCard rows={state.table} view={view} t={t} highlightIds={[state.team.id]} /> : <Card t={t}><p className="tl-profile-empty" style={{ color: t.dim }}>No standings available for this club.</p></Card>}</>;
 }
 
@@ -330,13 +330,13 @@ function Squad({ state, t }) {
       <p className="tl-profile-note" style={{ color: t.dim }}>Current squad ({state.players.length} players)</p>
       {state.team.coach && (
         <Card t={t}>
-          <div className="flex justify-between px-4 pt-4"><strong style={{ fontSize: "var(--type-emphasis)" }}>Coach</strong><span style={{ color: t.dim, fontSize: "var(--type-caption)" }}>Age</span></div>
+          <div className="tl-profile-squad-head"><strong style={{ fontSize: "var(--type-emphasis)" }}>Coach</strong><span className="tl-profile-squad-age" style={{ color: t.dim }}>Age</span></div>
           <PersonRow person={state.team.coach} t={t} />
         </Card>
       )}
       {grouped.map(([name, players]) => (
         <Card t={t} key={name}>
-          <div className="flex justify-between px-4 pt-4"><strong style={{ fontSize: "var(--type-emphasis)" }}>{name}</strong><span style={{ color: t.dim, fontSize: "var(--type-caption)" }}>Age</span></div>
+          <div className="tl-profile-squad-head"><strong style={{ fontSize: "var(--type-emphasis)" }}>{name}</strong><span className="tl-profile-squad-age" style={{ color: t.dim }}>Age</span></div>
           {players.map((player) => <PersonRow key={player.id} person={player} t={t} player />)}
         </Card>
       ))}
@@ -348,11 +348,12 @@ function Squad({ state, t }) {
 function PersonRow({ person, t, player = false }) {
   const age = playerAge(person.dateOfBirth);
   const content = <><ProfileAvatar src={person.photoUrl} size={36} />
-      <div className="min-w-0 flex-1"><strong className="tl-profile-person-name">{person.name}</strong>
-        <div className="tl-profile-person-meta" style={{ color: t.dim }}>{[person.country ? `${flagFor(person.country)} ${person.country}` : null, player ? person.position : null].filter(Boolean).join(" · ")}</div></div>
-      {player && person.number != null && <span className="tl-profile-shirt" style={{ color: t.dim, background: t.pill }}>{person.number}</span>}
-      <span className="tl-profile-age" style={{ color: t.dim }}>{age ?? ""}</span>{player && <ChevronRight size={16} color={t.dim} />}</>;
-  return player ? <Link href={`/player/${person.id}`} className="tl-profile-person" style={{ borderColor: t.divider }}>{content}</Link> : <div className="tl-profile-person" style={{ borderColor: t.divider }}>{content}</div>;
+      <div className="min-w-0 flex-1">
+        <strong className="tl-profile-person-name">{player && person.number != null && person.number !== "" && <span className="tl-profile-shirt" style={{ color: t.dim }}>{person.number}{" "}</span>}{person.name}</strong>
+        {person.country && <div className="tl-profile-person-meta" style={{ color: t.dim }}>{flagFor(person.country)} {person.country}</div>}
+      </div>
+      <span className="tl-profile-age" style={{ color: t.text }} aria-label={age == null ? "Age not recorded" : `Age ${age}`}>{age ?? ""}</span></>;
+  return player ? <Link href={`/player/${person.id}`} className="tl-profile-person">{content}</Link> : <div className="tl-profile-person">{content}</div>;
 }
 
 function Trophies({ state, t }) {
@@ -387,7 +388,7 @@ function Trophies({ state, t }) {
               return (
                 <div key={placement} className="grid grid-cols-[2rem_1fr] gap-3 px-4 py-3">
                   <span className="text-center font-bold tabular-nums" style={{ color: t.dim }}>{entries.length}</span>
-                  <div><span className="font-semibold">{placement}</span>{seasons.length > 0 && <span style={{ color: t.dim }}> ({seasons.join(" · ")})</span>}</div>
+                  <div><span className="font-semibold">{placement}</span>{seasons.length > 0 && <span style={{ color: t.dim }}> ({seasons.join(", ")})</span>}</div>
                 </div>
               );
             })}

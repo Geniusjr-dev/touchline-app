@@ -122,10 +122,10 @@ function Group({ c, teams, t, now }) {
     <CompetitionMark competition={c} t={t} />
     <span className="fixture-competition-name" style={{ color: t.text }}>{c.name}</span>
     {c.stage && <span className="fixture-stage-label" style={{ color: t.dim }}>
-      <span aria-hidden="true" className="fixture-stage-full">· {c.stage}</span>
-      <span aria-hidden="true" className="fixture-stage-short">· {shortStageLabel(c.stage)}</span>
+      <span aria-hidden="true" className="fixture-stage-full">- {c.stage}</span>
+      <span aria-hidden="true" className="fixture-stage-short">- {shortStageLabel(c.stage)}</span>
     </span>}
-    {showSeason && <span className="fixture-season-label" style={{ color: t.dim }}>· {season}</span>}
+    {showSeason && <span className="fixture-season-label" style={{ color: t.dim }}>{season}</span>}
   </>;
   return (
     <section className={`fixture-group ${fixtureStyles.homeGroup}`} style={{ background: t.card, borderColor: t.divider }} aria-label={heading}>

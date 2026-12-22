@@ -73,7 +73,7 @@ function goalTypeName(goalType) {
 function matchDateLabel(dateKey, kickoff) {
   if (!dateKey) return kickoff || "Date to be confirmed";
   const matchDate = new Date(`${dateKey}T12:00:00`);
-  if (Number.isNaN(matchDate.getTime())) return [dateKey, kickoff].filter(Boolean).join(" · ");
+  if (Number.isNaN(matchDate.getTime())) return [dateKey, kickoff].filter(Boolean).join(" ");
   const today = new Date();
   today.setHours(12, 0, 0, 0);
   const difference = Math.round((matchDate.getTime() - today.getTime()) / 86400000);
@@ -84,7 +84,7 @@ function matchDateLabel(dateKey, kickoff) {
       : difference === -1
         ? "Yesterday"
         : matchDate.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: matchDate.getFullYear() === today.getFullYear() ? undefined : "numeric" });
-  return [day, kickoff].filter(Boolean).join(" · ");
+  return [day, kickoff].filter(Boolean).join(" ");
 }
 
 function matchCountdownLabel(dateKey) {
@@ -126,7 +126,7 @@ function LiveMatchClock({ match, theme, announcedStoppage }) {
   return (
     <span className="inline-flex items-center gap-1.5" style={{ color: theme.red, fontSize: "var(--type-caption)", fontWeight: 700, marginTop: 3 }}>
       <span className="inline-block rounded-full" style={{ width: 6, height: 6, background: theme.red }} />
-      {match.status === "et_live" ? "ET " : ""}{formatMatchClock(match, clockNow)}{announcedStoppage ? ` · +${announcedStoppage} added` : ""}
+      {match.status === "et_live" ? "ET " : ""}{formatMatchClock(match, clockNow)}{announcedStoppage ? ` (+${announcedStoppage} added)` : ""}
     </span>
   );
 }
@@ -354,7 +354,7 @@ export default function MatchCentre({ id }) {
             {m.status === "et_ht" && <span style={{ color: t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4 }}>Extra-time break</span>}
             {(m.status === "live" || m.status === "et_live") && <LiveMatchClock match={m} theme={t} announcedStoppage={announcedStoppage} />}
             {m.abandoned && <span className="mt-1 text-sm font-bold" style={{ color: t.dim }}>Abandoned</span>}
-            {(penalties || ended) && <span aria-live="polite" style={{ color: penalties?.phase === "live" ? t.green : t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4, textAlign: "center", lineHeight: 1.3 }}>{penalties?.message || (m.status === "awarded" ? "Awarded result" : "Full time")}</span>}
+            {(penalties || ended) && <span aria-live="polite" style={{ color: penalties?.phase === "live" ? t.green : t.dim, fontSize: "var(--type-body)", fontWeight: 700, marginTop: 4, textAlign: "center", lineHeight: 1.3 }}>{penalties?.message.replace(" · ", ": ") || (m.status === "awarded" ? "Awarded result" : "Full time")}</span>}
           </div>
           <MatchHeaderTeam id={m.away} team={a} color={awayKitColor} t={t} eliminated={Boolean(loser && loser === m.away)} />
         </div>
@@ -813,7 +813,7 @@ function FactsPreview({ t, m, d, h, a }) {
 function MatchInformation({ t, m, separated }) {
   const hasVenue = Boolean(m.venueName || m.venueLocation || m.venueCapacity || m.venueSurface || m.weather);
   const stage = matchStageLabel(m);
-  const competition = [m.compName || "Match", stage].filter(Boolean).join(" · ");
+  const competition = [m.compName || "Match", stage].filter(Boolean).join(" - ");
   const capacity = Number(m.venueCapacity);
   const competitionHref = competitionPagePath({ id: m.competitionId, competitionType: m.competitionType, editionId: m.editionId });
   const cards = (
@@ -838,7 +838,7 @@ function MatchInformation({ t, m, separated }) {
             </div>
           )}
           {m.weather && <div style={{ height: 1, background: t.divider }} />}
-          {m.weather && <div className="px-4 py-3" style={{ color: t.text, fontSize: "var(--type-emphasis)" }}><b>Weather</b> <span style={{ color: t.dim }}>{m.weather}</span></div>}
+          {m.weather && <div className="px-4 py-3" style={{ color: t.text, fontSize: "var(--type-emphasis)" }}><b>Weather</b> <span style={{ color: t.dim }}>{String(m.weather).replace(/\s*·\s*/g, ", ")}</span></div>}
         </Card>
       )}
 
@@ -1199,7 +1199,7 @@ function Commentary({ t, m, d, h, a }) {
     text: `${shootoutSummary(m) ? "End of playing time" : "Full-time"}: ${h.name} ${m.hs}-${m.as} ${a.name}.`,
   }] : [];
   const shootout = shootoutSummary(m);
-  const penaltyLines = shootout ? [{ sort: 900000002, m: "PEN", text: shootout.phase === "complete" ? `Shootout complete. ${h.name} ${shootout.home}-${shootout.away} ${a.name} on penalties.` : shootout.message }] : [];
+  const penaltyLines = shootout ? [{ sort: 900000002, m: "PEN", text: shootout.phase === "complete" ? `Shootout complete. ${h.name} ${shootout.home}-${shootout.away} ${a.name} on penalties.` : shootout.message.replace(" · ", ": ") }] : [];
   const lines = [...penaltyLines, ...eventLines, ...commentaryMilestones(m, h, a, halfScore, !d.events.some((event) => event.type === "half")), ...fullTimeLines]
     .filter((line) => line.text)
     .sort((x, y) => y.sort - x.sort);

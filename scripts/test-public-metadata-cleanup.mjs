@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { visibleFixtureCompetition } from "../lib/team-fixture-display.mjs";
+import { playerAge, squadPosition, profileSeasons } from "../lib/player-profile.mjs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const matchCentre = read("components/MatchCentre.jsx");
+const dateSource = matchCentre.match(/function matchDateLabel\(dateKey, kickoff\) \{[\s\S]*?\n\}/)[0];
+const dateLabel = runInNewContext("(" + dateSource + ")");
+const today = new Date();
+const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+assert.equal(dateLabel(date, "07:30"), "Today 07:30");
+assert.equal(dateLabel(date, null), "Today");
+assert.equal(dateLabel(null, "15:30"), "15:30");
+assert.equal(dateLabel(null, null), "Date to be confirmed");
+assert.equal(dateLabel("invalid", "07:30"), "invalid 07:30");
+assert.match(matchCentre, /const competition = \[m\.compName \|\| "Match", stage\]\.filter\(Boolean\)\.join\(" - "\)/);
+assert.match(matchCentre, /competitionPagePath\(\{ id: m\.competitionId/);
+assert.match(matchCentre, /announcedStoppage \? ` \(\+\$\{announcedStoppage\} added\)`/);
+assert.match(matchCentre, /penalties\?\.message\.replace\(" · ", ": "\)/);
+
+assert.equal(visibleFixtureCompetition({ competitionName: "Bowmarie Gala", seasonLabel: "2026" }), "Bowmarie Gala 2026");
+assert.equal(visibleFixtureCompetition({ competitionName: "IMEC 2026/2027", seasonLabel: "2026/2027" }), "IMEC 2026/2027");
+assert.equal(profileSeasons([{ competitionName: "IMEC", seasonLabel: "2026/2027", editionId: "edition" }])[0].label, "IMEC 2026/2027");
+
+const team = read("components/TeamCentre.jsx");
+const row = team.slice(team.indexOf("function PersonRow("), team.indexOf("function Trophies("));
+assert.ok(row.includes('href={`/player/${person.id}`}'));
+assert.ok(row.includes("playerAge(person.dateOfBirth)"));
+assert.ok(row.includes('person.country &&'));
+assert.ok(row.includes('person.number != null'));
+assert.ok(row.includes('age ?? ""'));
+assert.ok(!row.includes("person.position"), "Position belongs in the group heading and player profile, not every squad row");
+assert.ok(!row.includes("ChevronRight"), "The entire player row remains the link");
+assert.ok(!row.includes("·"));
+assert.match(team, /squadPosition\(player\.position\) === name/);
+assert.equal(squadPosition("defender"), "Defenders");
+assert.equal(squadPosition("goalkeeper"), "Goalkeepers");
+assert.equal(playerAge(null), null);
+assert.equal(playerAge("2000-12-20", new Date("2026-12-22T12:00:00Z")), 26);
+assert.ok(!read("components/MatchesHome.jsx").includes("·"));
+assert.ok(!read("components/PlayerCentre.jsx").includes("·"));
+assert.match(read("components/PlayerCentre.jsx"), /\["Position", player\.position\]/);
+const css = read("app/globals.css");
+assert.match(css, /\.tl-profile-age, \.tl-profile-squad-age \{[^}]*text-align: right/);
+assert.doesNotMatch(css.match(/\.tl-profile-person \{[^}]*\}/)[0], /border-bottom/);
+console.log("Public metadata cleanup: match labels, squad headings, shirt numbers, known ages, player links, season labels and row styling passed.");

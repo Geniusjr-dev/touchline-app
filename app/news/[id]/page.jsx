@@ -1,6 +1,4 @@
 import NewsArticle from '@/components/NewsArticle';
-export const metadata = { title: "News" };
-
 export const dynamic = 'force-dynamic';
 export default async function Page({ params, searchParams }) {
   const { id } = await params;

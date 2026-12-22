@@ -23,35 +23,35 @@ const teamName = (teams, id) => teams[id]?.name || "TBD";
 const keyFor = (season) => season.id || "legacy";
 
 function TeamMark({ teams, id, t, size = 25 }) {
-  return <Crest size={size} logo={teams[id]?.logoUrl} label={teams[id]?.name} ring={t.divider} />;
+  return <Crest size={size} logo={teams[id]?.logoUrl} ring={t.divider} />;
 }
 
 function Standings({ season, t }) {
   const [view, setView] = useState("full");
   const groups = season.groupTables || [];
   const result = editionQualification(season);
-  if (!groups.length) return <Empty t={t}>No group table yet.</Empty>;
+  if (!groups.length) return <Empty t={t}>No group standings yet.</Empty>;
   const markerFor = (row) => qualificationMarker(result.status.get(row.id));
   return <div className="tl-standings-panel">
     <StandingsControls view={view} onChange={setView} t={t} />
     {groups.map(({ group, rows }) => <StandingsCard key={group} title={`Group ${String.fromCharCode(64 + group)}`} rows={rows} markerFor={markerFor} view={view} t={t} />)}
     {result.ranked.length > 0 && <StandingsCard title={result.wildcardRank && result.wildcardRank !== 3 ? `Best teams in position ${result.wildcardRank}` : "Best third-placed teams"} rows={result.ranked} markerFor={markerFor} view={view} t={t} />}
-    <div translate="no" className="tl-standings-legend" style={{ color: "var(--tl-color-dim)" }}><span style={{ background: "var(--tl-color-green)" }} />Qualification to {qualificationDisplayLabel(result.roundLabel)}</div>
-    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: "var(--tl-color-dim)" }}><span data-qualification="secondary" style={{ background: "var(--tl-color-yellow)" }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
+    <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span style={{ background: t.green }} />Qualification to {qualificationDisplayLabel(result.roundLabel)}</div>
+    {result.wanted > 0 && <div translate="no" className="tl-standings-legend" style={{ color: t.dim }}><span data-qualification="secondary" style={{ background: t.yellow }} />Possible qualification to {qualificationDisplayLabel(result.roundLabel)}</div>}
   </div>;
 }
 
 function FixtureSections({ matches, teams, t, now }) {
   return <div className="space-y-3">
     {fixtureStages(matches).map(({ title, matches }) => (
-      <section key={title} className="overflow-hidden rounded-xl pb-1" style={{ background: "var(--tl-color-card)", border: `1px solid var(--tl-color-divider)` }}>
+      <section key={title} className="overflow-hidden rounded-xl pb-1" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
         <h2 className="px-3 py-3 text-sm font-bold">{title}</h2>
         {matches.map((match, index) => <div key={match.id}>
           {(index === 0 || matches[index - 1].date !== match.date) && (
-            <h3 className="px-3 py-2 text-xs font-semibold" style={{ color: "var(--tl-color-dim)" }}>{dated(match.date)}</h3>
+            <h3 className="px-3 py-2 text-xs font-semibold" style={{ color: t.dim }}>{dated(match.date)}</h3>
           )}
           <CompetitionFixtureRow match={match} teams={teams} t={t} now={now} first={index === 0 || matches[index - 1].date !== match.date} />
-          {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: "var(--tl-color-dim)" }}>{match.decisionReason}</p>}
+          {match.abandoned && <p className="px-4 pb-2 text-center text-xs" style={{ color: t.dim }}>{match.decisionReason}</p>}
         </div>)}
       </section>
     ))}
@@ -72,7 +72,7 @@ function BracketMatch({ match, teams, t, label }) {
   const Card = match.projection ? "div" : Link;
   return <Card {...(match.projection ? {} : { href: `/match/${match.id}` })} aria-label={match.projection ? `Projected: ${description}` : description} title={description}
     className="flex flex-col items-center rounded-md border px-1 py-[3px] text-center leading-tight hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-    style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: "var(--tl-color-card)", borderColor: "var(--tl-color-divider)", borderStyle: match.projection ? "dashed" : "solid", color: "var(--tl-color-text)" }}>
+    style={{ width: BRACKET.cardWidth, height: BRACKET.cardHeight, background: t.card, borderColor: t.divider, borderStyle: match.projection ? "dashed" : "solid", color: t.text }}>
     <div className="grid w-full grid-cols-2 gap-0.5">
       {["home", "away"].map((side) => {
         const id = match[side];
@@ -81,13 +81,13 @@ function BracketMatch({ match, teams, t, label }) {
         return <div key={side} className="flex min-w-0 flex-col items-center gap-px">
           <TeamMark id={id} teams={teams} t={t} size={18} />
           <strong title={name} className={`block w-full truncate text-[10px] leading-[11px] font-semibold ${id && id === loser ? "line-through" : ""}`}
-            style={{ color: id && id === loser ? "var(--tl-color-dim)" : "var(--tl-color-text)" }}>{displayName}</strong>
+            style={{ color: id && id === loser ? t.dim : t.text }}>{displayName}</strong>
         </div>;
       })}
     </div>
     {scored && <span className="mt-0.5 text-[13px] font-semibold tabular-nums leading-none">{match.hs} - {match.as}</span>}
-    <span className="mt-0.5 block w-full truncate text-[9px] leading-[10px] tabular-nums" style={{ color: "var(--tl-color-dim)" }}>{metadata}</span>
-    {match.venueName && <span className="block w-full truncate text-[9px] leading-[10px]" title={match.venueName} style={{ color: "var(--tl-color-dim)" }}>{match.venueName}</span>}
+    <span className="mt-0.5 block w-full truncate text-[9px] leading-[10px] tabular-nums" style={{ color: t.dim }}>{metadata}</span>
+    {match.venueName && <span className="block w-full truncate text-[9px] leading-[10px]" title={match.venueName} style={{ color: t.dim }}>{match.venueName}</span>}
     {label && <span className={`mt-auto rounded px-1 py-px text-[9px] font-bold leading-none ${label === "FINAL" ? "bg-[#f5d86e] text-[#392c03]" : "bg-[#69bce8] text-[#12394d]"}`}>{label}</span>}
   </Card>;
 }
@@ -104,9 +104,9 @@ function Knockout({ matches, teams, t, finalTrophy }) {
     if (element) element.scrollLeft = Math.max(0, (element.scrollWidth - element.clientWidth) / 2);
   }, [width, hasMatches]);
 
-  if (!hasMatches) return <Empty t={t}>No knockout fixtures.</Empty>;
+  if (!hasMatches) return <Empty t={t}>No knockout matches yet.</Empty>;
   return <div ref={viewport} tabIndex={0} aria-label="Knockout bracket, scroll horizontally to see all rounds"
-    className="w-full min-w-0 overflow-x-auto rounded-xl" style={{ background: "var(--tl-color-card)", overscrollBehaviorX: "contain" }}>
+    className="w-full min-w-0 overflow-x-auto rounded-xl" style={{ background: t.card, overscrollBehaviorX: "contain" }}>
     <div style={{ width: "max-content", minWidth: "100%" }}>
       <div className="relative mx-auto" style={{ width, height }}>
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
@@ -114,11 +114,11 @@ function Knockout({ matches, teams, t, finalTrophy }) {
         </svg>
         <div className="absolute flex w-28 -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: centerX, bottom: height - centerY + BRACKET.cardHeight / 2 + 12 }}>
           {finalTrophy ? <Image src={finalTrophy} alt="IMEC trophy" width={255} height={320} unoptimized className="h-[52px] w-auto object-contain" />
-            : <Trophy aria-hidden="true" strokeWidth={1.4} className="h-[52px] w-[52px]" style={{ color: winner ? "#d7ae49" : "var(--tl-color-dim)", opacity: winner ? 1 : 0.48 }} />}
-          <span className="text-[12px] font-semibold" style={{ color: "var(--tl-color-dim)" }}>Champion</span>
+            : <Trophy aria-hidden="true" strokeWidth={1.4} className="h-[52px] w-[52px]" style={{ color: winner ? "#d7ae49" : t.dim, opacity: winner ? 1 : 0.48 }} />}
+          <span className="text-[12px] font-semibold" style={{ color: t.dim }}>Champion</span>
           {winner && <div className="flex w-full items-center justify-center gap-1"><TeamMark id={winner} teams={teams} t={t} size={19} /><strong className="truncate text-[10px]" title={teamName(teams, winner)}>{teamName(teams, winner)}</strong></div>}
         </div>
-        {!hasFinal && <span className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center text-[10px]" style={{ left: centerX, top: centerY, color: "var(--tl-color-dim)" }}>Final not scheduled</span>}
+        {!hasFinal && <span className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center text-[10px]" style={{ left: centerX, top: centerY, color: t.dim }}>Final not scheduled</span>}
         {entries.map(({ match, x, y, label }) => <div key={match.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: x, top: y }}>
           <BracketMatch match={match} teams={teams} t={t} label={label} />
         </div>)}
@@ -128,7 +128,7 @@ function Knockout({ matches, teams, t, finalTrophy }) {
 }
 
 function Empty({ t, children }) {
-  return <p className="rounded-lg p-6 text-center" style={{ background: "var(--tl-color-card)", color: "var(--tl-color-dim)" }}>{children}</p>;
+  return <p className="rounded-2xl p-6 text-center" style={{ background: t.card, color: t.dim }}>{children}</p>;
 }
 
 export default function TournamentCentre({ state, t, initialTab = "Group Tables", initialEdition = null, now = 0 }) {
@@ -137,7 +137,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
   const season = state.seasons.find((item) => keyFor(item) === selection) || state.seasons[0];
   const { competition, teams } = state;
   const statsProps = { t, competition, seasons: state.seasons.map(item => ({ ...item, id: keyFor(item) })), seasonId: keyFor(season), themeColor: competitionHeaderColour(competition.themeColor), onSeasonChange: setSelection };
-  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: "var(--tl-color-bg)", color: "var(--tl-color-text)" }}>
+  return <div className="touchline-public-shell min-h-screen pb-24" style={{ background: t.bg, color: t.text }}>
     <CompetitionHeader competition={competition} seasons={state.seasons} seasonKey={keyFor} seasonValue={keyFor(season)} onSeasonChange={setSelection}
       followId={competition.id} tabs={tabs} tab={tab} onTabChange={setTab} t={t} />
     <main className={`mx-auto px-2 py-2 ${tab === "Knockout" ? "max-w-[100rem]" : "max-w-4xl"}`}>
@@ -152,14 +152,14 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
         const decidingMatch = seasonFinal(item.matches);
         const champion = decidingMatch && matchWinner(decidingMatch);
         const runnerUp = decidingMatch && (champion === decidingMatch.home ? decidingMatch.away : decidingMatch.home);
-        return <article key={keyFor(item)} className="mb-3 rounded-lg p-4" style={{ background: "var(--tl-color-card)", border: `1px solid var(--tl-color-divider)` }}>
+        return <article key={keyFor(item)} className="mb-3 rounded-2xl p-4" style={{ background: t.card, border: `1px solid ${t.divider}` }}>
           <button type="button" className="flex w-full items-center justify-between gap-2 text-left font-extrabold" onClick={() => { setSelection(keyFor(item)); setTab(champion ? "Knockout" : "Group Tables"); }}>
             <span>{item.label}</span>
           </button>
           {champion ? <>
             <div className="mt-4 flex flex-wrap gap-5">{[[champion, "Winner"], [runnerUp, "Runner-up"]].map(([id, label]) =>
-              <Link key={label} href={`/team/${id}`} className="flex items-center gap-2"><TeamMark id={id} teams={teams} t={t} size={30} /><span><small className="block" style={{ color: "var(--tl-color-dim)" }}>{label}</small><strong>{teamName(teams, id)}</strong></span></Link>)}</div>
-          </> : <p className="mt-3 text-sm" style={{ color: "var(--tl-color-dim)" }}>Champion not confirmed.</p>}
+              <Link key={label} href={`/team/${id}`} className="flex items-center gap-2"><TeamMark id={id} teams={teams} t={t} size={30} /><span><small className="block" style={{ color: t.dim }}>{label}</small><strong>{teamName(teams, id)}</strong></span></Link>)}</div>
+          </> : <p className="mt-3 text-sm" style={{ color: t.dim }}>No confirmed champion yet.</p>}
         </article>;
       })}
     </main>
@@ -170,7 +170,7 @@ export default function TournamentCentre({ state, t, initialTab = "Group Tables"
 export function TournamentKnockout({ season, competition, teams, t }) {
   const projection = liveKnockout(season, competition);
   return <>
-    {projection.projected && <p className="mb-2 px-2 text-xs" style={{ color: "var(--tl-color-dim)" }}>Live projection: dashed fixtures are provisional until officially assigned.</p>}
+    {projection.projected && <p className="mb-2 px-2 text-xs" style={{ color: t.dim }}>Live projection: dashed fixtures are provisional until officially assigned.</p>}
     <Knockout key={season.id || "legacy"}
       matches={projection.matches}
       teams={teams} t={t}

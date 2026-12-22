@@ -3,22 +3,22 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState } from 
 
 export const THEMES = {
   dark: {
-    bg: "#0D1512", card: "#18221D", divider: "#303D35", text: "#F4F7F4", dim: "#BAC6BE",
-    faint: "#AEBBB3", tab: "#BEC9C2", pill: "#26332D", pillBorder: "#3D4C43", nav: "#18221D",
-    navText: "#BEC9C2", accent: "#A7D1B6", green: "#86D8A4", red: "#FF9297", yellow: "#F2D15B", warningText: "#F4D76F",
-    blue: "#9AC7FA", rateGreen: "#75C895", chip: "#29362F", seg: "#111B16", segActive: "#29362F",
-    groupHead: "#202D25", pitch1: "#1C3427", pitch2: "#213A2B", pitchLine: "rgba(255,255,255,0.18)",
-    disc: "#173321", drawPill: "#65736B", track: "#344039", hl: "#20382A", win: "#82CFA1", loss: "#EF8085",
-    page: "#0D1512",
+    bg: "#101211", card: "#1B1E1D", divider: "#2B302E", text: "#F5F5F5", dim: "#A3A7A5",
+    faint: "#A0A5A2", tab: "#A3A7A5", pill: "#292E2B", pillBorder: "#353B37", nav: "#1B1E1D",
+    navText: "#A3A7A5", accent: "#35C77A", green: "#3FC463", red: "#FF6565", yellow: "#F5C518", warningText: "#F5C518",
+    blue: "#1E9BF0", rateGreen: "#2FA85A", chip: "#292E2B", seg: "#141715", segActive: "#292E2B",
+    groupHead: "#1B1E1D", pitch1: "#1B1B1B", pitch2: "#202020", pitchLine: "rgba(255,255,255,0.11)",
+    disc: "#0E2C1A", drawPill: "#5B6069", track: "#2C2F33", hl: "#1C2A22", win: "#3FC463", loss: "#F04444",
+    page: "#101211",
   },
   light: {
-    bg: "#EEF1EF", card: "#FFFFFF", divider: "#DDE3DF", text: "#17231C", dim: "#515F56",
-    faint: "#56645B", tab: "#515F56", pill: "#E4EBE6", pillBorder: "#D0DAD3", nav: "#FFFFFF",
-    navText: "#515F56", accent: "#165638", green: "#22623C", red: "#A52334", yellow: "#D3A81D", warningText: "#705400",
-    blue: "#16558E", rateGreen: "#22623C", chip: "#E9EEEA", seg: "#E4EBE6", segActive: "#FFFFFF",
-    groupHead: "#F5F7F5", pitch1: "#22844F", pitch2: "#207C49", pitchLine: "rgba(255,255,255,0.30)",
-    disc: "#1C633D", drawPill: "#69756E", track: "#DDE4DF", hl: "#E4F0E7", win: "#22623C", loss: "#A52334",
-    page: "#EEF1EF",
+    bg: "#F3F4F5", card: "#FFFFFF", divider: "#E8E9EB", text: "#181818", dim: "#62676C",
+    faint: "#62676C", tab: "#62676C", pill: "#EAF0EC", pillBorder: "#E1E5E2", nav: "#FFFFFF",
+    navText: "#62676C", accent: "#006F40", green: "#13753C", red: "#B62B35", yellow: "#E8B90C", warningText: "#796000",
+    blue: "#075FB5", rateGreen: "#13753C", chip: "#F0F2F4", seg: "#E8E9EB", segActive: "#FFFFFF",
+    groupHead: "#FFFFFF", pitch1: "#0AA466", pitch2: "#07975E", pitchLine: "rgba(255,255,255,0.24)",
+    disc: "#1C6E38", drawPill: "#9CA1A9", track: "#E3E6EA", hl: "#E9F6EE", win: "#13753C", loss: "#B62B35",
+    page: "#F3F4F5",
   },
 };
 

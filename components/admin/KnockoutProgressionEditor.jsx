@@ -89,7 +89,7 @@ export default function KnockoutProgressionEditor({competition,teams=[],standalo
       <details style={{marginTop:12}}>
         <summary style={{cursor:"pointer",fontSize:13}}>Create new edition</summary>
         <p style={statusText}>Copies the teams and groups currently registered in this competition. Save the group registrations first.</p>
-        <Field label="Season label"><input style={input} value={label} onChange={e=>setLabel(e.target.value)} placeholder="Edition label"/></Field>
+        <Field label="Season label"><input style={input} value={label} onChange={e=>setLabel(e.target.value)} placeholder="2027/2028"/></Field>
         {!editions.length&&<label style={{display:"flex",gap:8,fontSize:12,margin:"10px 0"}}><input type="checkbox" checked={adopt} onChange={e=>setAdopt(e.target.checked)}/>Attach existing unassigned fixtures (first edition only)</label>}
         <button type="button" style={{...secondary,marginTop:8}} onClick={createEdition} disabled={busy}>Create edition</button>
       </details>

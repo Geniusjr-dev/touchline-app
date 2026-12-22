@@ -57,10 +57,10 @@ function StatSection({ title, t, children }) {
 function RankingCard({ title, records, valueKey, suffix = "", accent, kind, t, onOpen }) {
   const visible = records.slice(0, 3);
   return (
-    <button type="button" onClick={onOpen} className="block w-full rounded-lg overflow-hidden text-left active:opacity-75" style={{ background: "var(--tl-color-card)", border: `1px solid var(--tl-color-divider)`, minHeight: visible.length ? 174 : 56, paddingBottom: visible.length ? 7 : 0 }} aria-label={`View all ${title.toLowerCase()}`}>
+    <button type="button" onClick={onOpen} className="block w-full rounded-2xl overflow-hidden text-left active:opacity-75" style={{ background: t.card, border: `1px solid ${t.divider}`, minHeight: visible.length ? 174 : 56, paddingBottom: visible.length ? 7 : 0 }} aria-label={`View all ${title.toLowerCase()}`}>
       <div className="flex items-center justify-between" style={{ padding: "13px 16px 10px" }}>
         <h3 style={{ fontSize: "var(--type-emphasis)", margin: 0 }}>{title}</h3>
-        <span style={{ color: "var(--tl-color-faint)", fontSize: "var(--type-title)", lineHeight: 1 }}>›</span>
+        <span style={{ color: t.faint, fontSize: "var(--type-title)", lineHeight: 1 }}>›</span>
       </div>
       {visible.map((record, index) => (
         <div key={record.id} className="flex items-center gap-3" style={{ minHeight: 43, padding: "4px 16px" }}>
@@ -68,7 +68,7 @@ function RankingCard({ title, records, valueKey, suffix = "", accent, kind, t, o
           <span className="min-w-0" style={{ flex: 1 }}>
             <span className="block truncate" style={{ fontSize: "var(--type-body)" }}>{record.name}</span>
           </span>
-          <span className={index === 0 ? "rounded-full" : ""} style={{ minWidth: 40, textAlign: "center", background: index === 0 ? accent : "transparent", color: index === 0 ? contrastInk(accent) : "var(--tl-color-text)", padding: index === 0 ? "5px 8px" : "5px 2px", fontSize: "var(--type-body)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
+          <span className={index === 0 ? "rounded-full" : ""} style={{ minWidth: 40, textAlign: "center", background: index === 0 ? accent : "transparent", color: index === 0 ? contrastInk(accent) : t.text, padding: index === 0 ? "5px 8px" : "5px 2px", fontSize: "var(--type-body)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
         </div>
       ))}
     </button>
@@ -82,7 +82,7 @@ function StatRankingSheet({ title, records, valueKey, suffix = "", kind, t, comp
     ? records.filter((record) => record.positionGroup === positionFilter)
     : records;
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="touchline-public-shell fixed inset-0 overflow-y-auto" style={{ zIndex: 70, maxWidth: 480, margin: "0 auto", paddingBottom: 82, background: "var(--tl-color-bg)", color: "var(--tl-color-text)" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className="touchline-public-shell fixed inset-0 overflow-y-auto" style={{ zIndex: 70, maxWidth: 480, margin: "0 auto", paddingBottom: 82, background: t.bg, color: t.text }}>
       <header style={{ minHeight: 132, background: themeColor, color: "#FFFFFF" }}>
         <div className="relative flex items-center justify-center px-14" style={{ height: 68 }}>
           <button type="button" onClick={onClose} aria-label="Back to statistics" className="absolute left-3 flex items-center justify-center rounded-full" style={heroButton}>
@@ -97,32 +97,32 @@ function StatRankingSheet({ title, records, valueKey, suffix = "", kind, t, comp
         </div>
       </header>
 
-      <div className="flex items-center justify-between px-4" style={{ minHeight: 52, background: "var(--tl-color-card)", borderBottom: `1px solid var(--tl-color-divider)` }}>
+      <div className="flex items-center justify-between px-4" style={{ minHeight: 52, background: t.card, borderBottom: `1px solid ${t.divider}` }}>
         <h3 style={{ margin: 0, fontSize: "var(--type-subheading)" }}>{title}</h3>
         <ChevronDown size={19} color={t.text} />
       </div>
 
       {kind === "player" && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar" style={{ padding: "10px 12px", background: "var(--tl-color-card)", borderBottom: `1px solid var(--tl-color-divider)` }}>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar" style={{ padding: "10px 12px", background: t.card, borderBottom: `1px solid ${t.divider}` }}>
           {positionOptions.map(([value, label]) => (
-            <button key={value} type="button" onClick={() => setPositionFilter(value)} className="shrink-0 rounded-full" style={{ minHeight: 34, padding: "0 14px", border: `1px solid ${positionFilter === value ? "var(--tl-color-text)" : "var(--tl-color-pill-border)"}`, background: positionFilter === value ? "var(--tl-color-text)" : "var(--tl-color-card)", color: positionFilter === value ? "var(--tl-color-bg)" : "var(--tl-color-text)", fontSize: "var(--type-label)" }}>
+            <button key={value} type="button" onClick={() => setPositionFilter(value)} className="shrink-0 rounded-full" style={{ minHeight: 34, padding: "0 14px", border: `1px solid ${positionFilter === value ? t.text : t.pillBorder}`, background: positionFilter === value ? t.text : t.card, color: positionFilter === value ? t.bg : t.text, fontSize: "var(--type-label)" }}>
               {label}
             </button>
           ))}
         </div>
       )}
 
-      <div className="mx-2 my-3 rounded-lg overflow-hidden" style={{ background: "var(--tl-color-card)" }}>
-        {visibleRecords.length === 0 && <p className="p-4 text-center" style={{ color: "var(--tl-color-dim)" }}>No stats recorded.</p>}
+      <div className="mx-2 my-3 rounded-2xl overflow-hidden" style={{ background: t.card }}>
+        {visibleRecords.length === 0 && <p className="p-4 text-center" style={{ color: t.dim }}>No recorded statistics yet.</p>}
         {visibleRecords.map((record, index) => (
-          <Link href={`/${kind === "player" ? "player" : "team"}/${record.id}`} key={record.id} className="flex items-center gap-3" style={{ minHeight: 70, padding: "8px 14px", borderTop: index ? `1px solid var(--tl-color-divider)` : "none" }}>
-            <span className="shrink-0" style={{ width: 22, color: "var(--tl-color-text)", textAlign: "center", fontSize: "var(--type-body)" }}>{index + 1}</span>
+          <Link href={`/${kind === "player" ? "player" : "team"}/${record.id}`} key={record.id} className="flex items-center gap-3" style={{ minHeight: 70, padding: "8px 14px", borderTop: index ? `1px solid ${t.divider}` : "none" }}>
+            <span className="shrink-0" style={{ width: 22, color: t.text, textAlign: "center", fontSize: "var(--type-body)" }}>{index + 1}</span>
             {kind === "player" ? <span className="relative shrink-0"><PlayerPhoto player={record} size={42} t={t} />{record.team && <span className="absolute" style={{ right: -5, bottom: -2 }}><Crest color={record.team.color} logo={record.team.logoUrl} label={record.team.name} size={17} ring={t.card} /></span>}</span> : <Crest color={record.color} logo={record.logoUrl} label={record.name} size={42} ring={t.divider} />}
             <span className="min-w-0" style={{ flex: 1 }}>
               <span className="block truncate" style={{ fontSize: "var(--type-emphasis)" }}>{record.name}</span>
-              <span className="block truncate" style={{ color: "var(--tl-color-dim)", fontSize: "var(--type-label)", marginTop: 3 }}>{rankingDetail(record, valueKey, kind)}</span>
+              <span className="block truncate" style={{ color: t.dim, fontSize: "var(--type-label)", marginTop: 3 }}>{rankingDetail(record, valueKey, kind)}</span>
             </span>
-            <span style={{ minWidth: 48, textAlign: "right", color: "var(--tl-color-text)", fontSize: "var(--type-emphasis)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
+            <span style={{ minWidth: 48, textAlign: "right", color: t.text, fontSize: "var(--type-emphasis)" }}>{formatMetric(record[valueKey], valueKey)}{suffix}</span>
           </Link>
         ))}
       </div>
@@ -146,7 +146,7 @@ function rankingDetail(record, valueKey, kind) {
 export function PlayerPhoto({ player, size, t, light = false }) {
   if (!player.photoUrl && !light) return <ProfileAvatar size={size} />;
   const initials = player.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  return <span className="inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden" style={{ width: size, height: size, background: light ? "rgba(255,255,255,0.9)" : "var(--tl-color-chip)", color: light ? "#173227" : "var(--tl-color-text)", border: `1px solid ${light ? "rgba(255,255,255,0.72)" : "var(--tl-color-divider)"}`, fontSize: size * 0.28, fontWeight: 900 }}>{player.photoUrl ? <img src={player.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initials}</span>;
+  return <span className="inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden" style={{ width: size, height: size, background: light ? "rgba(255,255,255,0.9)" : t.chip, color: light ? "#173227" : t.text, border: `1px solid ${light ? "rgba(255,255,255,0.72)" : t.divider}`, fontSize: size * 0.28, fontWeight: 900 }}>{player.photoUrl ? <img src={player.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initials}</span>;
 }
 
 function rank(records, key, direction = "desc") {

@@ -60,9 +60,9 @@ function CompetitionFields({ values, setValues, editing, disabled }) {
   return (
     <fieldset disabled={disabled} className={styles.fieldset}>
       <div className={styles.formGrid}>
-        <Field label="Competition name"><input required value={values.name} onChange={change("name")} placeholder="Competition name" /></Field>
-        <Field label="Sub-label (optional)"><input value={values.sub} onChange={change("sub")} placeholder="Season or edition" /></Field>
-        <Field label="Country"><input value={values.country} onChange={change("country")} placeholder="Country" /></Field>
+        <Field label="Competition name"><input required value={values.name} onChange={change("name")} placeholder="Community Premier League" /></Field>
+        <Field label="Sub-label (optional)"><input value={values.sub} onChange={change("sub")} placeholder="2026 season" /></Field>
+        <Field label="Country"><input value={values.country} onChange={change("country")} placeholder="Ghana" /></Field>
         <Field label="Competition logo URL"><input type="url" value={values.logoUrl} onChange={change("logoUrl")} placeholder="https://..." /></Field>
         <AdminColourPicker label="Header colour" value={values.themeColor} onChange={themeColor => setValues(current => ({ ...current, themeColor }))} />
         <Field label="Format">
@@ -157,7 +157,7 @@ function Directory({ organizationId }) {
       <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search competitions" placeholder="Search competitions" value={search} onChange={event => setSearch(event.target.value)} /></label>
       {competitions && <span className={styles.muted}>{filtered.length} {filtered.length === 1 ? "competition" : "competitions"}</span>}
     </div>
-    {competitions === null ? (error ? <p role="alert" className={styles.muted}>Could not load competitions.</p> : <div className="tl-admin-skeleton" role="status" aria-label="Loading competitions"><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>) :
+    {competitions === null ? <p role="status" className={styles.muted}>{error ? "Competitions could not be loaded." : "Loading competitions..."}</p> :
       filtered.length === 0 ? <p className={styles.panel}>{search ? "No matching competitions." : "No competitions yet."}</p> :
       <div className={styles.directoryGrid}>
         {filtered.map(competition => <Link href={`/admin/competitions/${competition.id}`} className={styles.competitionCard} key={competition.id}>
@@ -204,7 +204,7 @@ function Detail({ id, organizationId }) {
   }, [id, organizationId]);
   return <div className={styles.workspace}>
     <BackLink />
-    {error ? <Notice error>{error}</Notice> : !snapshot ? <div className="tl-admin-skeleton" role="status" aria-label="Loading competition"><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>
+    {error ? <Notice error>{error}</Notice> : !snapshot ? <p role="status" className={styles.muted}>Loading competition...</p>
       : !snapshot.competition ? <p className={styles.panel}>This competition is not available in your current organisation.</p>
       : <DetailEditor initial={snapshot} organizationId={organizationId} />}
   </div>;

@@ -60,7 +60,7 @@ export default function ScheduledMatchEditor({ id }) {
       setValues(formValues(nextMatch));
       setError("");
     } catch (loadError) {
-      setError(loadError.message || "Could not load the match.");
+      setError(loadError.message || "The match could not be loaded.");
     }
   }, [activeOrganizationId, id]);
 
@@ -114,18 +114,18 @@ export default function ScheduledMatchEditor({ id }) {
   return (
     <div>
       <div className="flex items-center gap-3" style={{ marginBottom: 18 }}>
-        <Link href={backPath} aria-label="Back to competition matches" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--admin-card)", border: "1px solid var(--admin-divider)" }}><ChevronLeft size={20} /></Link>
-        <span><h1 style={{ fontSize: 20, margin: 0 }}>Edit scheduled match</h1><span className="block" style={{ color: "var(--admin-dim)", fontSize: 12, marginTop: 3 }}>Changes are allowed only before kick-off.</span></span>
+        <Link href={backPath} aria-label="Back to competition matches" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "#1B1D20", border: "1px solid #2A2C30" }}><ChevronLeft size={20} /></Link>
+        <span><h1 style={{ fontSize: 20, margin: 0 }}>Edit scheduled match</h1><span className="block" style={{ color: "#8E939B", fontSize: 12, marginTop: 3 }}>Changes are allowed only before kick-off.</span></span>
       </div>
 
       {!values && !error && <div className="touchline-skeleton" style={{ ...card, height: 260 }} />}
-      {error && !values && <div style={{ ...card, color: "var(--tl-color-red)" }}>{error}</div>}
-      {match && match.status !== "scheduled" && <div style={{ ...card, color: "var(--tl-color-warning-text)" }}>This match has already started and can no longer be edited or deleted from scheduling.</div>}
+      {error && !values && <div style={{ ...card, color: "#F04444" }}>{error}</div>}
+      {match && match.status !== "scheduled" && <div style={{ ...card, color: "#F5C518" }}>This match has already started and can no longer be edited or deleted from scheduling.</div>}
       {values && match?.status === "scheduled" && (
         <form onSubmit={save} style={card}>
-          <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "2px 0 18px", marginBottom: 16, borderBottom: "1px solid var(--admin-divider)" }}>
+          <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "2px 0 18px", marginBottom: 16, borderBottom: "1px solid #26282B" }}>
             <SelectedTeam team={selectedHome} fallback="Choose home team" />
-            <span style={{ color: "var(--admin-dim)", fontSize: 12, textAlign: "center" }}>vs</span>
+            <span style={{ color: "#6F757E", fontSize: 12, textAlign: "center" }}>vs</span>
             <SelectedTeam team={selectedAway} fallback="Choose away team" away />
           </div>
           <div style={formGrid}>
@@ -135,16 +135,16 @@ export default function ScheduledMatchEditor({ id }) {
             <Field label="Away team"><select value={values.awayId} onChange={(event) => set("awayId", event.target.value)} style={inp}><option value="">{isKnockout ? "TBD" : "Choose away team"}</option>{eligibleTeams.filter((team) => team.id !== values.homeId).map((team) => <option key={team.id} value={team.id}>{team.display_name || team.name}</option>)}</select></Field>
             <Field label="Match date"><input type="date" required value={values.matchDate} onChange={(event) => set("matchDate", event.target.value)} style={pickerInput} /></Field>
             <Field label="Kick-off time"><input type="time" required step="300" value={values.kickoff} onChange={(event) => set("kickoff", event.target.value)} style={pickerInput} /></Field>
-            <Field label="Round or stage"><input value={values.round} onChange={(event) => set("round", event.target.value)} placeholder="Round" style={inp} /></Field>
-            <Field label="Venue name"><input value={values.venueName} onChange={(event) => set("venueName", event.target.value)} placeholder="Venue name" style={inp} /></Field>
-            <Field label="Venue location"><input value={values.venueLocation} onChange={(event) => set("venueLocation", event.target.value)} placeholder="Town or district" style={inp} /></Field>
+            <Field label="Round or stage"><input value={values.round} onChange={(event) => set("round", event.target.value)} placeholder="Round 2" style={inp} /></Field>
+            <Field label="Venue name"><input value={values.venueName} onChange={(event) => set("venueName", event.target.value)} placeholder="Buya Community Park" style={inp} /></Field>
+            <Field label="Venue location"><input value={values.venueLocation} onChange={(event) => set("venueLocation", event.target.value)} placeholder="Buya, Kpandai District" style={inp} /></Field>
             <Field label="Venue capacity"><input type="number" min="0" value={values.venueCapacity} onChange={(event) => set("venueCapacity", event.target.value)} style={inp} /></Field>
             <Field label="Playing surface"><input value={values.venueSurface} onChange={(event) => set("venueSurface", event.target.value)} style={inp} /></Field>
-            <Field label="Weather"><input value={values.weather} onChange={(event) => set("weather", event.target.value)} placeholder="Weather conditions" style={inp} /></Field>
+            <Field label="Weather"><input value={values.weather} onChange={(event) => set("weather", event.target.value)} placeholder="27°C · Clear" style={inp} /></Field>
             <Field label="Referee"><input value={values.refereeName} onChange={(event) => set("refereeName", event.target.value)} style={inp} /></Field>
           </div>
-          {message && <div style={{ color: "var(--admin-accent)", fontSize: 12, marginTop: 12 }}>{message}</div>}
-          {error && <div style={{ color: "var(--tl-color-red)", fontSize: 12, marginTop: 12 }}>{error}</div>}
+          {message && <div style={{ color: "#4FC263", fontSize: 12, marginTop: 12 }}>{message}</div>}
+          {error && <div style={{ color: "#F04444", fontSize: 12, marginTop: 12 }}>{error}</div>}
           <div className="flex items-center flex-wrap" style={{ gap: 10, marginTop: 16 }}><button type="submit" disabled={busy} style={btn}>{busy ? "Saving..." : "Save changes"}</button><button type="button" disabled={busy} onClick={remove} style={dangerBtn}>Delete scheduled match</button></div>
         </form>
       )}
@@ -160,11 +160,11 @@ function SelectedTeam({ team, fallback, away = false }) {
   </span>;
 }
 
-function Field({ label, children }) { return <label style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ color: "var(--admin-dim)", fontSize: 12 }}>{label}</span>{children}</label>; }
+function Field({ label, children }) { return <label style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ color: "#8E939B", fontSize: 12 }}>{label}</span>{children}</label>; }
 
-const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: "var(--tl-radius-card)", padding: 16 };
+const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
 const formGrid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, alignItems: "end" };
-const inp = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, borderRadius: "var(--tl-radius-control)", border: "1px solid var(--admin-divider)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: 14, outline: "none" };
+const inp = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none" };
 const pickerInput = { ...inp, colorScheme: "dark", cursor: "pointer" };
-const btn = { padding: "10px 16px", borderRadius: "var(--tl-radius-control)", border: 0, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", cursor: "pointer" };
-const dangerBtn = { padding: "10px 16px", borderRadius: "var(--tl-radius-control)", border: "1px solid var(--admin-danger-line)", background: "var(--admin-danger-bg)", color: "var(--admin-danger-text)", cursor: "pointer" };
+const btn = { padding: "10px 16px", borderRadius: 9, border: 0, background: "#4FC263", color: "#07130B", cursor: "pointer" };
+const dangerBtn = { padding: "10px 16px", borderRadius: 9, border: "1px solid #5A2929", background: "#2A1A1A", color: "#F87070", cursor: "pointer" };

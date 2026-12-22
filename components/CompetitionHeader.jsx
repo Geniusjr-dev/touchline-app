@@ -26,7 +26,7 @@ export default function CompetitionHeader({ competition, seasons, seasonKey, sea
       <div className="tl-competition-toolbar">
         <Link href="/leagues" aria-label="Back to competitions" className="tl-competition-back"><ChevronLeft size={21} /></Link>
         <select aria-label="Season" value={seasonValue} onChange={(event) => onSeasonChange(event.target.value)} className="tl-competition-season">
-          {seasons.map((season) => <option key={seasonKey(season)} value={seasonKey(season)} style={{ background: "var(--tl-color-card)", color: "var(--tl-color-text)" }}>{season.label}</option>)}
+          {seasons.map((season) => <option key={seasonKey(season)} value={seasonKey(season)} style={{ background: t.card, color: t.text }}>{season.label}</option>)}
         </select>
         <FollowButton type="competition" id={followId} name={competition.name} logoUrl={competition.logoUrl} className="tl-competition-follow" />
       </div>

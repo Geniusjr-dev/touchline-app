@@ -47,10 +47,10 @@ export default function AdminReturnButton() {
         gap: 6,
         height: 34,
         padding: "0 12px",
-        background: "var(--tl-color-accent)",
+        background: t.accent,
         color: "#07130B",
-        border: `1px solid var(--tl-color-pill-border)`,
-        boxShadow: "var(--tl-shadow)",
+        border: `1px solid ${t.pillBorder}`,
+        boxShadow: "0 6px 20px rgba(0,0,0,0.32)",
         fontSize: 11.5,
       }}
     >

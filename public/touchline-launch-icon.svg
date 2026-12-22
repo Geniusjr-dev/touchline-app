@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <title>Touchline</title>
-  <rect width="192" height="192" rx="32" fill="#16452E"/>
-  <path d="M42 48h108v30h-42v78H78V78H42z" fill="#fff"/>
-  <path d="M138 108v48h-18v-48z" fill="#A7D1B6"/>
-</svg>

@@ -3,7 +3,7 @@ import { editionGroups } from "@/lib/admin-match-navigation.mjs";
 import { competitionLabel } from "@/lib/competition-name.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Trophy } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { createMatch, listAdminTournamentEditions, listAdminEditionTeams, listCompetitionTeams, listCompetitions, listMatches, listTeams } from "@/lib/db";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
@@ -157,9 +157,9 @@ export default function Matches() {
             </select>
           </Field>
           {(selectedHomeTeam || selectedAwayTeam) && (
-            <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "10px 0 16px", marginBottom: 10, borderBottom: "1px solid var(--admin-divider)" }}>
+            <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "10px 0 16px", marginBottom: 10, borderBottom: "1px solid #26282B" }}>
               <SelectedMatchTeam team={selectedHomeTeam} fallback="Choose home team" />
-              <span style={{ color: "var(--admin-dim)", fontSize: 12, textAlign: "center" }}>vs</span>
+              <span style={{ color: "#6F757E", fontSize: 12, textAlign: "center" }}>vs</span>
               <SelectedMatchTeam team={selectedAwayTeam} fallback="Choose away team" away />
             </div>
           )}
@@ -192,34 +192,34 @@ export default function Matches() {
           <details className="admin-optional-details">
             <summary>Optional public match details</summary>
             <div className="admin-optional-grid">
-              <Field label="Round or stage"><input value={matchRound} onChange={(event) => setMatchRound(event.target.value)} placeholder="Round" maxLength={80} style={inp} /></Field>
-              <Field label="Venue name"><input value={venueName} onChange={(event) => setVenueName(event.target.value)} placeholder="Venue name" maxLength={120} style={inp} /></Field>
-              <Field label="Venue location"><input value={venueLocation} onChange={(event) => setVenueLocation(event.target.value)} placeholder="Town or district" maxLength={160} style={inp} /></Field>
-              <Field label="Venue capacity"><input type="number" min="0" value={venueCapacity} onChange={(event) => setVenueCapacity(event.target.value)} placeholder="Capacity" style={inp} /></Field>
-              <Field label="Playing surface"><input value={venueSurface} onChange={(event) => setVenueSurface(event.target.value)} placeholder="Playing surface" maxLength={60} style={inp} /></Field>
-              <Field label="Weather"><input value={weather} onChange={(event) => setWeather(event.target.value)} placeholder="Weather conditions" maxLength={100} style={inp} /></Field>
+              <Field label="Round or stage"><input value={matchRound} onChange={(event) => setMatchRound(event.target.value)} placeholder="Round 2" maxLength={80} style={inp} /></Field>
+              <Field label="Venue name"><input value={venueName} onChange={(event) => setVenueName(event.target.value)} placeholder="Buya Community Park" maxLength={120} style={inp} /></Field>
+              <Field label="Venue location"><input value={venueLocation} onChange={(event) => setVenueLocation(event.target.value)} placeholder="Buya, Kpandai District" maxLength={160} style={inp} /></Field>
+              <Field label="Venue capacity"><input type="number" min="0" value={venueCapacity} onChange={(event) => setVenueCapacity(event.target.value)} placeholder="3000" style={inp} /></Field>
+              <Field label="Playing surface"><input value={venueSurface} onChange={(event) => setVenueSurface(event.target.value)} placeholder="Grass" maxLength={60} style={inp} /></Field>
+              <Field label="Weather"><input value={weather} onChange={(event) => setWeather(event.target.value)} placeholder="27°C · Clear" maxLength={100} style={inp} /></Field>
               <Field label="Referee"><input value={refereeName} onChange={(event) => setRefereeName(event.target.value)} placeholder="Referee's full name" maxLength={120} style={inp} /></Field>
             </div>
           </details>
           <button type="submit" style={btn}>Create match</button>
-          {selectedCompetition && selectedCompetition.competition_type !== "friendly" && eligibleTeams.length === 0 && <div style={{ color: "var(--tl-color-warning-text)", fontSize: 12, marginTop: 8 }}>No teams are registered for {selectedCompetition.competition_type === "tournament" ? "this group" : "this league"}. Configure them under Competitions first.</div>}
-          <div style={{ marginTop: 10 }}><Link href="/admin/competitions" style={{ color: "var(--admin-accent)", fontSize: 12, fontWeight: 700 }}>Manage competition formats and teams →</Link></div>
-          {err && <div style={{ color: "var(--tl-color-red)", fontSize: 13, marginTop: 8 }}>{err}</div>}
+          {selectedCompetition && selectedCompetition.competition_type !== "friendly" && eligibleTeams.length === 0 && <div style={{ color: "#F5C518", fontSize: 12, marginTop: 8 }}>No teams are registered for {selectedCompetition.competition_type === "tournament" ? "this group" : "this league"}. Configure them under Competitions first.</div>}
+          <div style={{ marginTop: 10 }}><Link href="/admin/competitions" style={{ color: "#4FC263", fontSize: 12, fontWeight: 700 }}>Manage competition formats and teams →</Link></div>
+          {err && <div style={{ color: "#F04444", fontSize: 13, marginTop: 8 }}>{err}</div>}
         </form>
       </div>}
 
-      {err && <div style={{ color: "var(--tl-color-red)", background: "var(--admin-danger-bg)", borderRadius: "var(--tl-radius-control)", padding: 10, fontSize: 13, marginBottom: 12 }}>{err}</div>}
+      {err && <div style={{ color: "#F04444", background: "#301719", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 12 }}>{err}</div>}
 
       <div>
         <div className="admin-section-title" style={{ ...h3, marginBottom: 10 }}>{role === "admin" ? "Matches by competition and season" : "Assigned matches by competition and season"}</div>
-        {matches.length === 0 && <div style={{ ...card, color: "var(--admin-dim)", fontSize: 14 }}>{role === "admin" ? "No matches recorded." : "No matches have been assigned to you."}</div>}
+        {matches.length === 0 && <div style={{ ...card, color: "#8E939B", fontSize: 14 }}>{role === "admin" ? "No matches yet." : "No matches have been assigned to you."}</div>}
         <div className="admin-competition-grid">
         {competitionGroups.map((competition) => {
           const scheduledCount = competition.matches.filter((match) => match.status === "scheduled").length;
           return (
-            <Link key={competition.id} href={`/admin/matches/competition/${competition.id}`} className="admin-competition-card w-full flex items-center" style={{ ...card, padding: "16px 18px", gap: 14, color: "var(--admin-text)", textAlign: "left", textDecoration: "none" }}>
-                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 36, height: 36, background: "var(--tl-color-pill)", color: "var(--admin-accent)", fontSize: 16 }}><Trophy size={18} aria-hidden="true" /></span>
-                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "var(--admin-dim)", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled{competition.competition_type === "tournament" ? " · Select season" : ""}</span></span>
+            <Link key={competition.id} href={`/admin/matches/competition/${competition.id}`} className="admin-competition-card w-full flex items-center" style={{ ...card, padding: "16px 18px", gap: 14, color: "#FFFFFF", textAlign: "left", textDecoration: "none" }}>
+                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 36, height: 36, background: "#22252A", color: "#4FC263", fontSize: 16 }}>🏆</span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "#8E939B", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled{competition.competition_type === "tournament" ? " · Select season" : ""}</span></span>
                 <ChevronRight size={22} color="#8E939B" />
             </Link>
           );
@@ -247,9 +247,9 @@ function preventManualPickerEntry(event) {
     event.currentTarget.showPicker();
   }
 }
-function Field({ label, children, className = "" }) { return <label className={className} style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}><span style={{ color: "var(--admin-dim)", fontSize: 13, fontWeight: 650 }}>{label}</span>{children}</label>; }
-const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: "var(--tl-radius-card)", padding: 16 };
+function Field({ label, children, className = "" }) { return <label className={className} style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}><span style={{ color: "#8E939B", fontSize: 13, fontWeight: 650 }}>{label}</span>{children}</label>; }
+const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
 const h3 = { fontSize: 15, fontWeight: 700, marginBottom: 12 };
-const inp = { width: "100%", padding: 10, borderRadius: "var(--tl-radius-control)", border: "1px solid var(--admin-divider)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: 14, outline: "none" };
+const inp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none" };
 const pickerInput = { ...inp, colorScheme: "dark", cursor: "pointer" };
-const btn = { padding: "10px 16px", borderRadius: "var(--tl-radius-control)", border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: "pointer" };
+const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: "pointer" };

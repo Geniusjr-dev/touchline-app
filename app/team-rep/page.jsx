@@ -6,6 +6,8 @@ import { useAuth } from "@/components/AuthProvider";
 import { getMatchLineups, listPlayers, saveMatchLineup } from "@/lib/db";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { supabase } from "@/lib/supabase";
+import LineupShirtNumbers from "@/components/admin/LineupShirtNumbers";
+import { lineupNumberError } from "@/lib/match-lineup-management.mjs";
 
 const positions = ["Goalkeeper", "Defender", "Midfielder", "Forward"];
 const input = "w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white";
@@ -103,7 +105,7 @@ function TeamWorkspace({ team }) {
     try {
       const { error: failure } = await supabase.rpc("save_team_rep_player", {
         p_team_id: team.id, p_player_id: editing?.id || null, p_name: values.get("name"),
-        p_number: values.get("number") ? Number(values.get("number")) : null,
+        p_number: null,
         p_position: values.get("position"),
       });
       if (failure) throw failure;
@@ -125,13 +127,12 @@ function TeamWorkspace({ team }) {
       <h3 className="text-lg font-bold">Squad</h3>
       <ul className="space-y-2">{players.map((player) => (
         <li key={player.id} className="flex items-center justify-between gap-3">
-          <span>{[player.number, player.name, player.position].filter((value) => value != null && value !== "").join(" · ")}</span>
+          <span>{[player.name, player.position].filter((value) => value != null && value !== "").join(" · ")}</span>
           <button type="button" disabled={saving} onClick={() => setEditing(player)} aria-label={`Edit ${player.name}`}>Edit</button>
         </li>
       ))}</ul>
       <form key={editing?.id || "new"} onSubmit={savePlayer} className="grid gap-3 sm:grid-cols-3">
         <label>Player name <input name="name" required maxLength={120} defaultValue={editing?.name} className={input} /></label>
-        <label>Shirt number <input name="number" type="number" min={1} max={99} defaultValue={editing?.number ?? ""} className={input} /></label>
         <label>Position <select name="position" required defaultValue={positions.includes(editing?.position) ? editing.position : ""} className={input}>
           <option value="">Select position</option>
           {positions.map((position) => <option key={position}>{position}</option>)}
@@ -171,6 +172,7 @@ function LineupForm({ matchId, teamId, players }) {
         formation: existing?.formation || DEFAULT_FORMATION,
         starters: Array.from({ length: 11 }, (_, i) => existing?.starters.find((player) => player.slotIndex === i)?.id || ""),
         substitutes: existing?.substitutes.map((player) => player.id) || [],
+        numbers: Object.fromEntries([...(existing?.starters || []), ...(existing?.substitutes || [])].map((player) => [player.id, String(player.number ?? "")])),
       });
     }).catch((error) => { if (current) { setFailed(true); setMessage(error.message); } });
     return () => { current = false; };
@@ -178,6 +180,8 @@ function LineupForm({ matchId, teamId, players }) {
 
   async function submit(event) {
     event.preventDefault();
+    const validation = lineupNumberError(lineup);
+    if (validation) { setFailed(true); setMessage(validation); return; }
     setBusy(true);
     setMessage("");
     setFailed(false);
@@ -226,6 +230,7 @@ function LineupForm({ matchId, teamId, players }) {
           }} /> {player.name}
         </label>)}
       </fieldset>
+      <LineupShirtNumbers lineup={lineup} squad={players} disabled={busy} onChange={(playerId, number) => setLineup((value) => ({ ...value, numbers: { ...value.numbers, [playerId]: number } }))} />
       <button className={button}>Submit starting line-up and bench</button>
     </fieldset>
     {message && <p role={failed ? "alert" : "status"}>{message}</p>}

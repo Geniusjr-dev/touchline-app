@@ -14,7 +14,9 @@ import JoinMatchInProgress, { ResyncMatchClock } from "@/components/admin/JoinMa
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin-workspace.mjs";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
-import { groupPlayersByPosition, playerPositionGroup } from "@/lib/playerPositions";
+import { groupPlayersByPosition } from "@/lib/playerPositions";
+import LineupShirtNumbers from "@/components/admin/LineupShirtNumbers";
+import { currentMatchLineup, lineupNumberError, lineupTapAction } from "@/lib/match-lineup-management.mjs";
 import {
   announcedStoppageMinutes,
   attributeMatchGoal,
@@ -26,6 +28,9 @@ import {
   getEvents,
   getMatchRaw,
   getMatchLineups,
+  getMatchPositionSwaps,
+  swapMatchPlayers,
+  recordLineupSubstitution,
   getMatchStats,
   listPlayers,
   listTeams,
@@ -136,6 +141,8 @@ export default function Scorer() {
   const [statsMessage, setStatsMessage] = useState("");
   const [lineups, setLineups] = useState({});
   const [savedLineups, setSavedLineups] = useState({});
+  const [positionSwaps, setPositionSwaps] = useState([]);
+  const [positionSwapsReady, setPositionSwapsReady] = useState(false);
   const [lineupBusy, setLineupBusy] = useState(null);
   const [lineupMessages, setLineupMessages] = useState({});
   const [homeKitColor, setHomeKitColor] = useState("");
@@ -162,12 +169,23 @@ export default function Scorer() {
           formation: lineup.formation || DEFAULT_FORMATION,
           starters,
           substitutes: lineup.substitutes.map((player) => player.id),
+          numbers: Object.fromEntries([...lineup.starters, ...lineup.substitutes].map((player) => [player.id, String(player.number ?? "")])),
         };
       });
       setSavedLineups(editable);
       setLineups(editable);
     } catch (lineupError) {
       setLineupMessages((current) => ({ ...current, general: lineupError.message || "Could not load the match lineups." }));
+    }
+  }, [id]);
+
+  const loadPositionSwaps = useCallback(async () => {
+    try {
+      setPositionSwaps(await getMatchPositionSwaps(id));
+      setPositionSwapsReady(true);
+    } catch (failure) {
+      setPositionSwapsReady(false);
+      setLineupMessages((current) => ({ ...current, general: failure.message || "Could not load live positions." }));
     }
   }, [id]);
 
@@ -231,6 +249,7 @@ export default function Scorer() {
     }
     load();
     loadLineups();
+    loadPositionSwaps();
     const firstTick = window.setTimeout(() => setNow(Date.now()), 0);
     const ticker = window.setInterval(() => setNow(Date.now()), 1000);
     let channel;
@@ -240,6 +259,7 @@ export default function Scorer() {
         .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: `id=eq.${id}` }, load)
         .on("postgres_changes", { event: "*", schema: "public", table: "match_statistics", filter: `match_id=eq.${id}` }, load)
         .on("postgres_changes", { event: "*", schema: "public", table: "match_lineups", filter: `match_id=eq.${id}` }, loadLineups)
+        .on("postgres_changes", { event: "*", schema: "public", table: "match_tactical_swaps", filter: `match_id=eq.${id}` }, loadPositionSwaps)
         .subscribe();
     }
     return () => {
@@ -247,7 +267,7 @@ export default function Scorer() {
       window.clearTimeout(firstTick);
       if (channel) supabase.removeChannel(channel);
     };
-  }, [id, load, loadLineups]);
+  }, [id, load, loadLineups, loadPositionSwaps]);
 
   useEffect(() => {
     if (!m) return;
@@ -283,6 +303,9 @@ export default function Scorer() {
   const managementLocked = fullTimeLocked || ["awarded", "cancelled", "postponed"].includes(m.status);
   const isRetrospective = m.operation_mode === "retrospective";
   const canRecord = ["live", "et_live"].includes(m.status) || (m.status === "ft" && !m.locked_at);
+  const canChangeLiveLineup = !isRetrospective && !managementLocked && ["live", "ht", "et_live", "et_ht"].includes(m.status);
+  const canCorrectSubstitution = m.status === "ft" && !m.locked_at && Boolean(m.reopened_at) && !matchAwaitingPenalties(m);
+  const canSubstitute = canChangeLiveLineup || (isRetrospective && canRecord && !managementLocked) || canCorrectSubstitution;
   const canCorrect = ["live", "ht", "et_live", "et_ht"].includes(m.status) || (m.status === "ft" && !m.locked_at);
   const canAttributeGoal = m.status === "ft" ? role === "admin" : canCorrect;
   const hasPublishedLineup = (teamId) => Boolean(savedLineups[teamId]?.starters?.some(Boolean) || savedLineups[teamId]?.substitutes?.length);
@@ -344,12 +367,13 @@ export default function Scorer() {
   }
 
   function beginEvent(type, side) {
-    if (!canRecord || busy) return;
+    if ((type === "sub" ? !canSubstitute : !canRecord) || busy) return;
     setError("");
     if (isRetrospective) {
       setPending({ type: "event_time", eventType: type, side });
       return;
     }
+    if (type === "sub") { setSubFor({ side }); return; }
     setPending({ type, side });
   }
 
@@ -599,15 +623,21 @@ export default function Scorer() {
   }
 
   async function saveSub(side, incomingPlayer, outgoingPlayer) {
-    const saved = await run(() => recordMatchEvent(id, {
-      type: "sub",
-      side,
-      player_id: incomingPlayer.id,
-      player: incomingPlayer.name,
-      assist: outgoingPlayer.name,
-      timing: typeof subFor === "object" ? subFor.timing : null,
-    }));
+    if (!canSubstitute || busy) return;
+    const saved = await run(() => recordLineupSubstitution(
+      id, side, incomingPlayer.id, outgoingPlayer.id, typeof subFor === "object" ? subFor.timing : null
+    ));
     if (saved) setSubFor(null);
+  }
+
+  async function saveLivePositionSwap(side, first, second) {
+    if (!canChangeLiveLineup || busy || !positionSwapsReady) return;
+    const teamId = sideTeamId(side);
+    await run(async () => {
+      const result = await swapMatchPlayers(id, teamId, first, second);
+      if (!result.error) await loadPositionSwaps();
+      return result;
+    });
   }
 
   function changeStat(key, value) {
@@ -634,12 +664,12 @@ export default function Scorer() {
   }
 
   function currentLineup(teamId) {
-    return lineups[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [] };
+    return lineups[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [], numbers: {} };
   }
 
   function changeFormation(teamId, formation) {
     setLineups((current) => {
-      const lineup = current[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [] };
+      const lineup = current[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [], numbers: {} };
       return { ...current, [teamId]: { ...lineup, formation } };
     });
     setLineupMessages((current) => ({ ...current, [teamId]: "" }));
@@ -678,12 +708,16 @@ export default function Scorer() {
     setLineupMessages((current) => ({ ...current, [teamId]: "" }));
   }
 
+  function changeShirtNumber(teamId, playerId, number) {
+    setLineups((current) => {
+      const lineup = current[teamId] || currentLineup(teamId);
+      return { ...current, [teamId]: { ...lineup, numbers: { ...lineup.numbers, [playerId]: number } } };
+    });
+    setLineupMessages((current) => ({ ...current, [teamId]: "" }));
+  }
+
   function swapStarterPositions(teamId, firstSlotIndex, secondSlotIndex) {
     if (firstSlotIndex === secondSlotIndex) return;
-    if (firstSlotIndex === 0 || secondSlotIndex === 0) {
-      setLineupMessages((current) => ({ ...current, [teamId]: "The goalkeeper position cannot be swapped with an outfield position." }));
-      return;
-    }
     const lineup = currentLineup(teamId);
     const starters = [...lineup.starters];
     [starters[firstSlotIndex], starters[secondSlotIndex]] = [starters[secondSlotIndex], starters[firstSlotIndex]];
@@ -692,13 +726,14 @@ export default function Scorer() {
   }
 
   function resetTeamLineup(teamId) {
-    const saved = savedLineups[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [] };
+    const saved = savedLineups[teamId] || { formation: DEFAULT_FORMATION, starters: Array(11).fill(null), substitutes: [], numbers: {} };
     setLineups((current) => ({
       ...current,
       [teamId]: {
         formation: saved.formation || DEFAULT_FORMATION,
         starters: [...(saved.starters || Array(11).fill(null))],
         substitutes: [...(saved.substitutes || [])],
+        numbers: { ...saved.numbers },
       },
     }));
     setLineupMessages((current) => ({ ...current, [teamId]: "Draft reset to the last published lineup." }));
@@ -724,43 +759,29 @@ export default function Scorer() {
     }
   }
 
-  function substitutionPools(side, beforeEvent = null) {
+  function matchLineupState(side, beforeEvent = null) {
     const teamId = sideTeamId(side);
-    const squad = squads[teamId] || [];
-    const lineup = savedLineups[teamId] || { starters: [], substitutes: [] };
-    const playerById = Object.fromEntries(squad.map((player) => [player.id, player]));
-    const onFieldIds = new Set((lineup.starters || []).filter(Boolean));
-    const availableSubstituteIds = new Set(lineup.substitutes || []);
-    const substitutions = events
-      .filter((event) => (
-        event.type === "sub"
-        && event.side === side
-        && (!beforeEvent || eventOrder(event, beforeEvent) <= 0)
-      ))
-      .sort(eventOrder);
-
-    substitutions.forEach((event) => {
-      const outgoingPlayer = squad.find((player) => (
-        onFieldIds.has(player.id)
-        && player.name.trim().toLowerCase() === String(event.assist || "").trim().toLowerCase()
-      ));
-      const incomingPlayer = event.player_id && playerById[event.player_id]
-        ? playerById[event.player_id]
-        : squad.find((player) => (
-          availableSubstituteIds.has(player.id)
-          && player.name.trim().toLowerCase() === String(event.player || "").trim().toLowerCase()
-        ));
-      if (outgoingPlayer) onFieldIds.delete(outgoingPlayer.id);
-      if (incomingPlayer && availableSubstituteIds.has(incomingPlayer.id)) {
-        availableSubstituteIds.delete(incomingPlayer.id);
-        onFieldIds.add(incomingPlayer.id);
-      }
-    });
-
+    const lineup = savedLineups[teamId];
+    const squad = (squads[teamId] || []).map((player) => ({ ...player, number: lineup?.numbers?.[player.id] || null }));
+    const swaps = positionSwaps.filter((swap) => swap.team_id === teamId);
+    const current = currentMatchLineup(lineup, squad, events, side, swaps, beforeEvent);
+    const byId = Object.fromEntries(squad.map((player) => [player.id, player]));
     return {
-      onFieldPlayers: squad.filter((player) => onFieldIds.has(player.id)),
-      availableSubstitutes: squad.filter((player) => availableSubstituteIds.has(player.id)),
+      ...current,
+      squad,
+      formation: lineup?.formation || DEFAULT_FORMATION,
+      onFieldPlayers: current.slots.map((playerId) => byId[playerId]).filter(Boolean),
+      availableSubstitutes: current.bench.map((playerId) => byId[playerId]).filter(Boolean),
     };
+  }
+
+  function substitutionPools(side, beforeEvent = null) {
+    return matchLineupState(side, beforeEvent);
+  }
+
+  function openLiveLineup(side) {
+    setLineupSide(side);
+    openSection("lineups");
   }
 
   function goalAttributionPools(goalEvent) {
@@ -881,7 +902,7 @@ export default function Scorer() {
       <div style={card}>
         <div style={label}>Lineups</div>
         <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-          Select each team’s starters and substitutes. Saving a team lineup publishes it immediately to the public match centre.
+          {m.status === "scheduled" ? "Select starters, substitutes and match shirt numbers. Saving publishes the starting lineup." : "Tap two players on the pitch to swap positions, or select a substitute and an on-field player to record a change."}
         </div>
         {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
         <div className="admin-workspace-tabs admin-lineup-tabs" role="group" aria-label="Select team lineup">
@@ -889,7 +910,17 @@ export default function Scorer() {
         </div>
         <div className="admin-lineup-editor">
           <div hidden={lineupSide !== "home"}>
-          <LineupTeamEditor
+          {m.status !== "scheduled" && hasPublishedLineup(m.home_id) ? (
+            <LiveLineupEditor
+              team={home}
+              state={matchLineupState("home")}
+              disabled={busy || !canChangeLiveLineup || !positionSwapsReady}
+              onSwap={(first, second) => saveLivePositionSwap("home", first, second)}
+              onSubstitute={(incomingId, outgoingId) => { setError(""); setSubFor({ side: "home", incomingId, outgoingId }); }}
+              onRetry={loadPositionSwaps}
+              ready={positionSwapsReady}
+            />
+          ) : <LineupTeamEditor
             team={home}
             squad={squads[m.home_id] || []}
             lineup={currentLineup(m.home_id)}
@@ -898,14 +929,25 @@ export default function Scorer() {
             message={lineupMessages[m.home_id]}
             onFormationChange={(formation) => changeFormation(m.home_id, formation)}
             onStarterChange={(slotIndex, playerId) => assignStarter(m.home_id, slotIndex, playerId)}
+            onNumberChange={(playerId, number) => changeShirtNumber(m.home_id, playerId, number)}
             onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.home_id, firstSlotIndex, secondSlotIndex)}
             onSubstituteChange={(playerId) => toggleSubstitute(m.home_id, playerId)}
             onReset={() => resetTeamLineup(m.home_id)}
             onSave={() => saveTeamLineup(m.home_id)}
-          />
+          />}
           </div>
           <div hidden={lineupSide !== "away"}>
-          <LineupTeamEditor
+          {m.status !== "scheduled" && hasPublishedLineup(m.away_id) ? (
+            <LiveLineupEditor
+              team={away}
+              state={matchLineupState("away")}
+              disabled={busy || !canChangeLiveLineup || !positionSwapsReady}
+              onSwap={(first, second) => saveLivePositionSwap("away", first, second)}
+              onSubstitute={(incomingId, outgoingId) => { setError(""); setSubFor({ side: "away", incomingId, outgoingId }); }}
+              onRetry={loadPositionSwaps}
+              ready={positionSwapsReady}
+            />
+          ) : <LineupTeamEditor
             team={away}
             squad={squads[m.away_id] || []}
             lineup={currentLineup(m.away_id)}
@@ -914,11 +956,12 @@ export default function Scorer() {
             message={lineupMessages[m.away_id]}
             onFormationChange={(formation) => changeFormation(m.away_id, formation)}
             onStarterChange={(slotIndex, playerId) => assignStarter(m.away_id, slotIndex, playerId)}
+            onNumberChange={(playerId, number) => changeShirtNumber(m.away_id, playerId, number)}
             onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.away_id, firstSlotIndex, secondSlotIndex)}
             onSubstituteChange={(playerId) => toggleSubstitute(m.away_id, playerId)}
             onReset={() => resetTeamLineup(m.away_id)}
             onSave={() => saveTeamLineup(m.away_id)}
-          />
+          />}
           </div>
         </div>
       </div>
@@ -999,7 +1042,7 @@ export default function Scorer() {
                     <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "#3a1616", color: "#F04444", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
                   </div>
                   <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#2B2110", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
-                  <button disabled={busy || !canRecord} onClick={() => beginEvent("sub", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canRecord ? 1 : 0.45 }}>Substitution</button>
+                  <button disabled={busy || !canSubstitute} onClick={() => beginEvent("sub", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canSubstitute ? 1 : 0.45 }}>Substitution</button>
                 </div>
               ))}
             </div>
@@ -1081,7 +1124,7 @@ export default function Scorer() {
               <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "#3a1616", color: "#F04444", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
             </div>
             <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#2B2110", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
-            <button disabled={busy || !canRecord} onClick={() => isRetrospective ? beginEvent("sub", side) : setSubFor(side)} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canRecord ? 1 : 0.45 }}>Substitution</button>
+            <button disabled={busy || !canSubstitute} onClick={() => { if (canChangeLiveLineup) openLiveLineup(side); else { setError(""); setSubFor({ side }); } }} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canSubstitute ? 1 : 0.45 }}>Substitution / positions</button>
           </div>
         ))}
       </div>}
@@ -1178,7 +1221,10 @@ export default function Scorer() {
         <SubForm
           side={typeof subFor === "string" ? subFor : subFor.side}
           team={(typeof subFor === "string" ? subFor : subFor.side) === "home" ? home : away}
-          pools={substitutionPools(typeof subFor === "string" ? subFor : subFor.side)}
+          pools={substitutionPools(typeof subFor === "string" ? subFor : subFor.side, subFor.timing ? { period: subFor.timing.period, elapsed_seconds: subFor.timing.elapsedSeconds, created_at: new Date().toISOString(), id: "~" } : null)}
+          initialIncomingId={subFor.incomingId}
+          initialOutgoingId={subFor.outgoingId}
+          error={error}
           busy={busy}
           onCancel={() => !busy && setSubFor(null)}
           onSave={saveSub}
@@ -1210,27 +1256,24 @@ function lineupValidationError(squad, lineup) {
   const starterIds = starters.filter(Boolean);
   if (starterIds.length !== 11) return `Select exactly 11 starters. ${starterIds.length} of 11 are currently selected.`;
   if (new Set(starterIds).size !== starterIds.length) return "A player cannot occupy more than one position.";
-  const playerById = Object.fromEntries(squad.map((player) => [player.id, player]));
-  const goalkeeper = playerById[starters[0]];
-  if (!goalkeeper || playerPositionGroup(goalkeeper.position) !== "goalkeeper") {
-    return "The goalkeeper position must contain a registered goalkeeper.";
-  }
-  const outfieldGoalkeeper = starters.slice(1).some((playerId) => playerPositionGroup(playerById[playerId]?.position) === "goalkeeper");
-  if (outfieldGoalkeeper) return "Goalkeepers cannot be assigned to outfield positions.";
-  return "";
+  const selected = [...starterIds, ...(lineup.substitutes || [])];
+  if (new Set(selected).size !== selected.length) return "A player cannot be selected twice.";
+  if (selected.some((id) => !squad.some((player) => player.id === id))) return "Every selected player must belong to the squad.";
+  return lineupNumberError(lineup);
 }
 
-function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onFormationChange, onStarterChange, onStarterSwap, onSubstituteChange, onReset, onSave }) {
+function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onFormationChange, onStarterChange, onStarterSwap, onSubstituteChange, onNumberChange, onReset, onSave }) {
   const [selectedSwapSlot, setSelectedSwapSlot] = useState(null);
   const [draggedSlot, setDraggedSlot] = useState(null);
   const starters = lineup.starters || Array(11).fill(null);
   const substitutes = lineup.substitutes || [];
   const formation = lineup.formation || DEFAULT_FORMATION;
   const slots = getFormationSlots(formation);
-  const playerById = Object.fromEntries(squad.map((player) => [player.id, player]));
+  const numberedSquad = squad.map((player) => ({ ...player, number: lineup.numbers?.[player.id] || null }));
+  const playerById = Object.fromEntries(numberedSquad.map((player) => [player.id, player]));
   const selectedStarterIds = starters.filter(Boolean);
-  const selectedSubstitutes = squad.filter((player) => substitutes.includes(player.id));
-  const reserves = squad.filter((player) => !selectedStarterIds.includes(player.id) && !substitutes.includes(player.id));
+  const selectedSubstitutes = numberedSquad.filter((player) => substitutes.includes(player.id));
+  const reserves = numberedSquad.filter((player) => !selectedStarterIds.includes(player.id) && !substitutes.includes(player.id));
   const validationError = lineupValidationError(squad, lineup);
   const success = /saved|published|reset/i.test(message || "");
 
@@ -1271,7 +1314,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       </select>
 
       <div style={{ color: "#8E939B", fontSize: "var(--type-badge)", lineHeight: 1.45, marginBottom: 8 }}>
-        Select any outfield player in any outfield position. Drag one starter onto another, or tap two starter circles, to swap them.
+        Select any player in any position. Drag one starter onto another, or tap two starter circles, to swap them.
       </div>
 
       <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(540px, 110vw, 580px)", maxHeight: 580, overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
@@ -1279,14 +1322,8 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
         {slots.map((slot) => {
           const playerId = starters[slot.index] || "";
           const player = playerById[playerId];
-          const options = squad.filter((candidate) => {
-            const correctRole = slot.index === 0
-              ? playerPositionGroup(candidate.position) === "goalkeeper"
-              : playerPositionGroup(candidate.position) !== "goalkeeper";
-            const available = candidate.id === playerId
-              || (!selectedStarterIds.includes(candidate.id) && !substitutes.includes(candidate.id));
-            return available && (correctRole || candidate.id === playerId);
-          });
+          const options = numberedSquad.filter((candidate) => candidate.id === playerId
+            || (!selectedStarterIds.includes(candidate.id) && !substitutes.includes(candidate.id)));
           return (
             <label
               key={`${formation}-${slot.index}`}
@@ -1356,6 +1393,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
         onPlayerAction={onSubstituteChange}
       />
 
+      <LineupShirtNumbers lineup={lineup} squad={squad} onChange={onNumberChange} disabled={disabled || busy} />
       {squad.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", padding: "12px 0" }}>Add players to this team’s squad before selecting a lineup.</div>}
       {validationError && <div role="alert" style={{ color: "#F5C518", fontSize: "var(--type-caption)", lineHeight: 1.4, marginTop: 10 }}>{validationError}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, 1.2fr)", gap: 8, marginTop: 12 }}>
@@ -1365,6 +1403,51 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       {message && <div role="status" style={{ color: success ? "#4FC263" : "#F04444", fontSize: "var(--type-caption)", marginTop: 8, lineHeight: 1.4 }}>{message}</div>}
     </section>
   );
+}
+
+function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSubstitute }) {
+  const [selected, setSelected] = useState(null);
+  const players = Object.fromEntries(state.squad.map((player) => [player.id, player]));
+  const slots = getFormationSlots(state.formation);
+  const activeSelection = state.slots.includes(selected) || state.bench.includes(selected) ? selected : null;
+  function choose(playerId) {
+    if (disabled || !playerId) return;
+    if (activeSelection === playerId) { setSelected(null); return; }
+    const action = lineupTapAction(activeSelection, playerId, state.slots, state.bench);
+    if (!action) { setSelected(playerId); return; }
+    setSelected(null);
+    if (action.type === "swap") onSwap(action.first, action.second);
+    else onSubstitute(action.incomingId, action.outgoingId);
+  }
+  const playerLabel = (player) => [player?.number, player?.name].filter(Boolean).join(" ");
+  return <section style={{ background: "var(--admin-inset, #0E0F11)", border: "1px solid var(--admin-border, #2A2C30)", borderRadius: 12, padding: 12, minWidth: 0 }}>
+    <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
+      <Badge t={team} size={28} />
+      <div><strong>{team.name}</strong><div style={{ fontSize: "var(--type-caption)", color: "var(--admin-muted, #8E939B)" }}>{state.slots.filter(Boolean).length} on pitch · {state.formation}</div></div>
+    </div>
+    <p style={{ fontSize: "var(--type-caption)", lineHeight: 1.5, marginBottom: 10 }}>
+      {activeSelection ? `${players[activeSelection]?.name || "Player"} selected. Tap another on-field player to swap, or select an unused substitute to make a change.` : "Tap two on-field players to swap positions. Tap an on-field player and an unused substitute, in either order, to substitute."}
+    </p>
+    {!ready && <button type="button" style={{ ...pill, marginBottom: 10, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)" }} onClick={onRetry}>Retry live lineup</button>}
+    <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(420px, 105vw, 530px)", overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
+      <PitchMarkings />
+      {slots.map((slot) => {
+        const playerId = state.slots[slot.index];
+        const player = players[playerId];
+        return <button key={slot.index} type="button" disabled={disabled || !player} onClick={() => choose(playerId)} aria-label={player ? playerLabel(player) + ", " + slot.label : slot.label + ", empty"} aria-pressed={Boolean(player && activeSelection === playerId)}
+          style={{ position: "absolute", zIndex: 2, left: `clamp(10%, ${slot.x}%, 90%)`, top: `${slot.y}%`, transform: "translate(-50%, -50%)", width: "min(105px, 19%)", minHeight: 44, textAlign: "center", color: "#fff", background: "transparent", opacity: !player ? .55 : 1 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "50%", fontWeight: 800, fontSize: "var(--type-label)", background: player ? team.color : "#164B37", color: player ? readableAdminTextColor(team.color) : "#fff", border: activeSelection === playerId && player ? "3px solid #E8FFEF" : "2px solid rgba(255,255,255,.5)", boxShadow: activeSelection === playerId && player ? "0 0 0 3px #4FC263" : "none" }}>{player?.number || slot.label}</span>
+          <span style={{ display: "block", background: "rgba(0,0,0,.6)", borderRadius: 4, marginTop: 4, fontSize: "var(--type-caption)", fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}>{player?.display_name || player?.name || "Vacant"}</span>
+        </button>;
+      })}
+    </div>
+    <div style={{ fontWeight: 750, marginBlock: "14px 8px" }}>Available substitutes ({state.bench.length})</div>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      {state.availableSubstitutes.map((player) => <button key={player.id} type="button" disabled={disabled} aria-pressed={activeSelection === player.id} onClick={() => choose(player.id)} style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: activeSelection === player.id ? "2px solid #4FC263" : "1px solid var(--admin-border, #3A3E44)", background: activeSelection === player.id ? "#14351D" : "var(--admin-inset, #161719)", color: activeSelection === player.id ? "#70DB82" : "var(--admin-text, #fff)", fontWeight: 650 }}>{playerLabel(player)}</button>)}
+    </div>
+    {!state.bench.length && <p style={{ color: "var(--admin-muted, #8E939B)", fontSize: "var(--type-caption)" }}>No unused announced substitutes remain.</p>}
+    {activeSelection && <button type="button" onClick={() => setSelected(null)} style={{ ...pill, marginTop: 10, background: "transparent", color: "var(--admin-text, #fff)" }}>Clear selection</button>}
+  </section>;
 }
 
 function LineupRoleGroup({ title, count, players, disabled, actionLabel, tone, emptyText, onPlayerAction }) {
@@ -1536,14 +1619,6 @@ function periodName(period) {
   if (period === 3) return "First half of extra time";
   if (period === 4) return "Second half of extra time";
   return "Current period";
-}
-
-function eventOrder(a, b) {
-  const aSeconds = a.elapsed_seconds ?? (a.minute == null ? 0 : a.minute * 60);
-  const bSeconds = b.elapsed_seconds ?? (b.minute == null ? 0 : b.minute * 60);
-  return Number(a.period || 1) - Number(b.period || 1)
-    || aSeconds - bSeconds
-    || new Date(a.created_at) - new Date(b.created_at);
 }
 
 function scorerEventMinute(event, match) {
@@ -1976,9 +2051,9 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
   );
 }
 
-function SubForm({ side, team, pools, busy, onCancel, onSave }) {
-  const [incomingId, setIncomingId] = useState("");
-  const [outgoingId, setOutgoingId] = useState("");
+function SubForm({ side, team, pools, busy, onCancel, onSave, initialIncomingId = "", initialOutgoingId = "", error = "" }) {
+  const [incomingId, setIncomingId] = useState(initialIncomingId);
+  const [outgoingId, setOutgoingId] = useState(initialOutgoingId);
   const incomingPlayer = pools.availableSubstitutes.find((player) => player.id === incomingId);
   const outgoingPlayer = pools.onFieldPlayers.find((player) => player.id === outgoingId);
   const canSubmit = Boolean(incomingPlayer && outgoingPlayer);
@@ -2007,6 +2082,7 @@ function SubForm({ side, team, pools, busy, onCancel, onSave }) {
             </optgroup>
           ))}
         </select>
+        {error && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>{error}</div>}
         {pools.onFieldPlayers.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>Save the starting eleven before recording a substitution.</div>}
         {pools.onFieldPlayers.length > 0 && pools.availableSubstitutes.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>No announced substitutes are available for this team.</div>}
         <div style={{ display: "flex", gap: 10, marginTop: 12 }}>

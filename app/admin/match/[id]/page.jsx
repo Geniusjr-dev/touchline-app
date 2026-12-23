@@ -16,7 +16,7 @@ import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { groupPlayersByPosition } from "@/lib/playerPositions";
 import LineupShirtNumbers from "@/components/admin/LineupShirtNumbers";
-import { currentMatchLineup, lineupNumberError, lineupTapAction } from "@/lib/match-lineup-management.mjs";
+import { currentMatchLineup, lineupEventOrder, lineupNumberError, lineupTapAction } from "@/lib/match-lineup-management.mjs";
 import {
   announcedStoppageMinutes,
   attributeMatchGoal,
@@ -1150,7 +1150,7 @@ export default function Scorer() {
           <div style={card}>
             <div style={label}>Recorded events</div>
             {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
-            {[...events].sort(eventOrder).map((event) => (
+            {[...events].sort(lineupEventOrder).map((event) => (
               <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} />
             ))}
           </div>
@@ -1158,7 +1158,7 @@ export default function Scorer() {
       {!isRetrospective && <div style={card}>
         <div style={label}>Event log</div>
         {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
-        {[...events].sort(eventOrder).map((event) => (
+        {[...events].sort(lineupEventOrder).map((event) => (
           <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} />
         ))}
       </div>}

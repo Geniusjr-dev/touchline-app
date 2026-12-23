@@ -681,14 +681,21 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 .tl-match-event-milestone { padding-block: 16px; }
 .tl-match-commentary-row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
   min-height: 58px;
-  padding: 14px 12px;
+  padding: 14px 14px;
   border: 1px solid;
   border-radius: 12px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
+}
+.tl-match-commentary-minute {
+  font-size: var(--type-body);
+  font-weight: 750;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .tl-match-commentary-text { min-width: 0; overflow-wrap: anywhere; }
 .tl-table-live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
@@ -996,3 +1003,27 @@ html[data-theme="light"] :is(.tl-analytics-notice,.tl-privacy-page) {
 .tl-join-event small { display:block; }
 .tl-join-edit { display:grid; gap:10px; padding:10px; border:1px solid var(--admin-divider); border-radius:8px; }
 @media (max-width:360px) { .tl-join-grid { grid-template-columns:1fr; } }
+
+/* The date rail stays fixed while adjacent matchdays slide inside the board. */
+.matches-board .fixture-day-viewport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-height: inherit;
+  overflow: hidden;
+  overflow: clip;
+}
+.fixture-day-panel {
+  grid-area: 1 / 1;
+  display: flow-root;
+  min-width: 0;
+  width: 100%;
+}
+.fixture-day-panel.is-adjacent { pointer-events: none; }
+.fixture-day-panel.is-moving { will-change: transform; }
+.fixture-day-panel.is-settling {
+  transition: transform 220ms cubic-bezier(.22, .7, .25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fixture-day-panel.is-settling { transition: none; }
+}

@@ -1,7 +1,7 @@
 "use client";
 import { isMatchInProgress } from "@/lib/shootout-phase.mjs";
 import fixtureStyles from "./FixtureRefinement.module.css";
-import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { memo, useState, useEffect, useMemo, useRef, useId } from "react";
 import Link from "next/link";
 import CompetitionLink from "@/components/CompetitionLink";
 import { Menu, ChevronUp, ChevronDown, Trophy, Zap } from "lucide-react";
@@ -15,6 +15,7 @@ import MatchNotificationButton from "@/components/MatchNotificationButton";
 import { shootoutLoser } from "@/lib/tournament.mjs";
 import { compactEditionLabel, competitionPagePath, dailyFixtureGroups, homeFixtureSections, shortStageLabel } from "@/lib/home-fixtures.mjs";
 import MatchDateCalendar from "@/components/MatchDateCalendar";
+import { DATE_SWIPE_SETTLE_MS, dateSwipeAxis, dateSwipeDirection, dateSwipeOffset, dateSwipeShouldCommit } from "@/lib/date-swipe-motion.mjs";
 
 // Keep the selected day when returning from a match during this session.
 let previousDate = null;
@@ -191,6 +192,9 @@ export default function MatchesHome() {
   const [now, setNow] = useState(0);
   const dateStripRef = useRef(null);
   const dateSwipeRef = useRef(null);
+  const dateSwipeTimer = useRef(null);
+  const swipeClickUntil = useRef(0);
+  const [swipeMotion, setSwipeMotion] = useState(null);
   const todayKey = now ? localDateKey(new Date(now)) : "";
   const [selectedDateOverride, setSelectedDateOverride] = useState(() => previousDate);
   const selectedDate = selectedDateOverride || todayKey;
@@ -257,44 +261,96 @@ export default function MatchesHome() {
     return oldest;
   }, [data]);
 
+  useEffect(() => () => window.clearTimeout(dateSwipeTimer.current), []);
+
+  const clearDateSwipe = () => {
+    window.clearTimeout(dateSwipeTimer.current);
+    dateSwipeTimer.current = null;
+    dateSwipeRef.current = null;
+    setSwipeMotion(null);
+  };
+
   const selectDate = (dateKey) => {
+    clearDateSwipe();
     const returningToToday = dateKey === todayKey;
     previousDate = returningToToday ? null : dateKey;
     setSelectedDateOverride(previousDate);
     setLiveOnly(false);
   };
 
-  const shiftSelectedDate = (amount) => {
-    if (!selectedDate) return;
-    selectDate(localDateKey(addLocalDays(new Date(`${selectedDate}T12:00:00`), amount)));
-  };
+  const adjacentDate = (dateKey, direction) =>
+    localDateKey(addLocalDays(new Date(`${dateKey}T12:00:00`), direction));
 
   const startDateSwipe = (event) => {
+    if (dateSwipeTimer.current !== null || !data || !selectedDate || event.touches.length !== 1) return;
     const touch = event.touches[0];
-    dateSwipeRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    const width = event.currentTarget.querySelector(".fixture-day-viewport")?.clientWidth || event.currentTarget.clientWidth;
+    if (!width) return;
+    dateSwipeRef.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width, date: selectedDate, axis: null, offset: 0, direction: 0 };
+  };
+
+  const drawDateSwipe = (start, dx) => {
+    start.offset = dateSwipeOffset(dx, start.width);
+    if (start.offset) start.direction = dateSwipeDirection(start.offset);
+    if (!start.direction) return;
+    setSwipeMotion({ date: start.date, targetDate: adjacentDate(start.date, start.direction), direction: start.direction, width: start.width, offset: start.offset, settling: false });
+  };
+
+  const settleDateSwipe = (start, commit) => {
+    dateSwipeRef.current = null;
+    if (!start.direction) return;
+    swipeClickUntil.current = Date.now() + 350;
+    const targetDate = adjacentDate(start.date, start.direction);
+    const finish = () => commit ? selectDate(targetDate) : clearDateSwipe();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    setSwipeMotion({ date: start.date, targetDate, direction: start.direction, width: start.width, offset: commit ? -start.direction * start.width : 0, settling: true });
+    dateSwipeTimer.current = window.setTimeout(finish, DATE_SWIPE_SETTLE_MS);
+  };
+
+  const moveDateSwipe = (event) => {
+    const start = dateSwipeRef.current;
+    if (!start) return;
+    if (event.touches.length !== 1 || start.date !== selectedDate) {
+      settleDateSwipe(start, false);
+      return;
+    }
+    const touch = Array.from(event.touches).find((item) => item.identifier === start.id);
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    start.axis ||= dateSwipeAxis(dx, dy);
+    if (start.axis !== "horizontal") return;
+    swipeClickUntil.current = Date.now() + 350;
+    drawDateSwipe(start, dx);
   };
 
   const finishDateSwipe = (event) => {
     const start = dateSwipeRef.current;
-    const touch = event.changedTouches[0];
-    dateSwipeRef.current = null;
-    if (!start || !touch) return;
+    if (!start) return;
+    const touch = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
+    if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < 52 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-    shiftSelectedDate(dx < 0 ? 1 : -1);
+    if (start.axis !== "horizontal" || start.date !== selectedDate) {
+      dateSwipeRef.current = null;
+      return;
+    }
+    const commit = dateSwipeShouldCommit(dx, dy);
+    if (commit) start.direction = dateSwipeDirection(dx);
+    settleDateSwipe(start, commit);
   };
 
-  const comps = !data ? [] : data.competitions
-    .map((competition) => ({
-      ...competition,
-      matches: competition.matches.filter((match) => {
-        const onSelectedDate = (match.date || todayKey) === selectedDate;
-        const passesLiveFilter = !liveOnly || isMatchInProgress(match);
-        return onSelectedDate && passesLiveFilter;
-      }),
-    }))
-    .filter((competition) => competition.matches.length);
+  const cancelDateSwipe = () => {
+    if (dateSwipeRef.current) settleDateSwipe(dateSwipeRef.current, false);
+  };
+
+  const motion = swipeMotion?.date === selectedDate ? swipeMotion : null;
+  const adjacentKey = motion?.targetDate;
+  const comps = useMemo(() => fixturesForDay(data, selectedDate, todayKey, liveOnly), [data, selectedDate, todayKey, liveOnly]);
+  const adjacentComps = useMemo(() => fixturesForDay(data, adjacentKey, todayKey, false), [data, adjacentKey, todayKey]);
   const selectedLabel = dateWindow.find((day) => day.key === selectedDate)?.label || selectedDate;
 
   return (
@@ -363,20 +419,45 @@ export default function MatchesHome() {
         })}
       </div>
 
-      <main className="touchline-public-content" onTouchStart={startDateSwipe} onTouchEnd={finishDateSwipe} style={{ touchAction: "pan-y" }}>
-        {!data && !loadFailed && <HomeContentShell t={t} />}
-        {loadFailed && <div role="alert" className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
-          <p>{data ? "Fixtures could not be refreshed." : "Fixtures could not be loaded."}</p>
-          <button type="button" onClick={() => { setLoadFailed(false); setRetry((value) => value + 1); }} style={{ color: t.accent }}>Try again</button>
-        </div>}
-        {data && comps.flatMap((c) => homeFixtureSections(c).map((section) => (
-          <Group key={`${c.id}:${section.key}`} c={section} teams={data.teams} t={t} now={now} />
-        )))}
-        {data && comps.length === 0 && (
-          <div className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
-            {liveOnly ? `No live matches on ${selectedLabel}.` : `No matches scheduled for ${selectedLabel}.`}
+      <main
+        className="touchline-public-content"
+        onTouchStart={startDateSwipe}
+        onTouchMove={moveDateSwipe}
+        onTouchEnd={finishDateSwipe}
+        onTouchCancel={cancelDateSwipe}
+        onClickCapture={(event) => {
+          if (Date.now() < swipeClickUntil.current) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+        style={{ touchAction: "pan-y" }}
+      >
+        <div className="fixture-day-viewport">
+          <div
+            key={selectedDate || "loading"}
+            className={`fixture-day-panel${motion ? " is-moving" : ""}${motion?.settling ? " is-settling" : ""}`}
+            style={motion ? { transform: `translate3d(${motion.offset}px, 0, 0)` } : undefined}
+          >
+            {!data && !loadFailed && <HomeContentShell t={t} />}
+            {loadFailed && <div role="alert" className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
+              <p>{data ? "Fixtures could not be refreshed." : "Fixtures could not be loaded."}</p>
+              <button type="button" onClick={() => { setLoadFailed(false); setRetry((value) => value + 1); }} style={{ color: t.accent }}>Try again</button>
+            </div>}
+            {data && <DayFixtures comps={comps} teams={data.teams} t={t} now={now} liveOnly={liveOnly} label={selectedLabel} />}
           </div>
-        )}
+          {motion && data && (
+            <div
+              key={motion.targetDate}
+              className={`fixture-day-panel is-adjacent is-moving${motion.settling ? " is-settling" : ""}`}
+              aria-hidden="true"
+              inert
+              style={{ transform: `translate3d(${motion.direction * motion.width + motion.offset}px, 0, 0)` }}
+            >
+              <DayFixtures comps={adjacentComps} teams={data.teams} t={t} now={now} liveOnly={false} label={dateWindow.find((day) => day.key === motion.targetDate)?.label || motion.targetDate} />
+            </div>
+          )}
+        </div>
       </main>
 
       {selectedDate && selectedDate !== todayKey && (
@@ -395,6 +476,33 @@ export default function MatchesHome() {
     </div>
   );
 }
+
+function fixturesForDay(data, dateKey, todayKey, liveOnly) {
+  if (!data || !dateKey) return [];
+  return data.competitions
+    .map((competition) => ({
+      ...competition,
+      matches: competition.matches.filter((match) => {
+        const onSelectedDate = (match.date || todayKey) === dateKey;
+        const passesLiveFilter = !liveOnly || isMatchInProgress(match);
+        return onSelectedDate && passesLiveFilter;
+      }),
+    }))
+    .filter((competition) => competition.matches.length);
+}
+
+const DayFixtures = memo(function DayFixtures({ comps, teams, t, now, liveOnly, label }) {
+  return <>
+    {comps.flatMap((c) => homeFixtureSections(c).map((section) => (
+      <Group key={`${c.id}:${section.key}`} c={section} teams={teams} t={t} now={now} />
+    )))}
+    {comps.length === 0 && (
+      <div className="fixture-empty-state" style={{ background: t.card, color: t.dim }}>
+        {liveOnly ? `No live matches on ${label}.` : `No matches scheduled for ${label}.`}
+      </div>
+    )}
+  </>;
+});
 
 function HomeContentShell({ t }) {
   return <div aria-hidden="true">

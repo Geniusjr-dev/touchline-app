@@ -1224,8 +1224,8 @@ function Commentary({ t, m, d, h, a }) {
     .sort((x, y) => y.sort - x.sort);
   return <div className="px-2 py-1">
     {lines.map((line, index) => (
-      <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: t.card, borderColor: t.divider, gridTemplateColumns: line.m ? undefined : "minmax(0, 1fr)" }}>
-        {line.m && <EventMinute value={line.m} t={t} />}
+      <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: t.card, borderColor: t.divider }}>
+        {line.m && <div className="tl-match-commentary-minute">{fotMobMinuteLabel(line.m)}</div>}
         <div className="tl-match-commentary-text" style={{ color: t.text, fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
       </div>
     ))}

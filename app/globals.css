@@ -651,7 +651,46 @@ html[data-theme="dark"] .touchline-nav-search { box-shadow: 0 3px 12px rgb(0 0 0
 .tl-match-stat-tracks > span:first-child { justify-content: flex-end; }
 .tl-match-stat-tracks i { display: block; border-radius: 99px; }
 .tl-match-competition-link { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-.tl-match-commentary-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid; border-radius: 12px; margin-bottom: 6px; }
+/* Match events: reserved minute/icon columns and readable spacing at every width. */
+.tl-match-event-row {
+  display: grid;
+  grid-template-columns: 40px 22px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  min-height: 58px;
+  padding: 14px 0;
+}
+.tl-match-event-row.is-away { grid-template-columns: minmax(0, 1fr) 22px 40px; }
+.tl-match-event-minute {
+  display: grid;
+  min-width: 0;
+  align-self: center;
+  gap: 2px;
+  font-size: var(--type-body);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tl-match-event-added { font-size: var(--type-caption); line-height: 1.15; font-weight: 650; }
+.tl-match-event-icon { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.tl-match-event-content { min-width: 0; overflow-wrap: anywhere; }
+.tl-match-event-goal { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; row-gap: 3px; line-height: 1.35; }
+.tl-match-event-name { min-width: 0; overflow-wrap: anywhere; }
+.tl-match-event-score { flex: 0 0 auto; white-space: nowrap; }
+.tl-match-event-milestone { padding-block: 16px; }
+.tl-match-commentary-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 14px 12px;
+  border: 1px solid;
+  border-radius: 12px;
+  margin-bottom: 9px;
+}
+.tl-match-commentary-text { min-width: 0; overflow-wrap: anywhere; }
 .tl-table-live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
 
 /* Phase 3: keep penalty kick history aligned, including sudden death. */

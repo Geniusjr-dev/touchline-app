@@ -860,14 +860,14 @@ function MatchInformation({ t, m, separated }) {
 function Timeline({ t, sorted }) {
   if (!sorted.length) return null;
   return (
-    <Card t={t} style={{ paddingTop: 4, paddingBottom: 8 }}>
+    <Card t={t} style={{ paddingTop: 10, paddingBottom: 10 }}>
       <div className="px-3">{sorted.map((e, i) => <Ev key={e.id ?? `${e.type}-${e.m}-${i}`} e={e} t={t} />)}</div>
     </Card>
   );
 }
 function RunScore({ score, scored, t }) {
   const [x, y] = String(score || "0 - 0").split(" - ");
-  return <span style={{ color: t.dim, fontSize: "var(--type-body)" }}>(<span style={{ color: scored === "home" ? t.green : t.dim, fontWeight: 700 }}>{x}</span> - <span style={{ color: scored === "away" ? t.green : t.dim, fontWeight: 700 }}>{y}</span>)</span>;
+  return <span className="tl-match-event-score" style={{ color: t.dim, fontSize: "var(--type-body)" }}>(<span style={{ color: scored === "home" ? t.green : t.dim, fontWeight: 700 }}>{x}</span> - <span style={{ color: scored === "away" ? t.green : t.dim, fontWeight: 700 }}>{y}</span>)</span>;
 }
 
 function GoalEvent({ e, t }) {
@@ -879,25 +879,38 @@ function GoalEvent({ e, t }) {
   const justify = e.side === "home" ? "flex-start" : "flex-end";
   const content = (
     <div style={{ minWidth: 0, textAlign: align }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: justify, gap: 5, minHeight: 16, lineHeight: "16px" }}>
-        {primaryText && <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{primaryText}</span>}
+      <div className="tl-match-event-goal" style={{ justifyContent: justify }}>
+        {primaryText && <span className="tl-match-event-name" style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{primaryText}</span>}
         <RunScore score={e.score} scored={e.scored} t={t} />
       </div>
       {knownAssist && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: 3 }}>Assist by {e.assist}</div>}
     </div>
   );
-  const minute = <span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700, lineHeight: "16px", whiteSpace: "nowrap" }}>{fotMobMinuteLabel(e.min)}</span>;
-  const ball = <span className="inline-flex items-center justify-center" style={{ width: 16, height: 16 }}><MonoFootball size={15} color={t.text} /></span>;
+  const ball = <MonoFootball size={15} color={t.text} />;
+  return <MatchEventRow side={e.side} minute={e.min} icon={ball} t={t}>{content}</MatchEventRow>;
+}
 
-  if (e.side === "home") {
-    return <div className="py-2.5" style={{ display: "grid", gridTemplateColumns: "38px 16px minmax(0, 1fr)", columnGap: 8, alignItems: "start", paddingRight: 12 }}>{minute}{ball}{content}</div>;
-  }
-  return <div className="py-2.5" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 16px 38px", columnGap: 8, alignItems: "start", paddingLeft: 12 }}>{content}{ball}<span style={{ textAlign: "right" }}>{minute}</span></div>;
+function EventMinute({ value, t, align = "left" }) {
+  const { base, added } = eventMinuteParts(value);
+  return <span className="tl-match-event-minute" style={{ color: t.text, textAlign: align }}>
+    <span>{base}</span>
+    {added && <span className="tl-match-event-added" style={{ color: t.dim }}>{added}</span>}
+  </span>;
+}
+
+function MatchEventRow({ side, minute, icon, t, children }) {
+  const away = side !== "home";
+  const label = <EventMinute value={minute} t={t} align={away ? "right" : "left"} />;
+  const symbol = <span className="tl-match-event-icon">{icon}</span>;
+  const content = <div className="tl-match-event-content">{children}</div>;
+  return <div className={`tl-match-event-row${away ? " is-away" : ""}`}>
+    {away ? <>{content}{symbol}{label}</> : <>{label}{symbol}{content}</>}
+  </div>;
 }
 
 function Ev({ e, t }) {
   if (e.type === "half" || e.type === "full") {
-    return <div className="flex items-center gap-3 py-3">
+    return <div className="tl-match-event-milestone flex items-center gap-3">
       <div className="flex-1" style={{ height: 1, background: t.divider }} />
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center justify-center rounded-full" style={{ width: 26, height: 26, border: `1.5px solid ${t.faint}`, color: t.dim, fontSize: "var(--type-badge)", fontWeight: 800 }} title={e.label === "NT" ? "End of normal time" : e.label === "AET" ? "End of extra time" : undefined}>{e.label}</span>
@@ -936,9 +949,7 @@ function Ev({ e, t }) {
       {cardReason && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: cardRecipient ? 2 : 0 }}>{cardReason}</div>}
     </div> : null;
   };
-  const minute = <div className="flex flex-col items-center shrink-0" style={{ minWidth: 34 }}><span style={{ color: t.text, fontSize: "var(--type-body)", fontWeight: 700 }}>{fotMobMinuteLabel(e.min)}</span></div>;
-  if (e.side === "home") return <div className="flex items-start gap-2 py-2.5" style={{ paddingRight: 12 }}>{minute}<span className="shrink-0 mt-0.5">{icon}</span><div className="flex-1">{body("left")}</div></div>;
-  return <div className="flex items-start gap-2 py-2.5 justify-end" style={{ paddingLeft: 12 }}><div className="flex-1">{body("right")}</div><span className="shrink-0 mt-0.5">{icon}</span>{minute}</div>;
+  return <MatchEventRow side={e.side} minute={e.min} icon={icon} t={t}>{body(e.side === "home" ? "left" : "right")}</MatchEventRow>;
 }
 
 // ---------- Commentary (from events) ----------
@@ -960,6 +971,14 @@ function fotMobMinuteLabel(value) {
   const label = String(value || "").trim();
   const addedTime = label.match(/^(\d+)\+(\d+)'?$/);
   return addedTime ? `${addedTime[1]}'+${addedTime[2]}` : label;
+}
+
+function eventMinuteParts(value) {
+  const label = fotMobMinuteLabel(value);
+  const addedTime = label.match(/^(\d+)['’′]?\s*\+\s*(\d+)['’′]?$/);
+  return addedTime
+    ? { base: `${addedTime[1]}'`, added: `+${addedTime[2]}` }
+    : { base: label, added: "" };
 }
 
 function finalWhistleMinute(match) {
@@ -1206,12 +1225,8 @@ function Commentary({ t, m, d, h, a }) {
   return <div className="px-2 py-1">
     {lines.map((line, index) => (
       <div key={`${line.sort}-${index}`} className="tl-match-commentary-row" style={{ background: t.card, borderColor: t.divider, gridTemplateColumns: line.m ? undefined : "minmax(0, 1fr)" }}>
-        {line.m && (
-          <div style={{ color: t.text, fontSize: "var(--type-label)", lineHeight: 1.5, fontWeight: 700 }}>
-            {fotMobMinuteLabel(line.m)}
-          </div>
-        )}
-        <div style={{ color: t.text, fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
+        {line.m && <EventMinute value={line.m} t={t} />}
+        <div className="tl-match-commentary-text" style={{ color: t.text, fontSize: "var(--type-body)", lineHeight: 1.5, fontWeight: 450 }}>{line.text}</div>
       </div>
     ))}
   </div>;

@@ -16,7 +16,9 @@ import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { groupPlayersByPosition } from "@/lib/playerPositions";
 import LineupShirtNumbers from "@/components/admin/LineupShirtNumbers";
-import { currentMatchLineup, lineupEventOrder, lineupNumberError, lineupTapAction } from "@/lib/match-lineup-management.mjs";
+import LineupPlayerActions from "@/components/admin/LineupPlayerActions";
+import CaptainBadge from "@/components/CaptainBadge";
+import { currentMatchLineup, lineupEventOrder, lineupNumberError, lineupTapAction, eligibleCaptainId, replaceDraftStarter } from "@/lib/match-lineup-management.mjs";
 import {
   announcedStoppageMinutes,
   attributeMatchGoal,
@@ -29,6 +31,7 @@ import {
   getMatchRaw,
   getMatchLineups,
   getMatchPositionSwaps,
+  setLiveMatchCaptain,
   swapMatchPlayers,
   recordLineupSubstitution,
   getMatchStats,
@@ -169,6 +172,8 @@ export default function Scorer() {
           formation: lineup.formation || DEFAULT_FORMATION,
           starters,
           substitutes: lineup.substitutes.map((player) => player.id),
+          captainId: lineup.captainId || null,
+          currentCaptainId: lineup.currentCaptainId || null,
           numbers: Object.fromEntries([...lineup.starters, ...lineup.substitutes].map((player) => [player.id, String(player.number ?? "")])),
         };
       });
@@ -640,6 +645,16 @@ export default function Scorer() {
     });
   }
 
+  async function saveLiveCaptain(side, playerId) {
+    if (!canChangeLiveLineup || busy || !positionSwapsReady) return false;
+    if (!matchLineupState(side).slots.includes(playerId)) return false;
+    return run(async () => {
+      const result = await setLiveMatchCaptain(id, sideTeamId(side), playerId);
+      if (!result.error) await loadLineups();
+      return result;
+    });
+  }
+
   function changeStat(key, value) {
     const parsed = Number(value);
     const nextValue = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
@@ -689,6 +704,7 @@ export default function Scorer() {
         ...lineup,
         starters,
         substitutes: lineup.substitutes.filter((idValue) => idValue !== selectedPlayerId),
+        captainId: eligibleCaptainId(starters, lineup.captainId),
       },
     }));
     setLineupMessages((current) => ({ ...current, [teamId]: "" }));
@@ -703,8 +719,24 @@ export default function Scorer() {
     const starters = lineup.starters.map((idValue) => idValue === playerId ? null : idValue);
     setLineups((current) => ({
       ...current,
-      [teamId]: { ...lineup, starters, substitutes },
+      [teamId]: { ...lineup, starters, substitutes, captainId: eligibleCaptainId(starters, lineup.captainId) },
     }));
+    setLineupMessages((current) => ({ ...current, [teamId]: "" }));
+  }
+
+  function selectDraftCaptain(teamId, playerId) {
+    setLineups((current) => {
+      const lineup = current[teamId] || currentLineup(teamId);
+      return { ...current, [teamId]: { ...lineup, captainId: eligibleCaptainId(lineup.starters, playerId) } };
+    });
+    setLineupMessages((current) => ({ ...current, [teamId]: "" }));
+  }
+
+  function substituteDraftPlayer(teamId, outgoingId, incomingId) {
+    setLineups((current) => {
+      const lineup = current[teamId] || currentLineup(teamId);
+      return { ...current, [teamId]: replaceDraftStarter(lineup, outgoingId, incomingId) };
+    });
     setLineupMessages((current) => ({ ...current, [teamId]: "" }));
   }
 
@@ -734,6 +766,7 @@ export default function Scorer() {
         starters: [...(saved.starters || Array(11).fill(null))],
         substitutes: [...(saved.substitutes || [])],
         numbers: { ...saved.numbers },
+        captainId: saved.captainId || null,
       },
     }));
     setLineupMessages((current) => ({ ...current, [teamId]: "Draft reset to the last published lineup." }));
@@ -768,6 +801,7 @@ export default function Scorer() {
     const byId = Object.fromEntries(squad.map((player) => [player.id, player]));
     return {
       ...current,
+      captainId: eligibleCaptainId(current.slots, lineup?.currentCaptainId),
       squad,
       formation: lineup?.formation || DEFAULT_FORMATION,
       onFieldPlayers: current.slots.map((playerId) => byId[playerId]).filter(Boolean),
@@ -902,7 +936,7 @@ export default function Scorer() {
       <div style={card}>
         <div style={label}>Lineups</div>
         <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-          {m.status === "scheduled" ? "Select starters, substitutes and match shirt numbers. Saving publishes the starting lineup." : "Tap two players on the pitch to swap positions, or select a substitute and an on-field player to record a change."}
+          {m.status === "scheduled" ? "Select starters, substitutes, shirt numbers and captain. Tap a starter to choose an action. Saving publishes the lineup." : "Tap a player to make them captain, substitute or swap positions. You can still tap two players directly to make a change."}
         </div>
         {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
         <div className="admin-workspace-tabs admin-lineup-tabs" role="group" aria-label="Select team lineup">
@@ -916,6 +950,7 @@ export default function Scorer() {
               state={matchLineupState("home")}
               disabled={busy || !canChangeLiveLineup || !positionSwapsReady}
               onSwap={(first, second) => saveLivePositionSwap("home", first, second)}
+              onCaptain={(playerId) => saveLiveCaptain("home", playerId)}
               onSubstitute={(incomingId, outgoingId) => { setError(""); setSubFor({ side: "home", incomingId, outgoingId }); }}
               onRetry={loadPositionSwaps}
               ready={positionSwapsReady}
@@ -930,6 +965,8 @@ export default function Scorer() {
             onFormationChange={(formation) => changeFormation(m.home_id, formation)}
             onStarterChange={(slotIndex, playerId) => assignStarter(m.home_id, slotIndex, playerId)}
             onNumberChange={(playerId, number) => changeShirtNumber(m.home_id, playerId, number)}
+            onCaptainChange={(playerId) => selectDraftCaptain(m.home_id, playerId)}
+            onDraftSubstitute={(outgoingId, incomingId) => substituteDraftPlayer(m.home_id, outgoingId, incomingId)}
             onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.home_id, firstSlotIndex, secondSlotIndex)}
             onSubstituteChange={(playerId) => toggleSubstitute(m.home_id, playerId)}
             onReset={() => resetTeamLineup(m.home_id)}
@@ -943,6 +980,7 @@ export default function Scorer() {
               state={matchLineupState("away")}
               disabled={busy || !canChangeLiveLineup || !positionSwapsReady}
               onSwap={(first, second) => saveLivePositionSwap("away", first, second)}
+              onCaptain={(playerId) => saveLiveCaptain("away", playerId)}
               onSubstitute={(incomingId, outgoingId) => { setError(""); setSubFor({ side: "away", incomingId, outgoingId }); }}
               onRetry={loadPositionSwaps}
               ready={positionSwapsReady}
@@ -957,6 +995,8 @@ export default function Scorer() {
             onFormationChange={(formation) => changeFormation(m.away_id, formation)}
             onStarterChange={(slotIndex, playerId) => assignStarter(m.away_id, slotIndex, playerId)}
             onNumberChange={(playerId, number) => changeShirtNumber(m.away_id, playerId, number)}
+            onCaptainChange={(playerId) => selectDraftCaptain(m.away_id, playerId)}
+            onDraftSubstitute={(outgoingId, incomingId) => substituteDraftPlayer(m.away_id, outgoingId, incomingId)}
             onStarterSwap={(firstSlotIndex, secondSlotIndex) => swapStarterPositions(m.away_id, firstSlotIndex, secondSlotIndex)}
             onSubstituteChange={(playerId) => toggleSubstitute(m.away_id, playerId)}
             onReset={() => resetTeamLineup(m.away_id)}
@@ -1262,7 +1302,7 @@ function lineupValidationError(squad, lineup) {
   return lineupNumberError(lineup);
 }
 
-function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onFormationChange, onStarterChange, onStarterSwap, onSubstituteChange, onNumberChange, onReset, onSave }) {
+function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onFormationChange, onStarterChange, onStarterSwap, onSubstituteChange, onNumberChange, onCaptainChange, onDraftSubstitute, onReset, onSave }) {
   const [selectedSwapSlot, setSelectedSwapSlot] = useState(null);
   const [draggedSlot, setDraggedSlot] = useState(null);
   const starters = lineup.starters || Array(11).fill(null);
@@ -1275,6 +1315,8 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
   const selectedSubstitutes = numberedSquad.filter((player) => substitutes.includes(player.id));
   const reserves = numberedSquad.filter((player) => !selectedStarterIds.includes(player.id) && !substitutes.includes(player.id));
   const validationError = lineupValidationError(squad, lineup);
+  const captainId = eligibleCaptainId(starters, lineup.captainId);
+  const selectedStarter = selectedSwapSlot == null ? null : playerById[starters[selectedSwapSlot]];
   const success = /saved|published|reset/i.test(message || "");
 
   function selectSwapSlot(slotIndex) {
@@ -1314,9 +1356,10 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       </select>
 
       <div style={{ color: "#8E939B", fontSize: "var(--type-badge)", lineHeight: 1.45, marginBottom: 8 }}>
-        Select any player in any position. Drag one starter onto another, or tap two starter circles, to swap them.
+        Tap a starter for captain and replacement options. Tap two starters or drag them to swap positions.
       </div>
 
+      <div style={{ color: "var(--admin-text, #fff)", fontSize: "var(--type-caption)", fontWeight: 750, marginBottom: 8 }}>{captainId ? `Captain: ${playerById[captainId]?.name || "Selected"}` : "Captain not selected"}</div>
       <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(540px, 110vw, 580px)", maxHeight: 580, overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
         <PitchMarkings />
         {slots.map((slot) => {
@@ -1345,7 +1388,9 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                 draggable={Boolean(player && !disabled)}
                 onDragStart={() => setDraggedSlot(slot.index)}
                 onDragEnd={() => setDraggedSlot(null)}
-                onClick={() => selectSwapSlot(slot.index)}
+                aria-label={player ? `Player actions for ${player.name}` : undefined}
+                aria-pressed={player ? selectedSwapSlot === slot.index : undefined}
+                onClick={(event) => { event.preventDefault(); selectSwapSlot(slot.index); }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -1353,15 +1398,16 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                   }
                 }}
                 className="inline-flex items-center justify-center rounded-full"
-                style={{ width: 44, height: 44, background: player ? team.color : "#164B37", "--slot-ink": player ? readableAdminTextColor(team.color) : "#FFFFFF", color: "var(--slot-ink)", border: selectedSwapSlot === slot.index ? "3px solid #4FC263" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
+                style={{ position: "relative", width: 44, height: 44, background: player ? team.color : "#164B37", "--slot-ink": player ? readableAdminTextColor(team.color) : "#FFFFFF", color: "var(--slot-ink)", border: selectedSwapSlot === slot.index ? "3px solid #4FC263" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
               >
                 {player?.number ?? slot.label}
+                {player && player.id === captainId && <CaptainBadge style={{ position: "absolute", top: -4, right: -5 }} />}
               </span>
               <select
                 disabled={disabled}
                 aria-label={`${slot.label} player`}
                 value={playerId}
-                onChange={(event) => onStarterChange(slot.index, event.target.value)}
+                onChange={(event) => { setSelectedSwapSlot(null); onStarterChange(slot.index, event.target.value); }}
                 style={{ display: "block", width: "100%", height: 44, marginTop: 3, padding: "0 4px", border: "1px solid #3A3E44", borderRadius: 7, background: "rgba(14,15,17,.94)", color: player ? "#FFFFFF" : "#9BA1AA", fontSize: "var(--type-badge)", fontWeight: 750, textAlign: "center", outline: "none" }}
               >
                 <option value="">{slot.label}</option>
@@ -1372,15 +1418,21 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
         })}
       </div>
 
+      {selectedStarter && <LineupPlayerActions key={selectedStarter.id} player={selectedStarter} isCaptain={captainId === selectedStarter.id} canCaptain
+        disabled={disabled || busy} substitutes={selectedSubstitutes} swaps={numberedSquad.filter((p) => selectedStarterIds.includes(p.id) && p.id !== selectedStarter.id)}
+        onCaptain={() => { onCaptainChange(selectedStarter.id); setSelectedSwapSlot(null); }}
+        onSubstitute={(incomingId) => { onDraftSubstitute(selectedStarter.id, incomingId); setSelectedSwapSlot(null); }}
+        onSwap={(targetId) => { onStarterSwap(selectedSwapSlot, starters.indexOf(targetId)); setSelectedSwapSlot(null); }}
+        onCancel={() => setSelectedSwapSlot(null)} />}
       <LineupRoleGroup
         title="SUBSTITUTES"
         count={selectedSubstitutes.length}
         players={selectedSubstitutes}
         disabled={disabled}
-        actionLabel="Move to reserves"
+        actionLabel={selectedStarter ? "Replace selected starter" : "Move to reserves"}
         tone="substitute"
         emptyText="No substitutes selected. Add eligible players from the reserves below."
-        onPlayerAction={onSubstituteChange}
+        onPlayerAction={(playerId) => { if (selectedStarter) { onDraftSubstitute(selectedStarter.id, playerId); setSelectedSwapSlot(null); } else onSubstituteChange(playerId); }}
       />
       <LineupRoleGroup
         title="RESERVES"
@@ -1397,7 +1449,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       {squad.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", padding: "12px 0" }}>Add players to this team’s squad before selecting a lineup.</div>}
       {validationError && <div role="alert" style={{ color: "#F5C518", fontSize: "var(--type-caption)", lineHeight: 1.4, marginTop: 10 }}>{validationError}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, 1.2fr)", gap: 8, marginTop: 12 }}>
-        <button type="button" disabled={disabled || busy} onClick={onReset} style={{ ...pill, background: "transparent", color: "#C4C8CE", opacity: disabled || busy ? 0.45 : 1 }}>Reset draft</button>
+        <button type="button" disabled={disabled || busy} onClick={() => { setSelectedSwapSlot(null); onReset(); }} style={{ ...pill, background: "transparent", color: "#C4C8CE", opacity: disabled || busy ? 0.45 : 1 }}>Reset draft</button>
         <button type="button" disabled={disabled || busy || Boolean(validationError)} onClick={onSave} style={{ ...pill, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: disabled || busy || validationError ? 0.45 : 1 }}>{busy ? "Saving…" : "Save and publish"}</button>
       </div>
       {message && <div role="status" style={{ color: success ? "#4FC263" : "#F04444", fontSize: "var(--type-caption)", marginTop: 8, lineHeight: 1.4 }}>{message}</div>}
@@ -1405,11 +1457,13 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
   );
 }
 
-function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSubstitute }) {
+function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSubstitute, onCaptain }) {
   const [selected, setSelected] = useState(null);
   const players = Object.fromEntries(state.squad.map((player) => [player.id, player]));
   const slots = getFormationSlots(state.formation);
   const activeSelection = state.slots.includes(selected) || state.bench.includes(selected) ? selected : null;
+  const selectedPlayer = players[activeSelection];
+  const selectedOnField = Boolean(activeSelection && state.slots.includes(activeSelection));
   function choose(playerId) {
     if (disabled || !playerId) return;
     if (activeSelection === playerId) { setSelected(null); return; }
@@ -1426,8 +1480,9 @@ function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSub
       <div><strong>{team.name}</strong><div style={{ fontSize: "var(--type-caption)", color: "var(--admin-muted, #8E939B)" }}>{state.slots.filter(Boolean).length} on pitch · {state.formation}</div></div>
     </div>
     <p style={{ fontSize: "var(--type-caption)", lineHeight: 1.5, marginBottom: 10 }}>
-      {activeSelection ? `${players[activeSelection]?.name || "Player"} selected. Tap another on-field player to swap, or select an unused substitute to make a change.` : "Tap two on-field players to swap positions. Tap an on-field player and an unused substitute, in either order, to substitute."}
+      {activeSelection ? `${players[activeSelection]?.name || "Player"} selected. Tap another on-field player to swap, or select an unused substitute to make a change.` : "Tap a player for actions. Tap two on-field players to swap positions, or an on-field player and a substitute to make a change."}
     </p>
+    <div style={{ color: "var(--admin-text, #fff)", fontSize: "var(--type-caption)", fontWeight: 750, marginBottom: 8 }}>{state.captainId ? `Captain: ${players[state.captainId]?.name || "Selected"}` : "No current captain. Select a player on the pitch."}</div>
     {!ready && <button type="button" style={{ ...pill, marginBottom: 10, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)" }} onClick={onRetry}>Retry live lineup</button>}
     <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(420px, 105vw, 530px)", overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
       <PitchMarkings />
@@ -1436,11 +1491,20 @@ function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSub
         const player = players[playerId];
         return <button key={slot.index} type="button" disabled={disabled || !player} onClick={() => choose(playerId)} aria-label={player ? playerLabel(player) + ", " + slot.label : slot.label + ", empty"} aria-pressed={Boolean(player && activeSelection === playerId)}
           style={{ position: "absolute", zIndex: 2, left: `clamp(10%, ${slot.x}%, 90%)`, top: `${slot.y}%`, transform: "translate(-50%, -50%)", width: "min(105px, 19%)", minHeight: 44, textAlign: "center", color: "#fff", background: "transparent", opacity: !player ? .55 : 1 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "50%", fontWeight: 800, fontSize: "var(--type-label)", background: player ? team.color : "#164B37", color: player ? readableAdminTextColor(team.color) : "#fff", border: activeSelection === playerId && player ? "3px solid #E8FFEF" : "2px solid rgba(255,255,255,.5)", boxShadow: activeSelection === playerId && player ? "0 0 0 3px #4FC263" : "none" }}>{player?.number || slot.label}</span>
+          <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "50%", fontWeight: 800, fontSize: "var(--type-label)", background: player ? team.color : "#164B37", color: player ? readableAdminTextColor(team.color) : "#fff", border: activeSelection === playerId && player ? "3px solid #E8FFEF" : "2px solid rgba(255,255,255,.5)", boxShadow: activeSelection === playerId && player ? "0 0 0 3px #4FC263" : "none" }}>{player?.number || slot.label}{player && player.id === state.captainId && <CaptainBadge style={{ position: "absolute", top: -4, right: -5 }} />}</span>
           <span style={{ display: "block", background: "rgba(0,0,0,.6)", borderRadius: 4, marginTop: 4, fontSize: "var(--type-caption)", fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}>{player?.display_name || player?.name || "Vacant"}</span>
         </button>;
       })}
     </div>
+    {selectedPlayer && <LineupPlayerActions key={selectedPlayer.id} player={selectedPlayer}
+      isCaptain={state.captainId === selectedPlayer.id} canCaptain={selectedOnField} disabled={disabled}
+      substitutes={selectedOnField ? state.availableSubstitutes : state.onFieldPlayers}
+      substituteLabel={selectedOnField ? "Choose replacement" : "Choose player to replace"}
+      swaps={selectedOnField ? state.onFieldPlayers.filter((p) => p.id !== selectedPlayer.id) : []}
+      onCaptain={async () => { if (await onCaptain(selectedPlayer.id)) setSelected(null); }}
+      onSubstitute={(targetId) => choose(targetId)}
+      onSwap={selectedOnField ? (targetId) => choose(targetId) : undefined}
+      onCancel={() => setSelected(null)} />}
     <div style={{ fontWeight: 750, marginBlock: "14px 8px" }}>Available substitutes ({state.bench.length})</div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {state.availableSubstitutes.map((player) => <button key={player.id} type="button" disabled={disabled} aria-pressed={activeSelection === player.id} onClick={() => choose(player.id)} style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: activeSelection === player.id ? "2px solid #4FC263" : "1px solid var(--admin-border, #3A3E44)", background: activeSelection === player.id ? "#14351D" : "var(--admin-inset, #161719)", color: activeSelection === player.id ? "#70DB82" : "var(--admin-text, #fff)", fontWeight: 650 }}>{playerLabel(player)}</button>)}

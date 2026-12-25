@@ -7,7 +7,9 @@ import { getMatchLineups, listPlayers, saveMatchLineup } from "@/lib/db";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
 import { supabase } from "@/lib/supabase";
 import LineupShirtNumbers from "@/components/admin/LineupShirtNumbers";
-import { lineupNumberError } from "@/lib/match-lineup-management.mjs";
+import { lineupNumberError, eligibleCaptainId, replaceDraftStarter } from "@/lib/match-lineup-management.mjs";
+import LineupPlayerActions from "@/components/admin/LineupPlayerActions";
+import CaptainBadge from "@/components/CaptainBadge";
 
 const positions = ["Goalkeeper", "Defender", "Midfielder", "Forward"];
 const input = "w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white";
@@ -159,6 +161,7 @@ function TeamWorkspace({ team }) {
 
 function LineupForm({ matchId, teamId, players }) {
   const [lineup, setLineup] = useState(null);
+  const [selectedPlayerId, setSelectedPlayerId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -172,6 +175,7 @@ function LineupForm({ matchId, teamId, players }) {
         formation: existing?.formation || DEFAULT_FORMATION,
         starters: Array.from({ length: 11 }, (_, i) => existing?.starters.find((player) => player.slotIndex === i)?.id || ""),
         substitutes: existing?.substitutes.map((player) => player.id) || [],
+        captainId: existing?.captainId || null,
         numbers: Object.fromEntries([...(existing?.starters || []), ...(existing?.substitutes || [])].map((player) => [player.id, String(player.number ?? "")])),
       });
     }).catch((error) => { if (current) { setFailed(true); setMessage(error.message); } });
@@ -198,6 +202,8 @@ function LineupForm({ matchId, teamId, players }) {
   }
 
   if (!lineup) return <p role={failed ? "alert" : "status"}>{message || "Loading line-up…"}</p>;
+  const captainId = eligibleCaptainId(lineup.starters, lineup.captainId);
+  const selectedPlayer = lineup.starters.includes(selectedPlayerId) ? players.find((player) => player.id === selectedPlayerId) : null;
   return <form onSubmit={submit} className="space-y-3">
     <fieldset disabled={busy} className="space-y-3">
       <label className="block">Formation
@@ -206,21 +212,34 @@ function LineupForm({ matchId, teamId, players }) {
         </select>
       </label>
       <div className="grid gap-2 sm:grid-cols-2">
-        {getFormationSlots(lineup.formation).map(({ label, index }) => <label key={index}>{label}
+        {getFormationSlots(lineup.formation).map(({ label, index }) => <div key={index}><label className="block">{label}
           <select required className={input} value={lineup.starters[index]} onChange={(event) => {
             const playerId = event.target.value;
-            setLineup((value) => ({
-              ...value,
-              starters: value.starters.map((id, slot) => slot === index ? playerId : id),
-              substitutes: value.substitutes.filter((id) => id !== playerId),
-            }));
+            setSelectedPlayerId(null);
+            setLineup((value) => {
+              const starters = value.starters.map((id, slot) => slot === index ? playerId : id);
+              return { ...value, starters, substitutes: value.substitutes.filter((id) => id !== playerId), captainId: eligibleCaptainId(starters, value.captainId) };
+            });
           }}>
             <option value="">Choose player</option>
             {players.filter((player) => player.id === lineup.starters[index] || !lineup.starters.includes(player.id))
               .map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
           </select>
-        </label>)}
+        </label>
+        {lineup.starters[index] && <button type="button" onClick={() => setSelectedPlayerId(lineup.starters[index])} className="mt-1 flex min-h-10 w-full items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm text-white">{captainId === lineup.starters[index] && <CaptainBadge />} Player actions</button>}
+        </div>)}
       </div>
+      <p className="text-sm text-slate-200">{captainId ? `Captain: ${players.find((p) => p.id === captainId)?.name || "Selected"}` : "Captain not selected"}</p>
+      {selectedPlayer && <LineupPlayerActions key={selectedPlayer.id} player={selectedPlayer} isCaptain={captainId === selectedPlayer.id} canCaptain disabled={busy}
+        substitutes={players.filter((p) => lineup.substitutes.includes(p.id))}
+        swaps={players.filter((p) => lineup.starters.includes(p.id) && p.id !== selectedPlayer.id)}
+        onCaptain={() => { setLineup((value) => ({ ...value, captainId: eligibleCaptainId(value.starters, selectedPlayer.id) })); setSelectedPlayerId(null); }}
+        onSubstitute={(incomingId) => { setLineup((value) => replaceDraftStarter(value, selectedPlayer.id, incomingId)); setSelectedPlayerId(null); }}
+        onSwap={(targetId) => {
+          setLineup((value) => ({ ...value, starters: value.starters.map((id) => id === selectedPlayer.id ? targetId : id === targetId ? selectedPlayer.id : id) }));
+          setSelectedPlayerId(null);
+        }}
+        onCancel={() => setSelectedPlayerId(null)} />}
       <fieldset className="space-y-2">
         <legend className="font-bold">Bench</legend>
         {players.filter((player) => !lineup.starters.includes(player.id)).map((player) => <label key={player.id} className="flex gap-2">

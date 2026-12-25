@@ -12,7 +12,7 @@ import { competitionHeaderColour } from "@/lib/design-system.mjs";
 import { formatMatchDate } from "@/lib/match-date.mjs";
 import { BottomNav, Crest } from "@/components/ui";
 import CompetitionFixtureRow from "@/components/CompetitionFixtureRow";
-import ProfileAvatar from "@/components/ProfileAvatar";
+import PlayerPortrait from "@/components/PlayerPortrait";
 
 export default function PlayerCentre({ id }) {
   const { t } = useTheme();
@@ -54,7 +54,7 @@ export default function PlayerCentre({ id }) {
     <header className="touchline-public-header tl-profile-header" style={{ background: competitionHeaderColour(team?.color), color: "#fff" }}>
       <div className="tl-competition-inner">
         <div className="tl-competition-toolbar"><button onClick={back} className="tl-competition-back" aria-label="Go back"><ChevronLeft size={22} /></button></div>
-        <div className="tl-profile-identity"><ProfileAvatar src={player.photoUrl} size={64} /><div className="min-w-0 flex-1"><h1>{player.name}</h1>{player.displayName && player.displayName !== player.name && <p>{player.displayName}</p>}<p>{[player.position, player.country].filter(Boolean).join(", ")}</p></div>{player.number != null && <span className="tl-profile-number">{player.number}</span>}</div>
+        <div className="tl-profile-identity"><PlayerPortrait src={player.photoUrl} name={player.name} size={64} /><div className="min-w-0 flex-1"><h1>{player.name}</h1>{player.displayName && player.displayName !== player.name && <p>{player.displayName}</p>}<p>{[player.position, player.country].filter(Boolean).join(", ")}</p></div>{player.number != null && <span className="tl-profile-number">{player.number}</span>}</div>
         <nav className="touchline-competition-tabs tl-competition-tabrail" aria-label="Player sections">{["Overview", "Matches"].map((item) => <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
       </div>
     </header>

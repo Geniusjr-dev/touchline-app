@@ -1,0 +1,90 @@
+.trigger {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+  line-height: 0;
+}
+
+.hint {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, .18);
+  background: #fff;
+  color: #17221c;
+  pointer-events: none;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 20px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, .62);
+}
+
+.photo {
+  display: block;
+  box-sizing: border-box;
+  width: min(82vw, 420px);
+  height: auto;
+  max-width: 100%;
+  max-height: min(72vh, 560px);
+  max-height: min(72dvh, 560px);
+  object-fit: contain;
+  border: 3px solid rgba(255, 255, 255, .92);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .22);
+}
+
+.close {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, .65);
+  border-radius: 50%;
+  background: #202522;
+  color: #fff;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

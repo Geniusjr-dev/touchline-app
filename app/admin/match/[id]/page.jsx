@@ -23,6 +23,7 @@ import {
   announcedStoppageMinutes,
   attributeMatchGoal,
   attributeMatchEventPlayer,
+  correctMatchCard,
   enableMatchEventPlayers,
   deleteMatchEvent,
   EMPTY_MATCH_STATS,
@@ -313,6 +314,7 @@ export default function Scorer() {
   const canSubstitute = canChangeLiveLineup || (isRetrospective && canRecord && !managementLocked) || canCorrectSubstitution;
   const canCorrect = ["live", "ht", "et_live", "et_ht"].includes(m.status) || (m.status === "ft" && !m.locked_at);
   const canAttributeGoal = m.status === "ft" ? role === "admin" : canCorrect;
+  const canCorrectCard = m.status === "ft" ? role === "admin" : canCorrect;
   const hasPublishedLineup = (teamId) => Boolean(savedLineups[teamId]?.starters?.some(Boolean) || savedLineups[teamId]?.substitutes?.length);
   const quickTeam = (teamId) => Boolean(m.competition?.allow_event_players && !hasPublishedLineup(teamId));
   const canEnableQuickPlayers = role === "admin" && m.competition_id && !m.competition?.allow_event_players && (!hasPublishedLineup(m.home_id) || !hasPublishedLineup(m.away_id));
@@ -492,7 +494,7 @@ export default function Scorer() {
   }
 
   function openEventPlayerAttribution(event) {
-    if (!canAttributeGoal || busy || !["yellow", "red", "miss"].includes(event.type) || event.recipient_type === "team_official") return;
+    if (!canAttributeGoal || busy || event.type !== "miss") return;
     setError("");
     setPending({ type: "event_player_attribution", side: event.side, event });
   }
@@ -504,6 +506,24 @@ export default function Scorer() {
       player_name: selection.name || null,
       player_number: selection.number ?? null,
     }), true);
+  }
+
+  function openCardCorrection(event) {
+    if (!canCorrectCard || busy || !["yellow", "red"].includes(event.type)) return;
+    setError("");
+    setPending({ type: "card_correction", event });
+  }
+
+  async function confirmCardCorrection(details) {
+    if (!canCorrectCard || busy || pending?.type !== "card_correction") return;
+    await run(() => correctMatchCard(pending.event.id, "revise", details), true);
+  }
+
+  async function reverseCard(event) {
+    if (!canCorrectCard || busy || !["yellow", "red"].includes(event.type)) return;
+    const name = event.player || (event.recipient_type === "team_official" ? "team official" : "unidentified player");
+    if (!window.confirm(`Reverse the ${event.type} card for ${name}? The card will be removed from the match record and its automatic statistics.`)) return;
+    await run(() => correctMatchCard(event.id, "reverse"));
   }
 
   async function enableQuickPlayersHere() {
@@ -1111,7 +1131,7 @@ export default function Scorer() {
             <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
           )}
         </div>
-        {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Playing-time record is locked. Goals and other match events cannot be edited unless reopened.</div>}
+        {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>The playing-time record is locked. Administrators can correct existing card records in Events without reopening the match.</div>}
         {m.status === "ft" && !m.locked_at && <div style={{ color: "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock the playing-time record again.</div>}
       </div>}
 
@@ -1185,13 +1205,13 @@ export default function Scorer() {
 
       </section>
       <section id="match-panel-events" aria-label="Events" hidden={section !== "events"} className="admin-workspace-panel">
-      {m.status === "ft" && role === "admin" && <p className="admin-workspace-message">Add or correct scorers, assists and card recipients on existing events while this competition is ongoing. The final score and match lock will not change.</p>}
+      {m.status === "ft" && role === "admin" && <p className="admin-workspace-message">Correct scorers and assists while the competition is ongoing. Revise or reverse recorded cards without reopening the match. The final score and match lock will not change.</p>}
       {isRetrospective && (
           <div style={card}>
             <div style={label}>Recorded events</div>
             {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
             {[...events].sort(lineupEventOrder).map((event) => (
-              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} />
+              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} />
             ))}
           </div>
       )}
@@ -1199,7 +1219,7 @@ export default function Scorer() {
         <div style={label}>Event log</div>
         {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
         {[...events].sort(lineupEventOrder).map((event) => (
-          <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} />
+          <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} />
         ))}
       </div>}
 
@@ -1241,7 +1261,19 @@ export default function Scorer() {
           players={squads[sideTeamId(pending.side)] || []} allowQuick={quickTeam(sideTeamId(pending.side))}
           busy={busy} saveError={error} onCancel={() => !busy && setPending(null)} onSave={confirmEventPlayerAttribution} />
       )}
-      {pending && !["goal_attribution", "event_time", "event_player_attribution"].includes(pending.type) && (
+      {pending?.type === "card_correction" && (
+        <CardCorrectionModal key={pending.event.id} event={pending.event}
+          sides={Object.fromEntries(["home", "away"].map(side => {
+            const teamId = sideTeamId(side);
+            return [side, {
+              team: side === "home" ? home : away,
+              players: (squads[teamId] || []).map(player => ({ ...player, number: savedLineups[teamId]?.numbers?.[player.id] ?? player.number })),
+              allowQuick: quickTeam(teamId),
+            }];
+          }))}
+          busy={busy} saveError={error} onCancel={() => !busy && setPending(null)} onSave={confirmCardCorrection} />
+      )}
+      {pending && !["goal_attribution", "event_time", "event_player_attribution", "card_correction"].includes(pending.type) && (
         <AttributionModal
           pending={pending}
           scoringTeam={pending.side === "home" ? home : away}
@@ -1697,7 +1729,7 @@ function scorerEventMinute(event, match) {
   return minute > periodEnd ? `${periodEnd}+${minute - periodEnd}′` : `${minute}′`;
 }
 
-function EventRow({ event, match, locked, goalLocked = locked, onRemove, onAttributeGoal, onAttributePlayer }) {
+function EventRow({ event, match, locked, goalLocked = locked, cardLocked = locked, onRemove, onAttributeGoal, onAttributePlayer, onReviseCard, onReverseCard }) {
   const emoji = event.type === "goal" ? "⚽" : event.type === "yellow" ? "🟨" : event.type === "red" ? "🟥" : event.type === "miss" ? "❌" : "🔁";
   const isCard = event.type === "yellow" || event.type === "red";
   const eventName = event.player
@@ -1726,10 +1758,17 @@ function EventRow({ event, match, locked, goalLocked = locked, onRemove, onAttri
           {event.player ? "Edit goal" : "Add scorer / assist"}
         </button>
       )}
-      {["yellow", "red", "miss"].includes(event.type) && event.recipient_type !== "team_official" && (
+      {event.type === "miss" && (
         <button type="button" disabled={goalLocked} onClick={() => onAttributePlayer(event)} style={{ background: "none", border: "none", color: goalLocked ? "#474A50" : "#4FC263", fontSize: "var(--type-label)", minHeight: 44 }}>{event.player ? "Edit player" : "Add player"}</button>
       )}
-      <button disabled={locked} onClick={() => onRemove(event.id)} style={{ background: "none", border: "none", color: locked ? "#474A50" : "#8E939B", cursor: locked ? "not-allowed" : "pointer", fontSize: "var(--type-label)" }}>Delete</button>
+      {isCard ? (
+        <span style={{ display: "flex", flexDirection: "column", flexShrink: 0 }}>
+          <button type="button" disabled={cardLocked} onClick={() => onReviseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "#474A50" : "#4FC263", fontSize: "var(--type-label)", minHeight: 44 }}>Revise card</button>
+          <button type="button" disabled={cardLocked} onClick={() => onReverseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "#474A50" : "#F7B4B4", fontSize: "var(--type-label)", minHeight: 44 }}>Reverse card</button>
+        </span>
+      ) : (
+        <button disabled={locked} onClick={() => onRemove(event.id)} style={{ background: "none", border: "none", color: locked ? "#474A50" : "#8E939B", cursor: locked ? "not-allowed" : "pointer", fontSize: "var(--type-label)" }}>Delete</button>
+      )}
     </div>
   );
 }
@@ -1916,6 +1955,71 @@ function EventPlayerAttributionModal({ event, team, players, allowQuick, busy, s
       {allowQuick ? <><label style={flabel}>Or enter player name<input value={name} disabled={busy} maxLength={100} onChange={e => { setName(e.target.value); setPlayerId(""); }} placeholder="Full name" style={finp} /></label>{name.trim() && <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} style={finp} /></label>}</> : <p style={{ color: "#AAB0BA", fontSize: "var(--type-label)" }}>New names require quick registration and no published lineup for this team.</p>}
       {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
       <button type="button" disabled={busy || !valid} onClick={() => onSave({ playerId, name: allowQuick && !playerId ? name.trim() : "", number: name.trim() && number !== "" ? Number(number) : null })} style={{ ...pill, width: "100%", minHeight: 44, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: busy || !valid ? 0.5 : 1 }}>{busy ? "Saving…" : "Save player"}</button>
+      <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "#fff" }}>Cancel</button>
+    </div>
+  </div>;
+}
+
+function CardCorrectionModal({ event, sides, busy, saveError, onCancel, onSave }) {
+  const initialSide = event.side === "away" ? "away" : "home";
+  const initialTeam = sides[initialSide];
+  const namedMatches = initialTeam.players.filter(p => p.name === event.player);
+  const existingId = event.player_id || (namedMatches.length === 1 ? namedMatches[0].id : "");
+  const [side, setSide] = useState(initialSide);
+  const [cardType, setCardType] = useState(event.card_type || (event.type === "yellow" ? "yellow" : "straight_red"));
+  const [reason, setReason] = useState(event.card_reason || "none");
+  const [recipient, setRecipient] = useState(event.recipient_type === "team_official" ? "__official" : existingId || (!event.player ? "__unknown" : initialTeam.allowQuick ? "__quick" : ""));
+  const [name, setName] = useState(!existingId && initialTeam.allowQuick ? event.player || "" : "");
+  const [number, setNumber] = useState("");
+  const team = sides[side];
+  const quick = recipient === "__quick";
+  const existingPlayer = team.players.some(p => p.id === recipient);
+  const valid = existingPlayer || recipient === "__official" || recipient === "__unknown"
+    || (quick && team.allowQuick && name.trim().length >= 2 && (number === "" || (Number.isInteger(Number(number)) && Number(number) >= 1 && Number(number) <= 99)));
+  const reasons = cardType === "yellow" ? YELLOW_CARD_REASONS : RED_CARD_REASONS;
+  function changeTeam(value) {
+    setSide(value);
+    setRecipient("");
+    setName("");
+    setNumber("");
+  }
+  function changeCardType(value) {
+    setCardType(value);
+    setReason("none");
+  }
+  function submit() {
+    onSave({
+      side, cardType,
+      cardReason: cardType === "second_yellow" || reason === "none" ? null : reason,
+      recipientType: recipient === "__official" ? "team_official" : "player",
+      playerId: existingPlayer ? recipient : null,
+      name: quick ? name.trim() : null,
+      number: quick && number !== "" ? Number(number) : null,
+    });
+  }
+  return <div style={overlay} onClick={onCancel}>
+    <div role="dialog" aria-modal="true" aria-label="Revise card" style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90dvh", overflow: "auto", color: "#fff" }} onClick={e => e.stopPropagation()}>
+      <div style={{ display: "flex", gap: 9, alignItems: "center" }}><Badge t={team.team} size={30} /><strong>Revise card</strong></div>
+      <p style={{ color: "#AAB0BA", fontSize: "var(--type-label)" }}>Originally recorded for {event.player || (event.recipient_type === "team_official" ? "a team official" : "an unidentified player")}. Correct the details without changing the match score or event minute.</p>
+      <label style={flabel}>Team<select value={side} disabled={busy} onChange={e => changeTeam(e.target.value)} style={finp}><option value="home">{sides.home.team.name}</option><option value="away">{sides.away.team.name}</option></select></label>
+      <label style={flabel}>Card<select value={cardType} disabled={busy} onChange={e => changeCardType(e.target.value)} style={finp}><option value="yellow">Yellow card</option><option value="straight_red">Straight red</option><option value="second_yellow">Second yellow (red)</option></select></label>
+      <label style={flabel}>Recipient<select value={recipient} disabled={busy} onChange={e => { setRecipient(e.target.value); setName(""); setNumber(""); }} style={finp}>
+        <option value="">Choose recipient</option>
+        <option value="__unknown">Player not identified</option>
+        <option value="__official">Team official</option>
+        {team.players.map(p => <option key={p.id} value={p.id}>{p.number != null && p.number !== "" ? `${p.number} ` : ""}{p.name}</option>)}
+        {team.allowQuick && <option value="__quick">Enter a new player name</option>}
+      </select></label>
+      {quick && team.allowQuick && <>
+        <label style={flabel}>Player name<input value={name} disabled={busy} maxLength={100} onChange={e => setName(e.target.value)} style={finp} /></label>
+        <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} style={finp} /></label>
+      </>}
+      {cardType !== "second_yellow" && <label style={flabel}>Reason<select value={reason} disabled={busy} onChange={e => setReason(e.target.value)} style={finp}>
+        {!reasons.some(item => item.value === reason) && <option value={reason}>{CARD_REASON_LABELS[reason] || reason.replaceAll("_", " ")}</option>}
+        {reasons.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+      </select></label>}
+      {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
+      <button type="button" disabled={busy || !valid} onClick={submit} style={{ ...pill, width: "100%", marginTop: 14, minHeight: 44, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: busy || !valid ? 0.5 : 1 }}>{busy ? "Saving…" : "Save correction"}</button>
       <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "#fff" }}>Cancel</button>
     </div>
   </div>;

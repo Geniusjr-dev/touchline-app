@@ -6,7 +6,7 @@ const sql=readFileSync(new URL('../supabase/035_event_attribution_repair.sql',im
 const card=sql.slice(sql.indexOf('create or replace function public.attribute_match_event_player('),sql.indexOf('-- Permit known assists'));
 const goal=sql.slice(sql.indexOf('create or replace function public.attribute_match_goal_details('));
 assert.match(page,/onAttributePlayer=\{openEventPlayerAttribution\}/);
-assert.match(page,/\["yellow", "red", "miss"\]\.includes\(event.type\)/);
+assert.match(page,/event.type !== "miss"/);
 assert.match(page,/goalLocked=\{!canAttributeGoal\}/);
 assert.match(page,/locked=\{!canCorrect\}/);
 assert.match(page,/Enable quick registration/);

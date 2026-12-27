@@ -970,7 +970,12 @@ function Ev({ e, t }) {
     </div>;
   }
   if (e.type === "goal") return <GoalEvent e={e} t={t} />;
-  const icon = e.type === "yellow" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.yellow, display: "inline-block" }} />
+  const secondYellow = e.type === "red" && e.cardType === "second_yellow";
+  const icon = secondYellow ? <span role="img" aria-label="Second yellow, sent off" title="Second yellow, sent off" className="inline-block relative" style={{ width: 17, height: 18 }}>
+        <span className="rounded-sm" style={{ position: "absolute", left: 0, bottom: 0, width: 11, height: 15, background: t.yellow }} />
+        <span className="rounded-sm" style={{ position: "absolute", right: 0, top: 0, width: 11, height: 15, background: t.red }} />
+      </span>
+    : e.type === "yellow" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.yellow, display: "inline-block" }} />
     : e.type === "red" ? <span className="rounded-sm" style={{ width: 11, height: 15, background: t.red, display: "inline-block" }} />
     : e.type === "miss" ? <span className="inline-flex items-center justify-center" style={{ position: "relative", width: 18, height: 18 }}><MonoFootball size={15} color={t.text} /><span className="inline-flex items-center justify-center rounded-full" style={{ position: "absolute", right: -4, bottom: -3, width: 10, height: 10, background: t.red }}><X size={8} color={contrastInk(t.red)} strokeWidth={4} /></span></span>
     : <span className="inline-flex flex-col items-center" style={{ gap: 2 }}>
@@ -993,7 +998,7 @@ function Ev({ e, t }) {
       </div>;
     }
     const cardRecipient = hasKnownScorer(e.player) ? e.player : e.recipientType === "team_official" ? "Team official" : null;
-    const cardReason = e.cardType === "second_yellow" ? "Second booking" : CARD_REASON_PHRASES[e.cardReason];
+    const cardReason = secondYellow ? null : CARD_REASON_PHRASES[e.cardReason];
     return cardRecipient || cardReason ? <div style={{ textAlign: align }}>
       {cardRecipient && <div style={{ color: t.text, fontSize: "var(--type-emphasis)", fontWeight: 600 }}>{cardRecipient}</div>}
       {cardReason && <div style={{ color: t.dim, fontSize: "var(--type-caption)", lineHeight: 1.25, marginTop: cardRecipient ? 2 : 0 }}>{cardReason}</div>}

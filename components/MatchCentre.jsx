@@ -7,6 +7,7 @@ import CompetitionLink, { warmCompetition } from "@/components/CompetitionLink";
 import FollowButton from "@/components/FollowButton";
 import lineupStyles from "./MatchLineup.module.css";
 import CaptainBadge from "@/components/CaptainBadge";
+import { lineupEventAnnotations, lineupCardMarkers, lineupSubstitutionLabel } from "@/lib/lineup-event-annotations.mjs";
 import { isMatchInProgress, isMatchComplete, publicMatchStatus, shootoutSummary } from "@/lib/shootout-phase.mjs";
 import { shootoutLoser } from "@/lib/tournament.mjs";
 import ShootoutFacts from "@/components/ShootoutFacts";
@@ -551,6 +552,8 @@ function StatsTab({ t, stats, homeColor, awayColor }) {
 function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
   const homeLineup = lineups[m.home] || { formation: null, starters: [], substitutes: [] };
   const awayLineup = lineups[m.away] || { formation: null, starters: [], substitutes: [] };
+  const homeAnnotations = lineupEventAnnotations(events, homeLineup, "home");
+  const awayAnnotations = lineupEventAnnotations(events, awayLineup, "away");
   const hasStarters = homeLineup.starters.length || awayLineup.starters.length;
   const hasSubstitutes = homeLineup.substitutes.length || awayLineup.substitutes.length;
   if (!hasStarters && !hasSubstitutes) return null;
@@ -575,6 +578,7 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
                 isCaptain={player.id === homeLineup.displayCaptainId}
                 side="home"
                 events={events}
+                annotation={homeAnnotations.get(player.id)}
               />
             ))}
             {awayLineup.starters.map((player, fallbackIndex) => (
@@ -586,6 +590,7 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
                 isCaptain={player.id === awayLineup.displayCaptainId}
                 side="away"
                 events={events}
+                annotation={awayAnnotations.get(player.id)}
               />
             ))}
           </div>
@@ -607,11 +612,11 @@ function LineupTab({ t, m, h, a, lineups, events, homeColor, awayColor }) {
           <div className="grid grid-cols-2" style={{ minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
               <SubstituteTeamHeading team={h} color={homeColor} t={t} />
-              <SubstituteList players={homeLineup.substitutes} captainId={homeLineup.displayCaptainId} side="home" events={events} t={t} />
+              <SubstituteList players={homeLineup.substitutes} captainId={homeLineup.displayCaptainId} side="home" events={events} annotations={homeAnnotations} t={t} />
             </div>
             <div style={{ minWidth: 0 }}>
               <SubstituteTeamHeading team={a} color={awayColor} t={t} away />
-              <SubstituteList players={awayLineup.substitutes} captainId={awayLineup.displayCaptainId} side="away" events={events} t={t} />
+              <SubstituteList players={awayLineup.substitutes} captainId={awayLineup.displayCaptainId} side="away" events={events} annotations={awayAnnotations} t={t} />
             </div>
           </div>
         </Card>
@@ -666,7 +671,7 @@ function lineupHalfPosition(slotY) {
   return y >= anchors[0].y ? anchors[0].position : anchors.at(-1).position;
 }
 
-function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events, isCaptain }) {
+function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events, isCaptain, annotation }) {
   const slots = getFormationSlots(formation || DEFAULT_FORMATION);
   const slotIndex = Number.isInteger(player.slotIndex) ? player.slotIndex : fallbackIndex;
   const slot = slots[slotIndex] || slots[fallbackIndex] || slots[0];
@@ -675,10 +680,12 @@ function TacticalLineupPlayer({ player, fallbackIndex, formation, side, events, 
   const halfPosition = lineupHalfPosition(slot.y);
   const top = side === "away" ? 100 - halfPosition : halfPosition;
   return (
-    <Link href={`/player/${player.id}`} className={lineupStyles.player} style={{ "--lineup-across": `${left}%`, "--lineup-depth": `${top}%` }} title={player.displayName || player.name}>
+    <Link href={`/player/${player.id}`} className={lineupStyles.player} data-top-edge={top < 8 ? "true" : undefined} style={{ "--lineup-across": `${left}%`, "--lineup-depth": `${top}%` }} title={player.displayName || player.name}>
       <span className="inline-flex relative">
         <LineupAvatar photoUrl={player.photoUrl} />
         <LineupEventBadges player={player} side={side} events={events} />
+        <LineupCardBadges cards={annotation?.cards} />
+        <PitchSubstitutionBadges substitutions={annotation?.substitutions} />
         {isCaptain && <CaptainBadge style={{ position: "absolute", top: -4, left: -5, zIndex: 2 }} />}
       </span>
       <strong className={lineupStyles.playerName}>
@@ -768,6 +775,42 @@ function LineupEventBadges({ player, side, events, compact = false }) {
   );
 }
 
+function LineupCardBadges({ cards = [] }) {
+  const { yellow, red, secondYellow, label } = lineupCardMarkers(cards);
+  if (!yellow && !red) return null;
+  return <span className={lineupStyles.cardBadges} role="img" aria-label={label} title={label} data-second-yellow={secondYellow ? "true" : undefined}>
+    {yellow && <span className={lineupStyles.yellowCard} aria-hidden="true" />}
+    {red && <span className={lineupStyles.redCard} aria-hidden="true" />}
+  </span>;
+}
+
+function SubstitutionArrow({ direction }) {
+  const incoming = direction === "in";
+  return <span className={lineupStyles.substitutionArrow} data-direction={direction} aria-hidden="true">
+    {incoming ? <ArrowUp size={10} strokeWidth={3} /> : <ArrowDown size={10} strokeWidth={3} />}
+  </span>;
+}
+
+function PitchSubstitutionBadges({ substitutions = [] }) {
+  if (!substitutions.length) return null;
+  return <span className={lineupStyles.pitchSubstitutions}>
+    {substitutions.map((event, index) => <span key={index} className={lineupStyles.pitchSubstitution} role="img" title={lineupSubstitutionLabel(event)} aria-label={lineupSubstitutionLabel(event)}>
+      {event.minute && <span className={lineupStyles.substitutionMinute}>{event.minute}</span>}
+      <SubstitutionArrow direction={event.direction} />
+    </span>)}
+  </span>;
+}
+
+function BenchSubstitutionBadges({ substitutions = [], t }) {
+  if (!substitutions.length) return null;
+  return <span className={lineupStyles.benchSubstitutions}>
+    {substitutions.map((event, index) => <span key={index} className={lineupStyles.benchSubstitution} role="img" title={lineupSubstitutionLabel(event)} aria-label={lineupSubstitutionLabel(event)} style={{ color: t.text }}>
+      <SubstitutionArrow direction={event.direction} />
+      {event.minute && <span>{event.minute}</span>}
+    </span>)}
+  </span>;
+}
+
 function SubstituteTeamHeading({ team, color, t, away = false }) {
   return (
     <div className={`flex items-center gap-2 px-3 ${away ? "flex-row-reverse text-right" : ""}`} style={{ height: 36, background: t.chip, borderBottom: `1px solid ${t.divider}` }}>
@@ -777,7 +820,7 @@ function SubstituteTeamHeading({ team, color, t, away = false }) {
   );
 }
 
-function SubstituteList({ players, side, events, t, captainId }) {
+function SubstituteList({ players, side, events, t, captainId, annotations }) {
   if (!players.length) return <div className="px-3 py-3" style={{ color: t.dim, fontSize: "var(--type-caption)" }}>No substitutes listed</div>;
   return <div className={lineupStyles.benchList} style={{ "--lineup-divider": t.divider }}>
     {players.map((player) => (
@@ -785,6 +828,7 @@ function SubstituteList({ players, side, events, t, captainId }) {
         <span className="relative inline-flex shrink-0">
           <LineupAvatar photoUrl={player.photoUrl} />
           <LineupEventBadges player={player} side={side} events={events} compact />
+          <LineupCardBadges cards={annotations?.get(player.id)?.cards} />
           {player.id === captainId && <CaptainBadge style={{ position: "absolute", top: -4, left: -5, zIndex: 2 }} />}
         </span>
         <div className="min-w-0">
@@ -793,6 +837,7 @@ function SubstituteList({ players, side, events, t, captainId }) {
             {player.displayName || player.name}
           </div>
           <div className={lineupStyles.benchPosition} style={{ color: t.dim }}>{player.position || "Substitute"}</div>
+          <BenchSubstitutionBadges substitutions={annotations?.get(player.id)?.substitutions} t={t} />
         </div>
       </Link>
     ))}

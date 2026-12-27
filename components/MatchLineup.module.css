@@ -117,3 +117,98 @@
   .benchRow { padding-inline: 16px; }
   .benchName { font-size: 14px; }
 }
+
+/* Keep bookings and substitution time separate from captain and goal badges. */
+.cardBadges {
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  z-index: 4;
+}
+
+.yellowCard, .redCard {
+  display: block;
+  width: 10px;
+  height: 14px;
+  border: 1.5px solid #fff;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+}
+.yellowCard { background: #f6c72c; }
+.redCard { background: #d92f42; }
+.cardBadges[data-second-yellow="true"] .redCard { margin-left: -5px; transform: translateY(-3px); }
+
+.pitchSubstitutions {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  z-index: 4;
+}
+
+.pitchSubstitution {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.substitutionMinute {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  right: 0;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: #095737;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The goalkeeper at the top of the mobile pitch needs its minute inside the field. */
+.player[data-top-edge="true"] .pitchSubstitutions { top: 2px; }
+.player[data-top-edge="true"] .substitutionMinute {
+  bottom: auto;
+  top: 0;
+  right: auto;
+  left: calc(100% + 1px);
+}
+
+.substitutionArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+  background: #16804c;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.substitutionArrow[data-direction="out"] { background: #ce3344; }
+
+.benchSubstitutions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  margin-top: 3px;
+}
+.benchSubstitution {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}

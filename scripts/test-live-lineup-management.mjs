@@ -14,8 +14,9 @@ const redBench = { ...red, id: "red2", player_id: "bench2" };
 const replay = (events = [], swaps = [], before = null) => currentMatchLineup(opening, squad, events, "home", swaps, before);
 
 assert.equal(lineupNumberError(opening), "");
-assert.match(lineupNumberError({ ...opening, numbers: { ...numbers, s0: "" } }), /Enter a shirt number/);
-assert.match(lineupNumberError({ ...opening, numbers: { ...numbers, s0: "02" } }), /different shirt number/);
+assert.equal(lineupNumberError({ ...opening, numbers: { ...numbers, s0: "" } }), "");
+assert.equal(lineupNumberError({ ...opening, numbers: {} }), "");
+assert.match(lineupNumberError({ ...opening, numbers: { ...numbers, s0: "02" } }), /unique within the team lineup/);
 for (const number of ["0", "100", "-1", "1.5", "abc"]) assert.match(lineupNumberError({ ...opening, numbers: { ...numbers, s0: number } }), /Enter a shirt number/);
 assert.equal(lineupNumberError({ ...opening, numbers: { ...numbers, s0: "99" } }), "");
 assert.deepEqual(replay().slots, starters);

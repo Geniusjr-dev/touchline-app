@@ -956,7 +956,7 @@ export default function Scorer() {
       <div style={card}>
         <div style={label}>Lineups</div>
         <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
-          {m.status === "scheduled" ? "Select starters, substitutes, shirt numbers and captain. Tap a starter to choose an action. Saving publishes the lineup." : "Tap a player to make them captain, substitute or swap positions. You can still tap two players directly to make a change."}
+          {m.status === "scheduled" ? "Select starters, substitutes and captain. Shirt numbers are optional. Tap a starter to choose an action. Saving publishes the lineup." : "Tap a player to make them captain, substitute or swap positions. You can still tap two players directly to make a change."}
         </div>
         {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
         <div className="admin-workspace-tabs admin-lineup-tabs" role="group" aria-label="Select team lineup">

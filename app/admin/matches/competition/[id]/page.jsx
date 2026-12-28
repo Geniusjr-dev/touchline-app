@@ -99,33 +99,33 @@ export default function CompetitionMatchesPage() {
 
   return (
     <div>
-      <Link href={backPath} className="inline-flex items-center" style={{ minHeight: 42, gap: 7, color: "#8E939B", marginBottom: 10 }}>
+      <Link href={backPath} className="inline-flex items-center" style={{ minHeight: 42, gap: 7, color: "var(--admin-dim)", marginBottom: 10 }}>
         <ArrowLeft size={18} /> {tournament && editionId ? "All seasons" : "All competitions"}
       </Link>
 
       <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
         <div>
           <h1 style={{ margin: 0 }}>{competitionName}{selectedSeason ? ` ${selectedSeason.label}` : ""}</h1>
-          <p style={{ color: "#8E939B", fontSize: 15, margin: "7px 0 0" }}>
+          <p style={{ color: "var(--admin-dim)", fontSize: 15, margin: "7px 0 0" }}>
             {seasonSelection ? "Select a season to view and manage its matches." : `${visibleMatches.length} ${visibleMatches.length === 1 ? "match" : "matches"}. Open a match to score it or use its controls to edit a scheduled fixture.`}
           </p>
         </div>
         {role === "admin" && <Link href="/admin/matches" style={primaryButton}>Create another match</Link>}
       </div>
 
-      {error && <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 12, padding: 13, fontSize: 14, marginBottom: 14 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "var(--admin-danger)", background: "var(--admin-danger-bg)", border: "1px solid var(--admin-danger)", borderRadius: 12, padding: 13, fontSize: 14, marginBottom: 14 }}>{error}</div>}
 
       {!loaded ? <div className="touchline-skeleton" style={{ ...card, height: 90 }} /> : seasonSelection ? (
         <div className="admin-competition-grid">
-          {seasons.map((season) => <Link key={season.id} href={competitionMatchesPath(competitionId, season.id)} className="admin-competition-card flex items-center" style={{ ...card, gap: 12, color: "#fff", textDecoration: "none" }}>
-            <CalendarDays size={24} color="#4FC263" />
-            <span style={{ flex: 1, minWidth: 0 }}><strong className="block">{competitionName} {season.label}</strong><span style={{ color: "#8E939B", fontSize: 13 }}>{season.matches.length} matches · {season.matches.filter((match) => match.status === "scheduled").length} scheduled</span></span>
-            <ChevronRight size={20} color="#8E939B" />
+          {seasons.map((season) => <Link key={season.id} href={competitionMatchesPath(competitionId, season.id)} className="admin-competition-card flex items-center" style={{ ...card, gap: 12, color: "var(--admin-text)", textDecoration: "none" }}>
+            <CalendarDays size={24} color="var(--admin-accent)" />
+            <span style={{ flex: 1, minWidth: 0 }}><strong className="block">{competitionName} {season.label}</strong><span style={{ color: "var(--admin-dim)", fontSize: 13 }}>{season.matches.length} matches · {season.matches.filter((match) => match.status === "scheduled").length} scheduled</span></span>
+            <ChevronRight size={20} color="var(--admin-dim)" />
           </Link>)}
           {!seasons.length && <div style={card}>No seasons are available.</div>}
         </div>
       ) : tournament && !selectedSeason ? (
-        <div style={card}>This season is not available. <Link href={backPath} style={{ color: "#4FC263" }}>Select another season</Link></div>
+        <div style={card}>This season is not available. <Link href={backPath} style={{ color: "var(--admin-accent)" }}>Select another season</Link></div>
       ) : visibleMatches.length === 0 ? (
         <div style={card}>No matches are available in this {tournament ? "season" : "competition"}.</div>
       ) : (
@@ -140,16 +140,16 @@ export default function CompetitionMatchesPage() {
                 <span style={{ color: statusColor(publicMatchStatus(match)), fontSize: 12, fontWeight: 800, textTransform: "uppercase" }}>{({ pen_pending: "PEN pending", pen_live: "PEN live", pen_complete: "PEN" })[publicMatchStatus(match)] || match.status}</span>
                 <div style={{ minWidth: 0 }}>
                   <div className="flex items-center flex-wrap" style={{ gap: 9, fontSize: 15 }}>
-                    <span className="inline-flex items-center" style={{ gap: 7 }}><Crest logo={match.home?.logo_url} color={match.home?.color} label={homeName} size={30} ring="#32363C" /><span>{homeName}</span></span>
-                    <span style={{ color: "#6F757E" }}>vs</span>
-                    <span className="inline-flex items-center" style={{ gap: 7 }}><Crest logo={match.away?.logo_url} color={match.away?.color} label={awayName} size={30} ring="#32363C" /><span>{awayName}</span></span>
+                    <span className="inline-flex items-center" style={{ gap: 7 }}><Crest logo={match.home?.logo_url} color={match.home?.color} label={homeName} size={30} ring="var(--admin-divider)" /><span>{homeName}</span></span>
+                    <span style={{ color: "var(--admin-dim)" }}>vs</span>
+                    <span className="inline-flex items-center" style={{ gap: 7 }}><Crest logo={match.away?.logo_url} color={match.away?.color} label={awayName} size={30} ring="var(--admin-divider)" /><span>{awayName}</span></span>
                   </div>
-                  <div className="flex items-center" style={{ gap: 6, color: "#8E939B", fontSize: 13, marginTop: 8 }}>
+                  <div className="flex items-center" style={{ gap: 6, color: "var(--admin-dim)", fontSize: 13, marginTop: 8 }}>
                     <CalendarDays size={15} /> {match.match_date} · {match.kickoff || "TBD"}{match.group_number ? ` · Group ${String.fromCharCode(64 + Number(match.group_number))}` : ""}
                   </div>
                 </div>
                 {role === "admin" ? (
-                  <label style={{ display: "grid", gap: 5, color: "#8E939B", fontSize: 12 }}>
+                  <label style={{ display: "grid", gap: 5, color: "var(--admin-dim)", fontSize: 12 }}>
                     Assigned scorer
                     <select value={assignments[match.id]?.[0] || ""} onChange={(event) => assignScorer(match.id, event.target.value)} aria-label={`Scorer for ${homeName} vs ${awayName}`} style={inputStyle}>
                       <option value="">No scorer assigned</option>
@@ -183,14 +183,14 @@ function teamName(team, fallback) {
 }
 
 function statusColor(status) {
-  if (["live", "et_live", "pen_live"].includes(status)) return "#F04444";
-  if (["ft", "awarded", "cancelled", "pen_complete"].includes(status)) return "#8E939B";
-  if (["ht", "et_ht", "postponed", "pen_pending"].includes(status)) return "#F5C518";
-  return "#4FC263";
+  if (["live", "et_live", "pen_live"].includes(status)) return "var(--admin-danger)";
+  if (["ft", "awarded", "cancelled", "pen_complete"].includes(status)) return "var(--admin-dim)";
+  if (["ht", "et_ht", "postponed", "pen_pending"].includes(status)) return "var(--admin-warning)";
+  return "var(--admin-accent)";
 }
 
-const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
-const inputStyle = { width: "100%", minWidth: 190, padding: "9px 11px", borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff" };
-const primaryButton = { minHeight: 42, padding: "0 15px", borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" };
-const secondaryButton = { ...primaryButton, background: "#22252A", color: "#FFFFFF", border: "1px solid #384049" };
-const dangerButton = { minHeight: 42, padding: "0 13px", borderRadius: 9, border: "1px solid #5A2929", background: "#2A1A1A", color: "#F87070", cursor: "pointer" };
+const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 14, padding: 16 };
+const inputStyle = { width: "100%", minWidth: 190, padding: "9px 11px", borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)" };
+const primaryButton = { minHeight: 42, padding: "0 15px", borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" };
+const secondaryButton = { ...primaryButton, background: "var(--admin-card)", color: "var(--admin-text)", border: "1px solid var(--admin-divider)" };
+const dangerButton = { minHeight: 42, padding: "0 13px", borderRadius: 9, border: "1px solid var(--admin-danger)", background: "var(--admin-danger-bg)", color: "var(--admin-danger)", cursor: "pointer" };

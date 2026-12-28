@@ -1,5 +1,4 @@
-/* Explicit surface/text pairs prevent the portal's legacy inline-colour
-   substitutions from leaving dark text on a dark button in light mode. */
+/* Competition controls keep their own matching surface and text colours. */
 .workspace, .knockout {
   --co-surface: #191d20;
   --co-inset: #111517;
@@ -19,6 +18,8 @@
   --co-success-bg: #1d382b;
   --co-warning: #ffd580;
   --co-focus: #82dca2;
+  --admin-choice-bg: var(--co-inset);
+  --admin-choice-ink: var(--co-text);
   color: var(--co-text);
   color-scheme: dark;
   min-width: 0;

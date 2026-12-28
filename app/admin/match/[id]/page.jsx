@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { readAdminMatch } from "@/lib/matchCache";
 import { Crest } from "@/components/ui";
+import { contrastInk } from "@/lib/design-system.mjs";
 import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
 import { directPenaltyKnockout, matchAwaitingPenalties, shootoutSummary } from "@/lib/shootout-phase.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
@@ -899,7 +900,7 @@ export default function Scorer() {
       <nav className="admin-workspace-tabs" aria-label="Match workspace">
         {sections.map((item) => <button key={item.id} type="button" aria-pressed={section === item.id} aria-controls={`match-panel-${item.id}`} onClick={() => openSection(item.id)}>{item.label}</button>)}
       </nav>
-      {error && <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 10, padding: 10, fontSize: "var(--type-body)", marginBottom: 12 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "var(--admin-danger)", background: "var(--admin-danger-bg)", border: "1px solid var(--admin-danger)", borderRadius: 10, padding: 10, fontSize: "var(--type-body)", marginBottom: 12 }}>{error}</div>}
       {["live", "events"].includes(section) && m.competition_id && (!hasPublishedLineup(m.home_id) || !hasPublishedLineup(m.away_id)) && (
         <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 210px" }}><strong>Quick player registration: {m.competition?.allow_event_players ? "Enabled" : "Disabled"}</strong><div style={{ color: "var(--admin-muted, #8E939B)", fontSize: "var(--type-label)", marginTop: 4 }}>{m.competition?.allow_event_players ? "Type a player name for a team without a published lineup." : "Enable this for competitions without registered squads. Published lineups remain protected."}</div></div>
@@ -911,7 +912,7 @@ export default function Scorer() {
       {role === "admin" && (
         <form onSubmit={savePreviewDetails} style={card}>
           <div style={label}>Match details</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
             These details appear in the public Preview tab before and during the match.
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 10 }}>
@@ -927,14 +928,14 @@ export default function Scorer() {
             <PreviewField label="Referee"><input value={previewDetails.refereeName} onChange={(event) => changePreviewDetail("refereeName", event.target.value)} placeholder="Referee's full name" maxLength={120} style={finp} /></PreviewField>
           </div>
           <button type="submit" disabled={previewDetailsBusy} style={{ ...pill, marginTop: 12, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: previewDetailsBusy ? 0.5 : 1 }}>{previewDetailsBusy ? "Saving…" : "Save public details"}</button>
-          {previewDetailsMessage && <div style={{ color: /saved/i.test(previewDetailsMessage) ? "#4FC263" : "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>{previewDetailsMessage}</div>}
+          {previewDetailsMessage && <div style={{ color: /saved/i.test(previewDetailsMessage) ? "var(--admin-accent)" : "var(--admin-warning)", fontSize: "var(--type-label)", marginTop: 10 }}>{previewDetailsMessage}</div>}
         </form>
       )}
 
       {m.status === "scheduled" && (
         <div style={card}>
           <div style={label}>Match kits</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
             Confirm both match kits before kick-off. If the team colours clash, the away team must change kit.
           </div>
           <div className="admin-kit-grid">
@@ -942,7 +943,7 @@ export default function Scorer() {
             <KitPicker label="Away kit" team={awayTeam} color={awayKitColor} onChange={setAwayKitColor} />
           </div>
           {!kitsAreDistinct(homeKitColor, awayKitColor) && (
-            <div role="alert" style={{ color: "#F7B4B4", background: "#301719", border: "1px solid #5A2428", borderRadius: 9, padding: 10, fontSize: "var(--type-label)", marginTop: 12 }}>
+            <div role="alert" style={{ color: "var(--admin-danger)", background: "var(--admin-danger-bg)", border: "1px solid var(--admin-danger)", borderRadius: 9, padding: 10, fontSize: "var(--type-label)", marginTop: 12 }}>
               Kit clash detected. Select a different away kit to enable kick-off.
             </div>
           )}
@@ -950,8 +951,8 @@ export default function Scorer() {
       )}
       <div style={{ ...card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
         <div>
-          <div style={{ color: "#FFFFFF", fontSize: "var(--type-body)" }}>Match notifications</div>
-          <div style={{ color: notificationMessage ? "#4FC263" : "#8E939B", fontSize: "var(--type-caption)", marginTop: 3 }}>
+          <div style={{ color: "var(--admin-text)", fontSize: "var(--type-body)" }}>Match notifications</div>
+          <div style={{ color: notificationMessage ? "var(--admin-accent)" : "var(--admin-dim)", fontSize: "var(--type-caption)", marginTop: 3 }}>
             {notificationMessage || "Send a test to every phone following this match."}
           </div>
         </div>
@@ -970,10 +971,10 @@ export default function Scorer() {
       <section id="match-panel-lineups" aria-label="Lineups" hidden={section !== "lineups"} className="admin-workspace-panel">
       <div style={card}>
         <div style={label}>Lineups</div>
-        <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
+        <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 14 }}>
           {m.status === "scheduled" ? "Select starters, substitutes and captain. Shirt numbers are optional. Tap a starter to choose an action. Saving publishes the lineup." : "Tap a player to make them captain, substitute or swap positions. You can still tap two players directly to make a change."}
         </div>
-        {lineupMessages.general && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
+        {lineupMessages.general && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-label)", marginBottom: 12 }}>{lineupMessages.general}</div>}
         <div className="admin-workspace-tabs admin-lineup-tabs" role="group" aria-label="Select team lineup">
           {[["home", home], ["away", away]].map(([side, team]) => <button type="button" key={side} aria-pressed={lineupSide === side} onClick={() => setLineupSide(side)}>{team.name}</button>)}
         </div>
@@ -1058,7 +1059,7 @@ export default function Scorer() {
       {m.status === "scheduled" && joinDraftFor !== id && (
         <div style={card}>
           <div style={label}>Start or record match</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
             <button type="button" onClick={() => openSection("setup")} className="admin-workspace-text-button">Confirm match kits</button> before starting. Choose completed-match recording for a match already played.
           </div>
           <div className="admin-record-grid">
@@ -1085,10 +1086,10 @@ export default function Scorer() {
       )}
       {isRetrospective && (
         <>
-          <div style={{ ...card, borderColor: "#4FC263" }}>
+          <div style={{ ...card, borderColor: "var(--admin-accent)" }}>
             <div style={label}>Completed-match recording</div>
-            <div style={{ color: "#70DB82", fontSize: "var(--type-body)", marginBottom: 4 }}>{clockStatus(m, now)}</div>
-            <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
+            <div style={{ color: "var(--admin-accent)", fontSize: "var(--type-body)", marginBottom: 4 }}>{clockStatus(m, now)}</div>
+            <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 12 }}>
               Add only the events you know. Every event will ask for its actual match minute. You can finish immediately without waiting for the clock.
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1097,10 +1098,10 @@ export default function Scorer() {
                   style={{ ...pill, background: action.primary ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: action.primary ? "var(--admin-primary-fg)" : "var(--admin-text)" }}>{action.label}</button>
               ))}
               {role === "admin" && fullTimeLocked && (
-                <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
+                <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "var(--admin-warning-bg)", color: "var(--admin-warning)" }}>Reopen for correction</button>
               )}
             </div>
-            {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>Playing-time record is locked. Reopen only for a correction.</div>}
+            {fullTimeLocked && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", marginTop: 10 }}>Playing-time record is locked. Reopen only for a correction.</div>}
           </div>
 
           {!fullTimeLocked && (
@@ -1113,11 +1114,11 @@ export default function Scorer() {
                   <button disabled={busy || !canRecord} onClick={() => recordGoal(side)} style={{ ...goalButton, opacity: canRecord ? 1 : 0.45 }}>+ Goal</button>
                   <button disabled={busy || !canCorrect} onClick={() => undoLast("goal", side)} style={{ ...undoButton, opacity: canCorrect ? 1 : 0.45 }}>Undo last goal</button>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={busy || !canRecord} onClick={() => beginEvent("yellow", side)} style={{ ...half, background: "#3a3410", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>+ Yellow</button>
-                    <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "#3a1616", color: "#F04444", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
+                    <button disabled={busy || !canRecord} onClick={() => beginEvent("yellow", side)} style={{ ...half, background: "var(--admin-warning-bg)", color: "var(--admin-warning)", opacity: canRecord ? 1 : 0.45 }}>+ Yellow</button>
+                    <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "var(--admin-danger-bg)", color: "var(--admin-danger)", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
                   </div>
-                  <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#2B2110", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
-                  <button disabled={busy || !canSubstitute} onClick={() => beginEvent("sub", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canSubstitute ? 1 : 0.45 }}>Substitution</button>
+                  <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "var(--admin-warning-bg)", color: "var(--admin-warning)", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
+                  <button disabled={busy || !canSubstitute} onClick={() => beginEvent("sub", side)} style={{ ...half, width: "100%", marginTop: 8, background: "var(--admin-inset)", color: "var(--admin-text)", opacity: canSubstitute ? 1 : 0.45 }}>Substitution</button>
                 </div>
               ))}
             </div>
@@ -1126,12 +1127,12 @@ export default function Scorer() {
         </>
       )}
       {!isRetrospective && ["live", "ht"].includes(m.status) && (
-        <div style={{ ...card, borderColor: "#F5C518" }}>
+        <div style={{ ...card, borderColor: "var(--admin-warning)" }}>
           <div style={label}>Record a completed match</div>
-          <div style={{ color: "#AAB0BA", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 10 }}>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.5, marginBottom: 10 }}>
             Stop the automatic clock and open manual event-time controls immediately.
           </div>
-          <button disabled={busy} onClick={switchToRetrospective} style={{ ...pill, width: "100%", background: "#F5C518", color: "#241D00" }}>Switch to completed-match recording</button>
+          <button disabled={busy} onClick={switchToRetrospective} style={{ ...pill, width: "100%", background: "var(--admin-warning-solid)", color: "var(--admin-on-warning)" }}>Switch to completed-match recording</button>
         </div>
       )}
 
@@ -1143,11 +1144,11 @@ export default function Scorer() {
               style={{ ...pill, background: action.primary ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: action.primary ? "var(--admin-primary-fg)" : "var(--admin-text)" }}>{action.label}</button>
           ))}
           {role === "admin" && fullTimeLocked && (
-            <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "#2B2110", color: "#F5C518" }}>Reopen for correction</button>
+            <button disabled={busy} onClick={deliberatelyReopen} style={{ ...pill, background: "var(--admin-warning-bg)", color: "var(--admin-warning)" }}>Reopen for correction</button>
           )}
         </div>
-        {fullTimeLocked && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginTop: 10 }}>The playing-time record is locked. Administrators can correct existing card records in Events without reopening the match.</div>}
-        {m.status === "ft" && !m.locked_at && <div style={{ color: "#F5C518", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock the playing-time record again.</div>}
+        {fullTimeLocked && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", marginTop: 10 }}>The playing-time record is locked. Administrators can correct existing card records in Events without reopening the match.</div>}
+        {m.status === "ft" && !m.locked_at && <div style={{ color: "var(--admin-warning)", fontSize: "var(--type-label)", marginTop: 10 }}>This result is deliberately reopened. Make the correction, then lock the playing-time record again.</div>}
       </div>}
 
       {["live", "et_live"].includes(m.status) && !isRetrospective && <ResyncMatchClock key={id} match={m} busy={busy} onSave={(period, seconds) => run(() => resyncLiveMatchClock(id, period, seconds))} />}
@@ -1155,10 +1156,10 @@ export default function Scorer() {
       {["live", "et_live"].includes(m.status) && !isRetrospective && (
         <div style={card}>
           <div style={label}>Stoppage time</div>
-          <div style={{ color: "#fff", fontSize: "var(--type-emphasis)", fontWeight: 700, marginBottom: 4 }}>
+          <div style={{ color: "var(--admin-text)", fontSize: "var(--type-emphasis)", fontWeight: 700, marginBottom: 4 }}>
             {periodName(m.current_period)} · {announcedStoppageMinutes(m) > 0 ? `+${announcedStoppageMinutes(m)} announced` : "none announced"}
           </div>
-          <div style={{ color: "#8E939B", fontSize: "var(--type-label)", marginBottom: 12 }}>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", marginBottom: 12 }}>
             Tap the minimum added time indicated by the referee. The clock will continue until you end the period.
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 7 }}>
@@ -1169,8 +1170,8 @@ export default function Scorer() {
                 onClick={() => setStoppageTime(minutes)}
                 style={{
                   ...stoppageButton,
-                  background: announcedStoppageMinutes(m) === minutes ? "#4FC263" : "#0E0F11",
-                  color: announcedStoppageMinutes(m) === minutes ? "#062" : "#fff",
+                  background: announcedStoppageMinutes(m) === minutes ? "var(--admin-primary-bg)" : "var(--admin-inset)",
+                  color: announcedStoppageMinutes(m) === minutes ? "var(--admin-primary-fg)" : "var(--admin-text)",
                 }}
               >
                 {minutes === 0 ? "None" : `+${minutes}`}
@@ -1195,11 +1196,11 @@ export default function Scorer() {
               Undo last goal
             </button>
             <div style={{ display: "flex", gap: 8 }}>
-              <button disabled={busy || !canRecord} onClick={() => beginEvent("yellow", side)} style={{ ...half, background: "#3a3410", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>+ Yellow</button>
-              <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "#3a1616", color: "#F04444", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
+              <button disabled={busy || !canRecord} onClick={() => beginEvent("yellow", side)} style={{ ...half, background: "var(--admin-warning-bg)", color: "var(--admin-warning)", opacity: canRecord ? 1 : 0.45 }}>+ Yellow</button>
+              <button disabled={busy || !canRecord} onClick={() => beginEvent("red", side)} style={{ ...half, background: "var(--admin-danger-bg)", color: "var(--admin-danger)", opacity: canRecord ? 1 : 0.45 }}>+ Red</button>
             </div>
-            <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "#2B2110", color: "#F5C518", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
-            <button disabled={busy || !canSubstitute} onClick={() => { if (canChangeLiveLineup) openLiveLineup(side); else { setError(""); setSubFor({ side }); } }} style={{ ...half, width: "100%", marginTop: 8, background: "#0E0F11", color: "#fff", opacity: canSubstitute ? 1 : 0.45 }}>Substitution / positions</button>
+            <button disabled={busy || !canRecord} onClick={() => beginEvent("miss", side)} style={{ ...half, width: "100%", marginTop: 8, background: "var(--admin-warning-bg)", color: "var(--admin-warning)", opacity: canRecord ? 1 : 0.45 }}>Missed penalty</button>
+            <button disabled={busy || !canSubstitute} onClick={() => { if (canChangeLiveLineup) openLiveLineup(side); else { setError(""); setSubFor({ side }); } }} style={{ ...half, width: "100%", marginTop: 8, background: "var(--admin-inset)", color: "var(--admin-text)", opacity: canSubstitute ? 1 : 0.45 }}>Substitution / positions</button>
           </div>
         ))}
       </div>}
@@ -1224,7 +1225,7 @@ export default function Scorer() {
       {isRetrospective && (
           <div style={card}>
             <div style={label}>Recorded events</div>
-            {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
+            {events.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
             {[...events].sort(lineupEventOrder).map((event) => (
               <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} timeLocked={!canCorrectEventTime || busy} onReviseTime={openEventTimeCorrection} />
             ))}
@@ -1232,7 +1233,7 @@ export default function Scorer() {
       )}
       {!isRetrospective && <div style={card}>
         <div style={label}>Event log</div>
-        {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
+        {events.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
         {[...events].sort(lineupEventOrder).map((event) => (
           <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} timeLocked={!canCorrectEventTime || busy} onReviseTime={openEventTimeCorrection} />
         ))}
@@ -1329,15 +1330,15 @@ export default function Scorer() {
 
 function AdminMatchShell({ error, onRetry, backPath }) {
   return <div>
-    <Link href={backPath} style={{ color: "#8E939B", fontSize: "var(--type-body)" }}>← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
+    <Link href={backPath} style={{ color: "var(--admin-dim)", fontSize: "var(--type-body)" }}>← {backPath === "/admin/matches" ? "All matches" : "Back to competition matches"}</Link>
     <div style={{ ...card, textAlign: "center", margin: "12px 0" }}>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 18 }}>
-        <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#24262A" }} />
-        <div style={{ width: 82, height: 24, borderRadius: 7, background: "#24262A" }} />
-        <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#24262A" }} />
+        <div style={{ width: 44, height: 44, borderRadius: "50%", background: "var(--admin-secondary)" }} />
+        <div style={{ width: 82, height: 24, borderRadius: 7, background: "var(--admin-secondary)" }} />
+        <div style={{ width: 44, height: 44, borderRadius: "50%", background: "var(--admin-secondary)" }} />
       </div>
     </div>
-    {error && <div style={{ ...card, color: "#F7B4B4" }}>
+    {error && <div style={{ ...card, color: "var(--admin-danger)" }}>
       <div style={{ fontSize: "var(--type-body)", fontWeight: 700 }}>{error}</div>
       <button onClick={onRetry} style={{ ...pill, marginTop: 12, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)" }}>Try again</button>
     </div>}
@@ -1394,26 +1395,26 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
   }
 
   return (
-    <section style={{ background: "#0E0F11", border: "1px solid #2A2C30", borderRadius: 12, padding: 12, minWidth: 0 }}>
+    <section style={{ background: "var(--admin-inset)", border: "1px solid var(--admin-divider)", borderRadius: 12, padding: 12, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <Badge t={team} size={28} />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <strong style={{ display: "block", color: "#FFFFFF", fontSize: "var(--type-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</strong>
-          <span style={{ color: "#8E939B", fontSize: "var(--type-caption)" }}>{selectedStarterIds.length} of 11 starters, {selectedSubstitutes.length} substitutes, {reserves.length} reserves</span>
+          <strong style={{ display: "block", color: "var(--admin-text)", fontSize: "var(--type-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</strong>
+          <span style={{ color: "var(--admin-dim)", fontSize: "var(--type-caption)" }}>{selectedStarterIds.length} of 11 starters, {selectedSubstitutes.length} substitutes, {reserves.length} reserves</span>
         </div>
       </div>
 
-      <label style={{ display: "block", color: "#8E939B", fontSize: "var(--type-caption)", fontWeight: 700, marginBottom: 6 }}>FORMATION</label>
+      <label style={{ display: "block", color: "var(--admin-dim)", fontSize: "var(--type-caption)", fontWeight: 700, marginBottom: 6 }}>FORMATION</label>
       <select disabled={disabled} value={formation} onChange={(event) => onFormationChange(event.target.value)} style={{ ...finp, marginBottom: 12 }}>
         {FORMATION_OPTIONS.map((formationOption) => <option key={formationOption} value={formationOption}>{formationOption}</option>)}
       </select>
 
-      <div style={{ color: "#8E939B", fontSize: "var(--type-badge)", lineHeight: 1.45, marginBottom: 8 }}>
+      <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-badge)", lineHeight: 1.45, marginBottom: 8 }}>
         Tap a starter for captain and replacement options. Tap two starters or drag them to swap positions.
       </div>
 
       <div style={{ color: "var(--admin-text, #fff)", fontSize: "var(--type-caption)", fontWeight: 750, marginBottom: 8 }}>{captainId ? `Captain: ${playerById[captainId]?.name || "Selected"}` : "Captain not selected"}</div>
-      <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(540px, 110vw, 580px)", maxHeight: 580, overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
+      <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(540px, 110vw, 580px)", maxHeight: 580, overflow: "hidden", borderRadius: 12, background: "var(--admin-pitch)", border: "1px solid var(--admin-pitch-line)" }}>
         <PitchMarkings />
         {slots.map((slot) => {
           const playerId = starters[slot.index] || "";
@@ -1451,7 +1452,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                   }
                 }}
                 className="inline-flex items-center justify-center rounded-full"
-                style={{ position: "relative", width: 44, height: 44, background: player ? team.color : "#164B37", "--slot-ink": player ? readableAdminTextColor(team.color) : "#FFFFFF", color: "var(--slot-ink)", border: selectedSwapSlot === slot.index ? "3px solid #4FC263" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
+                style={{ position: "relative", width: 44, height: 44, background: player ? team.color : "var(--admin-pitch-control)", "--slot-ink": player ? readableAdminTextColor(team.color) : "var(--admin-on-pitch)", color: "var(--slot-ink)", border: selectedSwapSlot === slot.index ? "3px solid var(--admin-pitch-selection)" : "2px solid rgba(255,255,255,.35)", boxShadow: selectedSwapSlot === slot.index ? "0 0 0 3px rgba(79,194,99,.22)" : "0 2px 6px rgba(0,0,0,.45)", fontSize: "var(--type-badge)", fontWeight: 850, cursor: player && !disabled ? "grab" : "default" }}
               >
                 {player?.number ?? slot.label}
                 {player && player.id === captainId && <CaptainBadge style={{ position: "absolute", top: -4, right: -5 }} />}
@@ -1461,7 +1462,7 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
                 aria-label={`${slot.label} player`}
                 value={playerId}
                 onChange={(event) => { setSelectedSwapSlot(null); onStarterChange(slot.index, event.target.value); }}
-                style={{ display: "block", width: "100%", height: 44, marginTop: 3, padding: "0 4px", border: "1px solid #3A3E44", borderRadius: 7, background: "rgba(14,15,17,.94)", color: player ? "#FFFFFF" : "#9BA1AA", fontSize: "var(--type-badge)", fontWeight: 750, textAlign: "center", outline: "none" }}
+                style={{ display: "block", width: "100%", height: 44, marginTop: 3, padding: "0 4px", border: "1px solid var(--admin-control-border)", borderRadius: 7, background: "var(--admin-pitch-control)", color: "var(--admin-on-pitch)", fontSize: "var(--type-badge)", fontWeight: 750, textAlign: "center", outline: "none" }}
               >
                 <option value="">{slot.label}</option>
                 {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.number != null ? `${candidate.number} ` : ""}{candidate.name}</option>)}
@@ -1499,13 +1500,13 @@ function LineupTeamEditor({ team, squad, lineup, busy, disabled, message, onForm
       />
 
       <LineupShirtNumbers lineup={lineup} squad={squad} onChange={onNumberChange} disabled={disabled || busy} />
-      {squad.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", padding: "12px 0" }}>Add players to this team’s squad before selecting a lineup.</div>}
-      {validationError && <div role="alert" style={{ color: "#F5C518", fontSize: "var(--type-caption)", lineHeight: 1.4, marginTop: 10 }}>{validationError}</div>}
+      {squad.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", padding: "12px 0" }}>Add players to this team’s squad before selecting a lineup.</div>}
+      {validationError && <div role="alert" style={{ color: "var(--admin-warning)", fontSize: "var(--type-caption)", lineHeight: 1.4, marginTop: 10 }}>{validationError}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, 1.2fr)", gap: 8, marginTop: 12 }}>
-        <button type="button" disabled={disabled || busy} onClick={() => { setSelectedSwapSlot(null); onReset(); }} style={{ ...pill, background: "transparent", color: "#C4C8CE", opacity: disabled || busy ? 0.45 : 1 }}>Reset draft</button>
+        <button type="button" disabled={disabled || busy} onClick={() => { setSelectedSwapSlot(null); onReset(); }} style={{ ...pill, background: "transparent", color: "var(--admin-dim)", opacity: disabled || busy ? 0.45 : 1 }}>Reset draft</button>
         <button type="button" disabled={disabled || busy || Boolean(validationError)} onClick={onSave} style={{ ...pill, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: disabled || busy || validationError ? 0.45 : 1 }}>{busy ? "Saving…" : "Save and publish"}</button>
       </div>
-      {message && <div role="status" style={{ color: success ? "#4FC263" : "#F04444", fontSize: "var(--type-caption)", marginTop: 8, lineHeight: 1.4 }}>{message}</div>}
+      {message && <div role="status" style={{ color: success ? "var(--admin-accent)" : "var(--admin-danger)", fontSize: "var(--type-caption)", marginTop: 8, lineHeight: 1.4 }}>{message}</div>}
     </section>
   );
 }
@@ -1537,15 +1538,15 @@ function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSub
     </p>
     <div style={{ color: "var(--admin-text, #fff)", fontSize: "var(--type-caption)", fontWeight: 750, marginBottom: 8 }}>{state.captainId ? `Captain: ${players[state.captainId]?.name || "Selected"}` : "No current captain. Select a player on the pitch."}</div>
     {!ready && <button type="button" style={{ ...pill, marginBottom: 10, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)" }} onClick={onRetry}>Retry live lineup</button>}
-    <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(420px, 105vw, 530px)", overflow: "hidden", borderRadius: 12, background: "#125C40", border: "1px solid #29795A" }}>
+    <div className="admin-edit-pitch" style={{ position: "relative", height: "clamp(420px, 105vw, 530px)", overflow: "hidden", borderRadius: 12, background: "var(--admin-pitch)", border: "1px solid var(--admin-pitch-line)" }}>
       <PitchMarkings />
       {slots.map((slot) => {
         const playerId = state.slots[slot.index];
         const player = players[playerId];
         return <button key={slot.index} type="button" disabled={disabled || !player} onClick={() => choose(playerId)} aria-label={player ? playerLabel(player) + ", " + slot.label : slot.label + ", empty"} aria-pressed={Boolean(player && activeSelection === playerId)}
-          style={{ position: "absolute", zIndex: 2, left: `clamp(10%, ${slot.x}%, 90%)`, top: `${slot.y}%`, transform: "translate(-50%, -50%)", width: "min(105px, 19%)", minHeight: 44, textAlign: "center", color: "#fff", background: "transparent", opacity: !player ? .55 : 1 }}>
-          <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "50%", fontWeight: 800, fontSize: "var(--type-label)", background: player ? team.color : "#164B37", color: player ? readableAdminTextColor(team.color) : "#fff", border: activeSelection === playerId && player ? "3px solid #E8FFEF" : "2px solid rgba(255,255,255,.5)", boxShadow: activeSelection === playerId && player ? "0 0 0 3px #4FC263" : "none" }}>{player?.number || slot.label}{player && player.id === state.captainId && <CaptainBadge style={{ position: "absolute", top: -4, right: -5 }} />}</span>
-          <span style={{ display: "block", background: "rgba(0,0,0,.6)", borderRadius: 4, marginTop: 4, fontSize: "var(--type-caption)", fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}>{player?.display_name || player?.name || "Vacant"}</span>
+          style={{ position: "absolute", zIndex: 2, left: `clamp(10%, ${slot.x}%, 90%)`, top: `${slot.y}%`, transform: "translate(-50%, -50%)", width: "min(105px, 19%)", minHeight: 44, textAlign: "center", color: "var(--admin-on-pitch)", background: "transparent" }}>
+          <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "50%", fontWeight: 800, fontSize: "var(--type-label)", background: player ? team.color : "var(--admin-pitch-control)", color: player ? readableAdminTextColor(team.color) : "var(--admin-on-pitch)", border: activeSelection === playerId && player ? "3px solid #E8FFEF" : "2px solid rgba(255,255,255,.5)", boxShadow: activeSelection === playerId && player ? "0 0 0 3px #4FC263" : "none" }}>{player?.number || slot.label}{player && player.id === state.captainId && <CaptainBadge style={{ position: "absolute", top: -4, right: -5 }} />}</span>
+          <span style={{ display: "block", background: "var(--admin-pitch-name)", color: "var(--admin-on-pitch)", borderRadius: 4, marginTop: 4, fontSize: "var(--type-caption)", fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}>{player?.display_name || player?.name || "Vacant"}</span>
         </button>;
       })}
     </div>
@@ -1560,7 +1561,7 @@ function LiveLineupEditor({ team, state, disabled, ready, onRetry, onSwap, onSub
       onCancel={() => setSelected(null)} />}
     <div style={{ fontWeight: 750, marginBlock: "14px 8px" }}>Available substitutes ({state.bench.length})</div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-      {state.availableSubstitutes.map((player) => <button key={player.id} type="button" disabled={disabled} aria-pressed={activeSelection === player.id} onClick={() => choose(player.id)} style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: activeSelection === player.id ? "2px solid #4FC263" : "1px solid var(--admin-border, #3A3E44)", background: activeSelection === player.id ? "#14351D" : "var(--admin-inset, #161719)", color: activeSelection === player.id ? "#70DB82" : "var(--admin-text, #fff)", fontWeight: 650 }}>{playerLabel(player)}</button>)}
+      {state.availableSubstitutes.map((player) => <button key={player.id} type="button" disabled={disabled} aria-pressed={activeSelection === player.id} onClick={() => choose(player.id)} style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: activeSelection === player.id ? "2px solid var(--admin-accent)" : "1px solid var(--admin-border, #3A3E44)", background: activeSelection === player.id ? "var(--admin-selected)" : "var(--admin-inset, #161719)", color: activeSelection === player.id ? "var(--admin-accent)" : "var(--admin-text, #fff)", fontWeight: 650 }}>{playerLabel(player)}</button>)}
     </div>
     {!state.bench.length && <p style={{ color: "var(--admin-muted, #8E939B)", fontSize: "var(--type-caption)" }}>No unused announced substitutes remain.</p>}
     {activeSelection && <button type="button" onClick={() => setSelected(null)} style={{ ...pill, marginTop: 10, background: "transparent", color: "var(--admin-text, #fff)" }}>Clear selection</button>}
@@ -1573,12 +1574,12 @@ function LineupRoleGroup({ title, count, players, disabled, actionLabel, tone, e
   return (
     <div style={{ marginTop: 14 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 7 }}>
-        <span style={{ color: "#8E939B", fontSize: "var(--type-badge)", fontWeight: 800 }}>{title}</span>
-        <span style={{ color: "#6F757E", fontSize: "var(--type-badge)", fontWeight: 750 }}>{count}</span>
+        <span style={{ color: "var(--admin-dim)", fontSize: "var(--type-badge)", fontWeight: 800 }}>{title}</span>
+        <span style={{ color: "var(--admin-dim)", fontSize: "var(--type-badge)", fontWeight: 750 }}>{count}</span>
       </div>
       {groupedPlayers.map((group) => (
         <div key={group.key} style={{ marginTop: 9 }}>
-          <div style={{ color: "#737982", fontSize: "var(--type-badge)", fontWeight: 800, marginBottom: 5 }}>{group.label.toUpperCase()}</div>
+          <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-badge)", fontWeight: 800, marginBottom: 5 }}>{group.label.toUpperCase()}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
             {group.players.map((player) => (
               <button
@@ -1587,7 +1588,7 @@ function LineupRoleGroup({ title, count, players, disabled, actionLabel, tone, e
                 disabled={disabled}
                 aria-label={`${actionLabel}: ${player.name}`}
                 onClick={() => onPlayerAction(player.id)}
-                style={{ minHeight: 34, padding: "6px 9px", borderRadius: 9, border: isSubstitute ? "1px solid #4FC263" : "1px solid #2E3136", background: isSubstitute ? "#14351D" : "#17191C", color: isSubstitute ? "#70DB82" : "#C4C8CE", fontSize: "var(--type-badge)", fontWeight: 750, opacity: disabled ? 0.45 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
+                style={{ minHeight: 34, padding: "6px 9px", borderRadius: 9, border: isSubstitute ? "1px solid var(--admin-accent)" : "1px solid var(--admin-divider)", background: isSubstitute ? "var(--admin-selected)" : "var(--admin-inset)", color: isSubstitute ? "var(--admin-accent)" : "var(--admin-dim)", fontSize: "var(--type-badge)", fontWeight: 750, opacity: disabled ? 0.45 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
               >
                 {player.number != null ? `${player.number} ` : ""}{player.name}
               </button>
@@ -1595,7 +1596,7 @@ function LineupRoleGroup({ title, count, players, disabled, actionLabel, tone, e
           </div>
         </div>
       ))}
-      {players.length === 0 && <div style={{ color: "#737982", fontSize: "var(--type-badge)", lineHeight: 1.45, padding: "4px 0" }}>{emptyText}</div>}
+      {players.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-badge)", lineHeight: 1.45, padding: "4px 0" }}>{emptyText}</div>}
     </div>
   );
 }
@@ -1615,12 +1616,7 @@ function PitchMarkings() {
 }
 
 function readableAdminTextColor(color) {
-  const hex = String(color || "").replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(hex)) return "#FFFFFF";
-  const red = parseInt(hex.slice(0, 2), 16);
-  const green = parseInt(hex.slice(2, 4), 16);
-  const blue = parseInt(hex.slice(4, 6), 16);
-  return (red * 299 + green * 587 + blue * 114) / 1000 > 155 ? "#07130B" : "#FFFFFF";
+  return contrastInk(color);
 }
 
 function MatchStatsBoard({ home, away, stats, busy, message, onChange, onSave }) {
@@ -1644,13 +1640,13 @@ function MatchStatsBoard({ home, away, stats, busy, message, onChange, onSave })
         {rows.map(([rowLabel, homeKey, awayKey]) => (
           <div key={rowLabel} style={{ display: "contents" }}>
             <input aria-label={`${home.name}: ${rowLabel}`} disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[homeKey]} onChange={(event) => onChange(homeKey, event.target.value)} style={statInput} />
-            <span style={{ color: "#AAB0BA", fontSize: "var(--type-body)", textAlign: "center" }}>{rowLabel}</span>
+            <span style={{ color: "var(--admin-dim)", fontSize: "var(--type-body)", textAlign: "center" }}>{rowLabel}</span>
             <input aria-label={`${away.name}: ${rowLabel}`} disabled={busy} type="number" min="0" max={rowLabel === "Ball possession (%)" ? 100 : undefined} value={stats[awayKey]} onChange={(event) => onChange(awayKey, event.target.value)} style={statInput} />
           </div>
         ))}
       </div>
-      <button disabled={busy} onClick={onSave} style={{ ...pill, marginTop: 14, background: "#0E0F11", color: "#fff" }}>{busy ? "Saving…" : "Save stats"}</button>
-      {message && <div style={{ color: message === "Stats saved." ? "#4FC263" : "#F04444", fontSize: "var(--type-label)", marginTop: 8 }}>{message}</div>}
+      <button disabled={busy} onClick={onSave} style={{ ...pill, marginTop: 14, background: "var(--admin-inset)", color: "var(--admin-text)" }}>{busy ? "Saving…" : "Save stats"}</button>
+      {message && <div style={{ color: message === "Stats saved." ? "var(--admin-accent)" : "var(--admin-danger)", fontSize: "var(--type-label)", marginTop: 8 }}>{message}</div>}
     </div>
   );
 }
@@ -1658,13 +1654,13 @@ function MatchStatsBoard({ home, away, stats, busy, message, onChange, onSave })
 function KitPicker({ label: kitLabel, team, color, onChange }) {
   const selectedColor = normalizeKitColor(color, team.color || "#18A558");
   return (
-    <div style={{ display: "block", background: "#0E0F11", border: "1px solid #2A2C30", borderRadius: 12, padding: 12, cursor: "pointer" }}>
-      <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-caption)", fontWeight: 700, marginBottom: 8 }}>{kitLabel}</span>
+    <div style={{ display: "block", background: "var(--admin-inset)", border: "1px solid var(--admin-divider)", borderRadius: 12, padding: 12, cursor: "pointer" }}>
+      <span style={{ display: "block", color: "var(--admin-dim)", fontSize: "var(--type-caption)", fontWeight: 700, marginBottom: 8 }}>{kitLabel}</span>
       <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <KitShirt color={selectedColor} />
         <Badge t={team} size={30} />
         <span style={{ minWidth: 0, flex: 1 }}>
-          <strong style={{ display: "block", color: "#FFFFFF", fontSize: "var(--type-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</strong>
+          <strong style={{ display: "block", color: "var(--admin-text)", fontSize: "var(--type-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</strong>
 
         </span>
       </span>
@@ -1688,10 +1684,10 @@ function RecordingModeAction({ primary = false, title, note, onClick, disabled }
       type="button"
       onClick={onClick}
       disabled={disabled}
-      style={{ minHeight: 100, padding: 12, borderRadius: 12, border: `1px solid ${primary ? "#4FC263" : "#2A2C30"}`, background: primary ? "var(--admin-selected)" : "var(--admin-inset)", color: "var(--admin-text)", textAlign: "left", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1 }}
+      style={{ minHeight: 100, padding: 12, borderRadius: 12, border: `1px solid ${primary ? "var(--admin-accent)" : "var(--admin-divider)"}`, background: primary ? "var(--admin-selected)" : "var(--admin-inset)", color: "var(--admin-text)", textAlign: "left", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1 }}
     >
       <span style={{ display: "block", fontSize: "var(--type-body)", fontWeight: 800, color: "var(--admin-text)" }}>{title}</span>
-      <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-caption)", lineHeight: 1.45, marginTop: 5 }}>{note}</span>
+      <span style={{ display: "block", color: "var(--admin-dim)", fontSize: "var(--type-caption)", lineHeight: 1.45, marginTop: 5 }}>{note}</span>
       <span style={{ display: "block", color: "var(--admin-accent)", fontSize: "var(--type-caption)", fontWeight: 800, marginTop: 8 }}>Open controls →</span>
     </button>
   );
@@ -1761,39 +1757,39 @@ function EventRow({ event, match, locked, goalLocked = locked, cardLocked = lock
     : null;
   const reasonLabel = event.card_reason ? CARD_REASON_LABELS[event.card_reason] : null;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: "1px solid #26282B" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: "1px solid var(--admin-divider)" }}>
       {EVENT_TIME_TYPES.includes(event.type) && !timeLocked ? (
         <button type="button" onClick={() => onReviseTime(event)} aria-label={`Revise event time, currently ${scorerEventMinute(event, match)}`} style={{ background: "none", border: "none", color: "var(--admin-text)", width: 50, flexShrink: 0, minHeight: 44, padding: 0, textAlign: "left", cursor: "pointer" }}>
           <span style={{ display: "block", fontFamily: "monospace", fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>
           <span style={{ display: "block", color: "var(--admin-accent)", fontSize: "var(--type-caption)" }}>Revise time</span>
         </button>
-      ) : <span style={{ fontFamily: "monospace", color: "#8E939B", width: 46, flexShrink: 0, fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>}
+      ) : <span style={{ fontFamily: "monospace", color: "var(--admin-dim)", width: 46, flexShrink: 0, fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>}
       <span style={{ fontSize: "var(--type-emphasis)" }}>{emoji}</span>
       {event.type === "sub" ? (
-        <span style={{ flex: 1, fontSize: "var(--type-emphasis)" }}><span style={{ color: "#3FC463" }}>{event.player}</span> <span style={{ color: "#5B6069" }}>for</span> <span style={{ color: "#F04444" }}>{event.assist}</span></span>
+        <span style={{ flex: 1, fontSize: "var(--type-emphasis)" }}><span style={{ color: "var(--admin-accent)" }}>{event.player}</span> <span style={{ color: "var(--admin-dim)" }}>for</span> <span style={{ color: "var(--admin-danger)" }}>{event.assist}</span></span>
       ) : (
-        <span style={{ flex: 1, minWidth: 0, fontSize: "var(--type-emphasis)", color: "#fff" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: "var(--type-emphasis)", color: "var(--admin-text)" }}>
           <span style={{ display: "block" }}>{eventName}{event.type === "goal" ? ` · ${goalTypeLabel(event.goal_type)}` : event.type === "miss" ? " · Missed penalty" : isCard ? ` · ${cardLabel}` : ""}</span>
-          {event.type === "goal" && event.assist && <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-label)", marginTop: 2 }}>Assist by {event.assist}</span>}
-          {isCard && reasonLabel && <span style={{ display: "block", color: "#8E939B", fontSize: "var(--type-label)", marginTop: 2 }}>{reasonLabel}</span>}
+          {event.type === "goal" && event.assist && <span style={{ display: "block", color: "var(--admin-dim)", fontSize: "var(--type-label)", marginTop: 2 }}>Assist by {event.assist}</span>}
+          {isCard && reasonLabel && <span style={{ display: "block", color: "var(--admin-dim)", fontSize: "var(--type-label)", marginTop: 2 }}>{reasonLabel}</span>}
         </span>
       )}
-      <span style={{ color: "#5B6069", fontSize: "var(--type-label)", width: 42 }}>{event.side}</span>
+      <span style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", width: 42 }}>{event.side}</span>
       {event.type === "goal" && (
-        <button disabled={goalLocked} onClick={() => onAttributeGoal(event)} style={{ background: "none", border: "none", color: goalLocked ? "#474A50" : "#4FC263", cursor: goalLocked ? "not-allowed" : "pointer", fontSize: "var(--type-label)", maxWidth: 92, minHeight: 44 }}>
+        <button disabled={goalLocked} onClick={() => onAttributeGoal(event)} style={{ background: "none", border: "none", color: goalLocked ? "var(--admin-dim)" : "var(--admin-accent)", cursor: goalLocked ? "not-allowed" : "pointer", fontSize: "var(--type-label)", maxWidth: 92, minHeight: 44 }}>
           {event.player ? "Edit goal" : "Add scorer / assist"}
         </button>
       )}
       {event.type === "miss" && (
-        <button type="button" disabled={goalLocked} onClick={() => onAttributePlayer(event)} style={{ background: "none", border: "none", color: goalLocked ? "#474A50" : "#4FC263", fontSize: "var(--type-label)", minHeight: 44 }}>{event.player ? "Edit player" : "Add player"}</button>
+        <button type="button" disabled={goalLocked} onClick={() => onAttributePlayer(event)} style={{ background: "none", border: "none", color: goalLocked ? "var(--admin-dim)" : "var(--admin-accent)", fontSize: "var(--type-label)", minHeight: 44 }}>{event.player ? "Edit player" : "Add player"}</button>
       )}
       {isCard ? (
         <span style={{ display: "flex", flexDirection: "column", flexShrink: 0 }}>
-          <button type="button" disabled={cardLocked} onClick={() => onReviseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "#474A50" : "#4FC263", fontSize: "var(--type-label)", minHeight: 44 }}>Revise card</button>
-          <button type="button" disabled={cardLocked} onClick={() => onReverseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "#474A50" : "#F7B4B4", fontSize: "var(--type-label)", minHeight: 44 }}>Reverse card</button>
+          <button type="button" disabled={cardLocked} onClick={() => onReviseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "var(--admin-dim)" : "var(--admin-accent)", fontSize: "var(--type-label)", minHeight: 44 }}>Revise card</button>
+          <button type="button" disabled={cardLocked} onClick={() => onReverseCard(event)} style={{ background: "none", border: "none", color: cardLocked ? "var(--admin-dim)" : "var(--admin-danger)", fontSize: "var(--type-label)", minHeight: 44 }}>Reverse card</button>
         </span>
       ) : (
-        <button disabled={locked} onClick={() => onRemove(event.id)} style={{ background: "none", border: "none", color: locked ? "#474A50" : "#8E939B", cursor: locked ? "not-allowed" : "pointer", fontSize: "var(--type-label)" }}>Delete</button>
+        <button disabled={locked} onClick={() => onRemove(event.id)} style={{ background: "none", border: "none", color: locked ? "var(--admin-dim)" : "var(--admin-dim)", cursor: locked ? "not-allowed" : "pointer", fontSize: "var(--type-label)" }}>Delete</button>
       )}
     </div>
   );
@@ -1852,9 +1848,9 @@ function EventTimeModal({ pending, match, busy, onCancel, onContinue }) {
 
   return (
     <div style={overlay} onClick={onCancel}>
-      <form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Enter event time" style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 390 }} onClick={(event) => event.stopPropagation()}>
+      <form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Enter event time" style={{ background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 16, padding: 18, width: "100%", maxWidth: 390 }} onClick={(event) => event.stopPropagation()}>
         <strong style={{ display: "block", fontSize: "var(--type-subheading)" }}>When did the {eventTypeTitle(pending.eventType)} happen?</strong>
-        <div style={{ color: "#8E939B", fontSize: "var(--type-label)", lineHeight: 1.45, marginTop: 5, marginBottom: 14 }}>
+        <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.45, marginTop: 5, marginBottom: 14 }}>
           Enter the official match minute. Added time can be written as {half}+2 or {half * 2}+4.
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 110px", gap: 10 }}>
@@ -1865,9 +1861,9 @@ function EventTimeModal({ pending, match, busy, onCancel, onContinue }) {
             <input type="number" min="0" max="59" value={seconds} onChange={(event) => { setSeconds(event.target.value); setTimeError(""); }} style={{ ...finp, display: "block", marginTop: 6 }} />
           </label>
         </div>
-        {timeError && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", marginTop: 10 }}>{timeError}</div>}
+        {timeError && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-label)", marginTop: 10 }}>{timeError}</div>}
         <button type="submit" disabled={busy} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : "Continue"}</button>
-        <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff" }}>Cancel</button>
+        <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid var(--admin-divider)", background: "transparent", color: "var(--admin-text)" }}>Cancel</button>
       </form>
     </div>
   );
@@ -1910,12 +1906,12 @@ function GoalAttributionModal({ pending, scoringTeam, opponentTeam, scoringPlaye
 
   return (
     <div style={overlay} onClick={onCancel}>
-      <div role="dialog" aria-modal="true" aria-label="Add goal details" style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90vh", overflow: "auto" }} onClick={(modalEvent) => modalEvent.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Add goal details" style={{ background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90vh", overflow: "auto" }} onClick={(modalEvent) => modalEvent.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}><Badge t={scoringTeam} size={30} /><strong>Goal recorded</strong></div>
-          <span style={{ color: secondsLeft > 0 ? "#4FC263" : "#F5C518", fontSize: "var(--type-label)", fontWeight: 750 }}>{finished ? "Full time" : secondsLeft > 0 ? `00:${String(secondsLeft).padStart(2, "0")}` : "Still editable"}</span>
+          <span style={{ color: secondsLeft > 0 ? "var(--admin-accent)" : "var(--admin-warning)", fontSize: "var(--type-label)", fontWeight: 750 }}>{finished ? "Full time" : secondsLeft > 0 ? `00:${String(secondsLeft).padStart(2, "0")}` : "Still editable"}</span>
         </div>
-        <div style={{ color: "#8E939B", fontSize: "var(--type-label)", lineHeight: 1.45, marginBottom: 14 }}>
+        <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.45, marginBottom: 14 }}>
           {finished ? "Correct the existing goal without reopening the match or sending a notification." : retrospective ? "Record the known scorer before publishing the completed match." : "The team goal is already recorded. Add the scorer while play continues."} {allowQuick ? "Select a player or enter a new name." : "Select an eligible on-field player."}
         </div>
 
@@ -1923,30 +1919,30 @@ function GoalAttributionModal({ pending, scoringTeam, opponentTeam, scoringPlaye
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 7, marginBottom: 14 }}>
           {GOAL_TYPES.map((item) => {
             const selected = goalType === item.value;
-            return <button type="button" key={item.value} disabled={busy} onClick={() => changeGoalType(item.value)} style={{ ...playerButton, justifyContent: "center", background: selected ? "#4FC263" : "#0E0F11", color: selected ? "#062" : "#fff", borderColor: selected ? "#4FC263" : "#2A2C30", fontWeight: 800 }}>{item.label}</button>;
+            return <button type="button" key={item.value} disabled={busy} onClick={() => changeGoalType(item.value)} style={{ ...playerButton, justifyContent: "center", background: selected ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: selected ? "var(--admin-primary-fg)" : "var(--admin-text)", borderColor: selected ? "var(--admin-accent)" : "var(--admin-divider)", fontWeight: 800 }}>{item.label}</button>;
           })}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
           <Badge t={scorerTeam} size={24} />
-          <span style={{ color: "#FFFFFF", fontSize: "var(--type-body)" }}>{goalType === "own_goal" ? `Own-goal scorer from ${opponentTeam.name}` : `Scorer from ${scoringTeam.name}`}</span>
+          <span style={{ color: "var(--admin-text)", fontSize: "var(--type-body)" }}>{goalType === "own_goal" ? `Own-goal scorer from ${opponentTeam.name}` : `Scorer from ${scoringTeam.name}`}</span>
         </div>
         <input autoFocus value={query} onChange={(inputEvent) => setQuery(inputEvent.target.value)} placeholder={allowQuick ? "Search existing players" : "Search on-field players"} style={{ ...finp, marginBottom: 8 }} />
         <div style={{ display: "grid", gap: 7 }}>
           {filteredScorers.map((player) => (
-            <button type="button" key={player.id} disabled={busy} onClick={() => { setSelectedPlayer(player); setQuickName(""); setQuickNumber(""); if (selectedAssist?.id === player.id) setSelectedAssist(null); }} style={{ ...playerButton, borderColor: selectedPlayer?.id === player.id ? "#4FC263" : "#2A2C30", background: selectedPlayer?.id === player.id ? "#172C1C" : "#0E0F11" }}>
-              <span style={{ color: "#8E939B", width: 28 }}>{player.number ?? ""}</span><span>{player.name}</span>
+            <button type="button" key={player.id} disabled={busy} onClick={() => { setSelectedPlayer(player); setQuickName(""); setQuickNumber(""); if (selectedAssist?.id === player.id) setSelectedAssist(null); }} style={{ ...playerButton, borderColor: selectedPlayer?.id === player.id ? "var(--admin-accent)" : "var(--admin-divider)", background: selectedPlayer?.id === player.id ? "var(--admin-selected)" : "var(--admin-inset)" }}>
+              <span style={{ color: "var(--admin-dim)", width: 28 }}>{player.number ?? ""}</span><span>{player.name}</span>
             </button>
           ))}
-          {!allowQuick && eligibleScorers.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-label)", lineHeight: 1.45, padding: "8px 0" }}>{retrospective ? "No players are registered for this squad. Add the player to the team squad, or leave this goal without a player name." : "No eligible on-field players were found. Publish a complete lineup before kick-off, or leave this goal without a player name."}</div>}
-          {eligibleScorers.length > 0 && filteredScorers.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-label)", padding: "8px 0" }}>No on-field player matches that search.</div>}
+          {!allowQuick && eligibleScorers.length === 0 && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-label)", lineHeight: 1.45, padding: "8px 0" }}>{retrospective ? "No players are registered for this squad. Add the player to the team squad, or leave this goal without a player name." : "No eligible on-field players were found. Publish a complete lineup before kick-off, or leave this goal without a player name."}</div>}
+          {eligibleScorers.length > 0 && filteredScorers.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", padding: "8px 0" }}>No on-field player matches that search.</div>}
         </div>
         {allowQuick && <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
           <label style={flabel}>New scorer name<input value={quickName} maxLength={100} placeholder="Full name" onChange={e => { setQuickName(e.target.value); setSelectedPlayer(null); }} style={finp} /></label>
           {quickName.trim() && <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={quickNumber} onChange={e => setQuickNumber(e.target.value)} style={finp} /></label>}
           <small>Existing exact names are reused. A new name creates an unverified player profile.</small>
         </div>}
-        <button type="button" disabled={busy} onClick={() => { setSelectedPlayer(null); setQuickName(""); setQuickNumber(""); }} style={{ ...playerButton, width: "100%", marginTop: 9, color: "#F5C518", borderColor: !selectedPlayer ? "#F5C518" : "#2A2C30" }}>Leave player name unconfirmed</button>
+        <button type="button" disabled={busy} onClick={() => { setSelectedPlayer(null); setQuickName(""); setQuickNumber(""); }} style={{ ...playerButton, width: "100%", marginTop: 9, color: "var(--admin-warning)", borderColor: !selectedPlayer ? "var(--admin-warning)" : "var(--admin-divider)" }}>Leave player name unconfirmed</button>
 
         {goalType === "normal_goal" && (
           <div style={{ marginTop: 14 }}>
@@ -1958,9 +1954,9 @@ function GoalAttributionModal({ pending, scoringTeam, opponentTeam, scoringPlaye
             {quickScoring && <label style={flabel}>Or enter a new assister<input value={quickAssist} maxLength={100} onChange={e => { setQuickAssist(e.target.value); setSelectedAssist(null); }} style={finp} /></label>}
           </div>
         )}
-        {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
+        {saveError && <p role="alert" style={{ color: "var(--admin-danger)" }}>{saveError}</p>}
         <button type="button" disabled={busy || (quickAssist.trim() && quickAssist.trim().length < 2) || (quickName.trim() && (quickName.trim().length < 2 || (quickNumber !== "" && (!Number.isInteger(Number(quickNumber)) || Number(quickNumber)<1 || Number(quickNumber)>99))))} onClick={() => onSave({ player: selectedPlayer, assist: goalType === "normal_goal" ? selectedAssist : null, goalType, quickName: allowQuick ? quickName.trim() : "", quickNumber: quickName.trim() && quickNumber ? Number(quickNumber) : null, quickAssist: goalType === "normal_goal" && quickScoring ? quickAssist.trim() : "" })} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}>{busy ? "Saving…" : "Save goal details"}</button>
-        <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff", cursor: "pointer" }}>Close for now</button>
+        <button type="button" disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid var(--admin-divider)", background: "transparent", color: "var(--admin-text)", cursor: "pointer" }}>Close for now</button>
       </div>
     </div>
   );
@@ -1974,14 +1970,14 @@ function EventPlayerAttributionModal({ event, team, players, allowQuick, busy, s
   const valid = Boolean(playerId || (allowQuick && name.trim().length >= 2 && (number === "" || (Number.isInteger(Number(number)) && Number(number) >= 1 && Number(number) <= 99))));
   const eventLabel = event.type === "yellow" ? "Yellow card" : event.type === "red" ? "Red card" : "Missed penalty";
   return <div style={overlay} onClick={onCancel}>
-    <div role="dialog" aria-modal="true" aria-label={`Edit ${eventLabel.toLowerCase()} player`} style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90vh", overflow: "auto", color: "#fff" }} onClick={e => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label={`Edit ${eventLabel.toLowerCase()} player`} style={{ background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90vh", overflow: "auto", color: "var(--admin-text)" }} onClick={e => e.stopPropagation()}>
       <div style={{ display: "flex", gap: 9, alignItems: "center" }}><Badge t={team} size={30} /><strong>{eventLabel} · {team.name}</strong></div>
-      <p style={{ color: "#AAB0BA", fontSize: "var(--type-label)" }}>Attribute this existing event. The match score, event minute and card type will not change.</p>
+      <p style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)" }}>Attribute this existing event. The match score, event minute and card type will not change.</p>
       <label style={flabel}>Existing player<select value={playerId} disabled={busy} onChange={e => { setPlayerId(e.target.value); setName(""); setNumber(""); }} style={finp}><option value="">Choose player</option>{players.map(p => <option key={p.id} value={p.id}>{p.number != null ? `${p.number} ` : ""}{p.name}</option>)}</select></label>
-      {allowQuick ? <><label style={flabel}>Or enter player name<input value={name} disabled={busy} maxLength={100} onChange={e => { setName(e.target.value); setPlayerId(""); }} placeholder="Full name" style={finp} /></label>{name.trim() && <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} style={finp} /></label>}</> : <p style={{ color: "#AAB0BA", fontSize: "var(--type-label)" }}>New names require quick registration and no published lineup for this team.</p>}
-      {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
+      {allowQuick ? <><label style={flabel}>Or enter player name<input value={name} disabled={busy} maxLength={100} onChange={e => { setName(e.target.value); setPlayerId(""); }} placeholder="Full name" style={finp} /></label>{name.trim() && <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} style={finp} /></label>}</> : <p style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)" }}>New names require quick registration and no published lineup for this team.</p>}
+      {saveError && <p role="alert" style={{ color: "var(--admin-danger)" }}>{saveError}</p>}
       <button type="button" disabled={busy || !valid} onClick={() => onSave({ playerId, name: allowQuick && !playerId ? name.trim() : "", number: name.trim() && number !== "" ? Number(number) : null })} style={{ ...pill, width: "100%", minHeight: 44, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: busy || !valid ? 0.5 : 1 }}>{busy ? "Saving…" : "Save player"}</button>
-      <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "#fff" }}>Cancel</button>
+      <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "var(--admin-text)" }}>Cancel</button>
     </div>
   </div>;
 }
@@ -2024,9 +2020,9 @@ function CardCorrectionModal({ event, sides, busy, saveError, onCancel, onSave }
     });
   }
   return <div style={overlay} onClick={onCancel}>
-    <div role="dialog" aria-modal="true" aria-label="Revise card" style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90dvh", overflow: "auto", color: "#fff" }} onClick={e => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label="Revise card" style={{ background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 16, padding: 18, width: "100%", maxWidth: 440, maxHeight: "90dvh", overflow: "auto", color: "var(--admin-text)" }} onClick={e => e.stopPropagation()}>
       <div style={{ display: "flex", gap: 9, alignItems: "center" }}><Badge t={team.team} size={30} /><strong>Revise card</strong></div>
-      <p style={{ color: "#AAB0BA", fontSize: "var(--type-label)" }}>Originally recorded for {event.player || (event.recipient_type === "team_official" ? "a team official" : "an unidentified player")}. Correct the details without changing the match score or event minute.</p>
+      <p style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)" }}>Originally recorded for {event.player || (event.recipient_type === "team_official" ? "a team official" : "an unidentified player")}. Correct the details without changing the match score or event minute.</p>
       <label style={flabel}>Team<select value={side} disabled={busy} onChange={e => changeTeam(e.target.value)} style={finp}><option value="home">{sides.home.team.name}</option><option value="away">{sides.away.team.name}</option></select></label>
       <label style={flabel}>Card<select value={cardType} disabled={busy} onChange={e => changeCardType(e.target.value)} style={finp}><option value="yellow">Yellow card</option><option value="straight_red">Straight red</option><option value="second_yellow">Second yellow (red)</option></select></label>
       <label style={flabel}>Recipient<select value={recipient} disabled={busy} onChange={e => { setRecipient(e.target.value); setName(""); setNumber(""); }} style={finp}>
@@ -2044,9 +2040,9 @@ function CardCorrectionModal({ event, sides, busy, saveError, onCancel, onSave }
         {!reasons.some(item => item.value === reason) && <option value={reason}>{CARD_REASON_LABELS[reason] || reason.replaceAll("_", " ")}</option>}
         {reasons.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
       </select></label>}
-      {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
+      {saveError && <p role="alert" style={{ color: "var(--admin-danger)" }}>{saveError}</p>}
       <button type="button" disabled={busy || !valid} onClick={submit} style={{ ...pill, width: "100%", marginTop: 14, minHeight: 44, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", opacity: busy || !valid ? 0.5 : 1 }}>{busy ? "Saving…" : "Save correction"}</button>
-      <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "#fff" }}>Cancel</button>
+      <button type="button" disabled={busy} onClick={onCancel} style={{ ...pill, width: "100%", marginTop: 8, minHeight: 44, background: "transparent", color: "var(--admin-text)" }}>Cancel</button>
     </div>
   </div>;
 }
@@ -2126,9 +2122,9 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
 
   return (
     <div style={overlay} onClick={onCancel}>
-      <div role="dialog" aria-modal="true" aria-label={title} style={{ background: "#161719", border: "1px solid #2A2C30", borderRadius: 16, padding: 18, width: "100%", maxWidth: 420, maxHeight: "88vh", overflow: "auto" }} onClick={(event) => event.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} style={{ background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 16, padding: 18, width: "100%", maxWidth: 420, maxHeight: "88vh", overflow: "auto" }} onClick={(event) => event.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}><Badge t={scorerTeam} size={30} /><strong>{title}</strong></div>
-        <div style={{ color: "#8E939B", fontSize: "var(--type-label)", lineHeight: 1.45, marginBottom: 12 }}>
+        <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-label)", lineHeight: 1.45, marginBottom: 12 }}>
           {isGoal
             ? goalType === "own_goal"
               ? `The goal benefits ${scoringTeam.name}. Select the scorer from ${opponentTeam.name}.`
@@ -2144,7 +2140,7 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 7, marginBottom: 14 }}>
               {GOAL_TYPES.map((item) => {
                 const selected = goalType === item.value;
-                return <button key={item.value} disabled={busy} onClick={() => chooseGoalType(item.value)} style={{ ...playerButton, justifyContent: "center", background: selected ? "#4FC263" : "#0E0F11", color: selected ? "#062" : "#fff", borderColor: selected ? "#4FC263" : "#2A2C30", fontWeight: 800 }}>{item.label}</button>;
+                return <button key={item.value} disabled={busy} onClick={() => chooseGoalType(item.value)} style={{ ...playerButton, justifyContent: "center", background: selected ? "var(--admin-primary-bg)" : "var(--admin-inset)", color: selected ? "var(--admin-primary-fg)" : "var(--admin-text)", borderColor: selected ? "var(--admin-accent)" : "var(--admin-divider)", fontWeight: 800 }}>{item.label}</button>;
               })}
             </div>
             <div style={flabel}>Scorer</div>
@@ -2160,7 +2156,7 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
                 { value: "second_yellow", label: "Second yellow" },
               ].map((item) => {
                 const selected = cardType === item.value;
-                return <button key={item.value} disabled={busy} onClick={() => { setCardType(item.value); setCardReason("none"); }} style={{ ...playerButton, justifyContent: "center", background: selected ? "#F04444" : "#0E0F11", borderColor: selected ? "#F04444" : "#2A2C30", fontWeight: 800 }}>{item.label}</button>;
+                return <button key={item.value} disabled={busy} onClick={() => { setCardType(item.value); setCardReason("none"); }} style={{ ...playerButton, justifyContent: "center", background: selected ? "var(--admin-danger-solid)" : "var(--admin-inset)", color: selected ? "var(--admin-on-danger)" : "var(--admin-text)", borderColor: selected ? "var(--admin-danger)" : "var(--admin-divider)", fontWeight: 800 }}>{item.label}</button>;
               })}
             </div>
           </>
@@ -2175,7 +2171,7 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
                 { value: "team_official", label: "Team official" },
               ].map((item) => {
                 const selected = recipientType === item.value;
-                return <button key={item.value} disabled={busy} onClick={() => chooseRecipientType(item.value)} style={{ ...playerButton, justifyContent: "center", borderColor: selected ? "#4FC263" : "#2A2C30", background: selected ? "#172C1C" : "#0E0F11", fontWeight: 800 }}>{item.label}</button>;
+                return <button key={item.value} disabled={busy} onClick={() => chooseRecipientType(item.value)} style={{ ...playerButton, justifyContent: "center", borderColor: selected ? "var(--admin-accent)" : "var(--admin-divider)", background: selected ? "var(--admin-selected)" : "var(--admin-inset)", fontWeight: 800 }}>{item.label}</button>;
               })}
             </div>
           </>
@@ -2186,21 +2182,21 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
             <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={isMissedPenalty ? "Search penalty taker" : "Search squad"} style={{ ...finp, marginBottom: 8 }} />
             <div style={{ display: "grid", gap: 7 }}>
               {filtered.map((player) => (
-                <button key={player.id} disabled={busy} onClick={() => chooseScorer(player)} style={{ ...playerButton, borderColor: selectedPlayer?.id === player.id ? "#4FC263" : "#2A2C30" }}>
-                  <span style={{ color: "#8E939B", width: 28 }}>{player.number ?? ""}</span><span>{player.name}</span>
+                <button key={player.id} disabled={busy} onClick={() => chooseScorer(player)} style={{ ...playerButton, borderColor: selectedPlayer?.id === player.id ? "var(--admin-accent)" : "var(--admin-divider)" }}>
+                  <span style={{ color: "var(--admin-dim)", width: 28 }}>{player.number ?? ""}</span><span>{player.name}</span>
                 </button>
               ))}
-              {scorerSquad.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "8px 0" }}>No players are registered for this squad.</div>}
+              {scorerSquad.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-body)", padding: "8px 0" }}>No players are registered for this squad.</div>}
             </div>
             {allowQuick && !isGoal && <div style={{ display: "grid", gap: 6, marginTop: 10 }}>
               <label style={flabel}>New player name<input value={quickName} maxLength={100} onChange={e => { setQuickName(e.target.value); setSelectedPlayer(null); setHasChosenRecipient(Boolean(e.target.value.trim())); }} style={finp} /></label>
               {quickName.trim() && <label style={flabel}>Shirt number (optional)<input type="number" min="1" max="99" value={quickNumber} onChange={e => setQuickNumber(e.target.value)} style={finp} /></label>}
             </div>}
-            <button disabled={busy} onClick={() => chooseScorer(null)} style={{ ...playerButton, width: "100%", marginTop: 10, color: "#F5C518", borderColor: hasChosenRecipient && !selectedPlayer ? "#F5C518" : "#2A2C30" }}>{isGoal ? "Record without scorer name" : isMissedPenalty ? "Record without penalty taker" : "Record without player name"}</button>
+            <button disabled={busy} onClick={() => chooseScorer(null)} style={{ ...playerButton, width: "100%", marginTop: 10, color: "var(--admin-warning)", borderColor: hasChosenRecipient && !selectedPlayer ? "var(--admin-warning)" : "var(--admin-divider)" }}>{isGoal ? "Record without scorer name" : isMissedPenalty ? "Record without penalty taker" : "Record without player name"}</button>
           </>
         )}
 
-        {saveError && <p role="alert" style={{ color: "#F7B4B4" }}>{saveError}</p>}
+        {saveError && <p role="alert" style={{ color: "var(--admin-danger)" }}>{saveError}</p>}
         {isCard && cardType !== "second_yellow" && (
           <div style={{ marginTop: 14 }}>
             <label htmlFor="card-reason" style={flabel}>Reason</label>
@@ -2212,7 +2208,7 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
         )}
 
         {isCard && cardType === "second_yellow" && (
-          <div style={{ marginTop: 14, padding: 12, borderRadius: 9, background: "#0E0F11", border: "1px solid #2A2C30", color: "#C9CDD3", fontSize: "var(--type-body)" }}>Reason: second booking</div>
+          <div style={{ marginTop: 14, padding: 12, borderRadius: 9, background: "var(--admin-inset)", border: "1px solid var(--admin-divider)", color: "var(--admin-text)", fontSize: "var(--type-body)" }}>Reason: second booking</div>
         )}
 
         {isGoal && hasChosenRecipient && goalType === "normal_goal" && (
@@ -2234,12 +2230,12 @@ function AttributionModal({ pending, scoringTeam, scoringSquad, opponentTeam, op
           <button disabled={busy || !hasChosenRecipient} onClick={submitGoal} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy || !hasChosenRecipient ? "not-allowed" : "pointer", opacity: busy || !hasChosenRecipient ? 0.45 : 1 }}>Record goal</button>
         )}
         {isCard && (
-          <button disabled={busy || !canSubmitCard || !quickValid} onClick={submitCard} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: pending.type === "yellow" ? "#F5C518" : "#F04444", color: pending.type === "yellow" ? "#241D00" : "#fff", fontWeight: 800, cursor: busy || !canSubmitCard ? "not-allowed" : "pointer", opacity: busy || !canSubmitCard ? 0.45 : 1 }}>Record {pending.type === "yellow" ? "yellow card" : "red card"}</button>
+          <button disabled={busy || !canSubmitCard || !quickValid} onClick={submitCard} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: pending.type === "yellow" ? "var(--admin-warning-solid)" : "var(--admin-danger-solid)", color: pending.type === "yellow" ? "var(--admin-on-warning)" : "var(--admin-on-danger)", fontWeight: 800, cursor: busy || !canSubmitCard ? "not-allowed" : "pointer", opacity: busy || !canSubmitCard ? 0.45 : 1 }}>Record {pending.type === "yellow" ? "yellow card" : "red card"}</button>
         )}
         {isMissedPenalty && (
-          <button disabled={busy || !hasChosenRecipient || !quickValid} onClick={submitMissedPenalty} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "#F5C518", color: "#241D00", fontWeight: 800, cursor: busy || !hasChosenRecipient ? "not-allowed" : "pointer", opacity: busy || !hasChosenRecipient ? 0.45 : 1 }}>Record missed penalty</button>
+          <button disabled={busy || !hasChosenRecipient || !quickValid} onClick={submitMissedPenalty} style={{ width: "100%", marginTop: 14, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-warning-solid)", color: "var(--admin-on-warning)", fontWeight: 800, cursor: busy || !hasChosenRecipient ? "not-allowed" : "pointer", opacity: busy || !hasChosenRecipient ? 0.45 : 1 }}>Record missed penalty</button>
         )}
-        <button disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff", cursor: "pointer" }}>Cancel and roll back</button>
+        <button disabled={busy} onClick={onCancel} style={{ width: "100%", marginTop: 8, padding: 10, borderRadius: 9, border: "1px solid var(--admin-divider)", background: "transparent", color: "var(--admin-text)", cursor: "pointer" }}>Cancel and roll back</button>
       </div>
     </div>
   );
@@ -2253,13 +2249,13 @@ function SubForm({ side, team, pools, busy, onCancel, onSave, initialIncomingId 
   const canSubmit = Boolean(incomingPlayer && outgoingPlayer);
   return (
     <div style={overlay} onClick={onCancel}>
-      <div role="dialog" aria-modal="true" style={{ background: "#161719", borderRadius: 14, padding: 18, width: "100%", maxWidth: 340 }} onClick={(event) => event.stopPropagation()}>
+      <div role="dialog" aria-modal="true" style={{ background: "var(--admin-card)", borderRadius: 14, padding: 18, width: "100%", maxWidth: 340 }} onClick={(event) => event.stopPropagation()}>
         <div style={{ fontWeight: 800, marginBottom: 12 }}>Substitution · {team.name}</div>
-        <div style={{ color: "#8E939B", fontSize: "var(--type-caption)", lineHeight: 1.45, marginBottom: 10 }}>
+        <div style={{ color: "var(--admin-dim)", fontSize: "var(--type-caption)", lineHeight: 1.45, marginBottom: 10 }}>
           Only current on-field players can leave. Only announced substitutes can enter.
         </div>
         <label style={flabel}>Player going off</label>
-        <select value={outgoingId} onChange={(event) => setOutgoingId(event.target.value)} style={finp}>
+        <select className="admin-player-choice" value={outgoingId} onChange={(event) => setOutgoingId(event.target.value)} style={finp}>
           <option value="">Select an on-field player</option>
           {groupPlayersByPosition(pools.onFieldPlayers).map((group) => (
             <optgroup key={group.key} label={group.label}>
@@ -2268,7 +2264,7 @@ function SubForm({ side, team, pools, busy, onCancel, onSave, initialIncomingId 
           ))}
         </select>
         <label style={flabel}>Player coming on</label>
-        <select value={incomingId} onChange={(event) => setIncomingId(event.target.value)} style={finp}>
+        <select className="admin-player-choice" value={incomingId} onChange={(event) => setIncomingId(event.target.value)} style={finp}>
           <option value="">Select an announced substitute</option>
           {groupPlayersByPosition(pools.availableSubstitutes).map((group) => (
             <optgroup key={group.key} label={group.label}>
@@ -2276,11 +2272,11 @@ function SubForm({ side, team, pools, busy, onCancel, onSave, initialIncomingId 
             </optgroup>
           ))}
         </select>
-        {error && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>{error}</div>}
-        {pools.onFieldPlayers.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>Save the starting eleven before recording a substitution.</div>}
-        {pools.onFieldPlayers.length > 0 && pools.availableSubstitutes.length === 0 && <div role="alert" style={{ color: "#F7B4B4", fontSize: "var(--type-caption)", marginTop: 8 }}>No announced substitutes are available for this team.</div>}
+        {error && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-caption)", marginTop: 8 }}>{error}</div>}
+        {pools.onFieldPlayers.length === 0 && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-caption)", marginTop: 8 }}>Save the starting eleven before recording a substitution.</div>}
+        {pools.onFieldPlayers.length > 0 && pools.availableSubstitutes.length === 0 && <div role="alert" style={{ color: "var(--admin-danger)", fontSize: "var(--type-caption)", marginTop: 8 }}>No announced substitutes are available for this team.</div>}
         <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-          <button disabled={busy} onClick={onCancel} style={{ flex: 1, padding: 11, borderRadius: 9, border: "1px solid #2A2C30", background: "transparent", color: "#fff", cursor: "pointer" }}>Cancel</button>
+          <button disabled={busy} onClick={onCancel} style={{ flex: 1, padding: 11, borderRadius: 9, border: "1px solid var(--admin-divider)", background: "transparent", color: "var(--admin-text)", cursor: "pointer" }}>Cancel</button>
           <button disabled={busy || !canSubmit} onClick={() => onSave(side, incomingPlayer, outgoingPlayer)} style={{ flex: 1, padding: 11, borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: busy || !canSubmit ? "not-allowed" : "pointer", opacity: busy || !canSubmit ? 0.45 : 1 }}>Add</button>
         </div>
       </div>
@@ -2289,22 +2285,22 @@ function SubForm({ side, team, pools, busy, onCancel, onSave, initialIncomingId 
 }
 
 function Badge({ t, size = 40 }) {
-  return <Crest logo={t.logo_url || t.logoUrl} color={t.color} label={t.display_name || t.displayName || t.name} size={size} ring="#32363C" />;
+  return <Crest logo={t.logo_url || t.logoUrl} color={t.color} label={t.display_name || t.displayName || t.name} size={size} ring="var(--admin-divider)" />;
 }
 
 function PreviewField({ label: fieldLabel, children }) {
-  return <label style={{ display: "flex", flexDirection: "column", gap: 5 }}><span style={{ color: "#8E939B", fontSize: "var(--type-caption)", fontWeight: 650 }}>{fieldLabel}</span>{children}</label>;
+  return <label style={{ display: "flex", flexDirection: "column", gap: 5 }}><span style={{ color: "var(--admin-dim)", fontSize: "var(--type-caption)", fontWeight: 650 }}>{fieldLabel}</span>{children}</label>;
 }
 
-const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16, marginBottom: 14 };
+const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 14, padding: 16, marginBottom: 14 };
 const label = { color: "var(--admin-text)", fontSize: "var(--type-subheading)", fontWeight: 700, marginBottom: 10 };
-const pill = { padding: "8px 14px", borderRadius: 9, border: "1px solid #2A2C30", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
-const half = { flex: 1, padding: 10, borderRadius: 8, border: "1px solid #2A2C30", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
+const pill = { padding: "8px 14px", borderRadius: 9, border: "1px solid var(--admin-divider)", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
+const half = { flex: 1, padding: 10, borderRadius: 8, border: "1px solid var(--admin-divider)", fontSize: "var(--type-body)", fontWeight: 700, cursor: "pointer" };
 const goalButton = { width: "100%", padding: 16, borderRadius: 10, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, fontSize: "var(--type-heading)", cursor: "pointer", marginBottom: 8 };
-const undoButton = { width: "100%", padding: 8, borderRadius: 8, border: "1px solid #2A2C30", background: "transparent", color: "#8E939B", fontSize: "var(--type-label)", cursor: "pointer", marginBottom: 10 };
+const undoButton = { width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--admin-divider)", background: "transparent", color: "var(--admin-dim)", fontSize: "var(--type-label)", cursor: "pointer", marginBottom: 10 };
 const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 };
-const flabel = { display: "block", color: "#8E939B", fontSize: "var(--type-label)", fontWeight: 600, margin: "8px 0 4px" };
-const finp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: "var(--type-emphasis)", outline: "none" };
-const playerButton = { display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px 11px", borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", cursor: "pointer", fontSize: "var(--type-emphasis)" };
-const stoppageButton = { padding: "9px 4px", borderRadius: 8, border: "1px solid #2A2C30", fontSize: "var(--type-label)", fontWeight: 800, cursor: "pointer" };
-const statInput = { width: "100%", minWidth: 0, padding: "10px 6px", borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: "var(--type-emphasis)", textAlign: "center", outline: "none" };
+const flabel = { display: "block", color: "var(--admin-dim)", fontSize: "var(--type-label)", fontWeight: 600, margin: "8px 0 4px" };
+const finp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: "var(--type-emphasis)", outline: "none" };
+const playerButton = { display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px 11px", borderRadius: 9, border: "1px solid var(--admin-divider)", background: "var(--admin-inset)", color: "var(--admin-text)", cursor: "pointer", fontSize: "var(--type-emphasis)" };
+const stoppageButton = { padding: "9px 4px", borderRadius: 8, border: "1px solid var(--admin-divider)", fontSize: "var(--type-label)", fontWeight: 800, cursor: "pointer" };
+const statInput = { width: "100%", minWidth: 0, padding: "10px 6px", borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: "var(--type-emphasis)", textAlign: "center", outline: "none" };

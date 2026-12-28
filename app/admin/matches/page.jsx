@@ -157,9 +157,9 @@ export default function Matches() {
             </select>
           </Field>
           {(selectedHomeTeam || selectedAwayTeam) && (
-            <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "10px 0 16px", marginBottom: 10, borderBottom: "1px solid #26282B" }}>
+            <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0, 1fr) 34px minmax(0, 1fr)", gap: 10, padding: "10px 0 16px", marginBottom: 10, borderBottom: "1px solid var(--admin-divider)" }}>
               <SelectedMatchTeam team={selectedHomeTeam} fallback="Choose home team" />
-              <span style={{ color: "#6F757E", fontSize: 12, textAlign: "center" }}>vs</span>
+              <span style={{ color: "var(--admin-dim)", fontSize: 12, textAlign: "center" }}>vs</span>
               <SelectedMatchTeam team={selectedAwayTeam} fallback="Choose away team" away />
             </div>
           )}
@@ -202,25 +202,25 @@ export default function Matches() {
             </div>
           </details>
           <button type="submit" style={btn}>Create match</button>
-          {selectedCompetition && selectedCompetition.competition_type !== "friendly" && eligibleTeams.length === 0 && <div style={{ color: "#F5C518", fontSize: 12, marginTop: 8 }}>No teams are registered for {selectedCompetition.competition_type === "tournament" ? "this group" : "this league"}. Configure them under Competitions first.</div>}
-          <div style={{ marginTop: 10 }}><Link href="/admin/competitions" style={{ color: "#4FC263", fontSize: 12, fontWeight: 700 }}>Manage competition formats and teams →</Link></div>
-          {err && <div style={{ color: "#F04444", fontSize: 13, marginTop: 8 }}>{err}</div>}
+          {selectedCompetition && selectedCompetition.competition_type !== "friendly" && eligibleTeams.length === 0 && <div style={{ color: "var(--admin-warning)", fontSize: 12, marginTop: 8 }}>No teams are registered for {selectedCompetition.competition_type === "tournament" ? "this group" : "this league"}. Configure them under Competitions first.</div>}
+          <div style={{ marginTop: 10 }}><Link href="/admin/competitions" style={{ color: "var(--admin-accent)", fontSize: 12, fontWeight: 700 }}>Manage competition formats and teams →</Link></div>
+          {err && <div style={{ color: "var(--admin-danger)", fontSize: 13, marginTop: 8 }}>{err}</div>}
         </form>
       </div>}
 
-      {err && <div style={{ color: "#F04444", background: "#301719", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 12 }}>{err}</div>}
+      {err && <div style={{ color: "var(--admin-danger)", background: "var(--admin-danger-bg)", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 12 }}>{err}</div>}
 
       <div>
         <div className="admin-section-title" style={{ ...h3, marginBottom: 10 }}>{role === "admin" ? "Matches by competition and season" : "Assigned matches by competition and season"}</div>
-        {matches.length === 0 && <div style={{ ...card, color: "#8E939B", fontSize: 14 }}>{role === "admin" ? "No matches yet." : "No matches have been assigned to you."}</div>}
+        {matches.length === 0 && <div style={{ ...card, color: "var(--admin-dim)", fontSize: 14 }}>{role === "admin" ? "No matches yet." : "No matches have been assigned to you."}</div>}
         <div className="admin-competition-grid">
         {competitionGroups.map((competition) => {
           const scheduledCount = competition.matches.filter((match) => match.status === "scheduled").length;
           return (
-            <Link key={competition.id} href={`/admin/matches/competition/${competition.id}`} className="admin-competition-card w-full flex items-center" style={{ ...card, padding: "16px 18px", gap: 14, color: "#FFFFFF", textAlign: "left", textDecoration: "none" }}>
-                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 36, height: 36, background: "#22252A", color: "#4FC263", fontSize: 16 }}>🏆</span>
-                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "#8E939B", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled{competition.competition_type === "tournament" ? " · Select season" : ""}</span></span>
-                <ChevronRight size={22} color="#8E939B" />
+            <Link key={competition.id} href={`/admin/matches/competition/${competition.id}`} className="admin-competition-card w-full flex items-center" style={{ ...card, padding: "16px 18px", gap: 14, color: "var(--admin-text)", textAlign: "left", textDecoration: "none" }}>
+                <span className="inline-flex items-center justify-center rounded-full" style={{ width: 36, height: 36, background: "var(--admin-card)", color: "var(--admin-accent)", fontSize: 16 }}>🏆</span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="block truncate" style={{ fontSize: 16, fontWeight: 700 }}>{competitionLabel(competition.name, competition.id)}</span><span className="block" style={{ color: "var(--admin-dim)", fontSize: 13, marginTop: 4 }}>{competition.matches.length} {competition.matches.length === 1 ? "match" : "matches"} · {scheduledCount} scheduled{competition.competition_type === "tournament" ? " · Select season" : ""}</span></span>
+                <ChevronRight size={22} color="var(--admin-dim)" />
             </Link>
           );
         })}
@@ -233,7 +233,7 @@ function SelectedMatchTeam({ team, fallback, away = false }) {
   const name = team?.display_name || team?.name || fallback;
   return <span className="flex items-center min-w-0" style={{ gap: 8, justifyContent: away ? "flex-start" : "flex-end" }}>
     {!away && <span className="truncate" style={{ fontSize: 13, textAlign: "right" }}>{name}</span>}
-    <Crest logo={team?.logo_url} label={name} size={36} ring="#32363C" />
+    <Crest logo={team?.logo_url} label={name} size={36} ring="var(--admin-divider)" />
     {away && <span className="truncate" style={{ fontSize: 13 }}>{name}</span>}
   </span>;
 }
@@ -247,9 +247,9 @@ function preventManualPickerEntry(event) {
     event.currentTarget.showPicker();
   }
 }
-function Field({ label, children, className = "" }) { return <label className={className} style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}><span style={{ color: "#8E939B", fontSize: 13, fontWeight: 650 }}>{label}</span>{children}</label>; }
-const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
+function Field({ label, children, className = "" }) { return <label className={className} style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}><span style={{ color: "var(--admin-dim)", fontSize: 13, fontWeight: 650 }}>{label}</span>{children}</label>; }
+const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 14, padding: 16 };
 const h3 = { fontSize: 15, fontWeight: 700, marginBottom: 12 };
-const inp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none" };
-const pickerInput = { ...inp, colorScheme: "dark", cursor: "pointer" };
-const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "#4FC263", color: "#062", fontWeight: 800, cursor: "pointer" };
+const inp = { width: "100%", padding: 10, borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: 14, outline: "none" };
+const pickerInput = { ...inp, colorScheme: "inherit", cursor: "pointer" };
+const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", fontWeight: 800, cursor: "pointer" };

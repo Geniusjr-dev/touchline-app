@@ -27,14 +27,14 @@ export default function LineupPlayerActions({ player, isCaptain, canCaptain, sub
         <button type="button" aria-label="Close player actions" onClick={onCancel} style={{ ...actionStyle, minHeight: 34, padding: "5px 10px" }}>Close</button>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-        {canCaptain && <button type="button" disabled={disabled || isCaptain} onClick={onCaptain} style={{ ...actionStyle, flex: "1 1 115px", color: "#18201A", background: "#F4CB51", opacity: disabled || isCaptain ? .55 : 1 }}>{isCaptain ? "Captain" : "Make captain"}</button>}
+        {canCaptain && <button type="button" disabled={disabled || isCaptain} onClick={onCaptain} style={{ ...actionStyle, flex: "1 1 115px", color: "var(--admin-on-warning, #18201A)", background: "var(--admin-warning-solid, #F4CB51)", opacity: disabled || isCaptain ? .55 : 1 }}>{isCaptain ? "Captain" : "Make captain"}</button>}
         <button type="button" disabled={disabled || !substitutes.length} aria-pressed={mode === "sub"} onClick={() => chooseMode("sub")} style={{ ...actionStyle, flex: "1 1 115px", opacity: disabled || !substitutes.length ? .48 : 1 }}>Substitute</button>
         {onSwap && <button type="button" disabled={disabled || !swaps.length} aria-pressed={mode === "swap"} onClick={() => chooseMode("swap")} style={{ ...actionStyle, flex: "1 1 115px", opacity: disabled || !swaps.length ? .48 : 1 }}>Swap positions</button>}
       </div>
       {mode && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}>
         <label style={{ flex: "1 1 175px", fontSize: "var(--type-caption, 12px)", fontWeight: 650 }}>
           {mode === "sub" ? substituteLabel : "Choose another starter"}
-          <select value={target} disabled={disabled} onChange={(event) => setTarget(event.target.value)} style={{ ...actionStyle, width: "100%", marginTop: 4 }}>
+          <select className="admin-player-choice" value={target} disabled={disabled} onChange={(event) => setTarget(event.target.value)} style={{ ...actionStyle, width: "100%", marginTop: 4 }}>
             <option value="">Choose player</option>
             {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{playerLabel(candidate)}</option>)}
           </select>

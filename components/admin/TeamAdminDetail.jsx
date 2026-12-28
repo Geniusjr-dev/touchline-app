@@ -19,9 +19,10 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { Crest } from "@/components/ui";
+import { contrastInk } from "@/lib/design-system.mjs";
 import { groupPlayersByPosition } from "@/lib/playerPositions";
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
-import { readableTextColor, TEAM_COLOURS } from "@/lib/teamColors";
+import { TEAM_COLOURS } from "@/lib/teamColors";
 
 const POSITIONS = ["Goalkeeper", "Defender", "Midfielder", "Forward"];
 
@@ -48,26 +49,26 @@ export default function TeamAdminDetail({ id }) {
   return (
     <div>
       <div className="flex items-center gap-3" style={{ marginBottom: 18 }}>
-        <Link href="/admin/teams" aria-label="Back to teams" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "#1B1D20", border: "1px solid #2A2C30" }}><ChevronLeft size={20} /></Link>
+        <Link href="/admin/teams" aria-label="Back to teams" className="inline-flex items-center justify-center" style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--admin-card)", border: "1px solid var(--admin-divider)" }}><ChevronLeft size={20} /></Link>
         <span style={{ minWidth: 0, flex: 1 }}>
           <h1 className="truncate" style={{ fontSize: 20, margin: 0 }}>{team?.name || "Team management"}</h1>
-          <span className="block truncate" style={{ color: "#8E939B", fontSize: 12, marginTop: 3 }}>{team ? "Profile, squad and trophies" : "Loading team"}</span>
+          <span className="block truncate" style={{ color: "var(--admin-dim)", fontSize: 12, marginTop: 3 }}>{team ? "Profile, squad and trophies" : "Loading team"}</span>
         </span>
       </div>
 
-      {loadError && <div style={{ ...card, color: "#F04444" }}>{loadError}</div>}
+      {loadError && <div style={{ ...card, color: "var(--admin-danger)" }}>{loadError}</div>}
       {!team && !loadError && <div className="touchline-skeleton" style={{ ...card, height: 220 }} />}
       {team && (
         <div style={{ ...card, padding: 0, overflow: "hidden" }}>
-          <div className="flex items-center gap-3" style={{ padding: "16px", borderBottom: "1px solid #26282B" }}>
-            <Crest logo={team.logo_url} color={team.color} label={team.display_name || team.name} size={48} ring="#32363C" />
+          <div className="flex items-center gap-3" style={{ padding: "16px", borderBottom: "1px solid var(--admin-divider)" }}>
+            <Crest logo={team.logo_url} color={team.color} label={team.display_name || team.name} size={48} ring="var(--admin-divider)" />
             <span style={{ minWidth: 0 }}>
               <span className="block truncate" style={{ fontSize: 15 }}>{team.name}</span>
-              <span className="block truncate" style={{ color: "#8E939B", fontSize: 12, marginTop: 3 }}>{team.display_name || team.country || "Ghana"}</span>
+              <span className="block truncate" style={{ color: "var(--admin-dim)", fontSize: 12, marginTop: 3 }}>{team.display_name || team.country || "Ghana"}</span>
             </span>
           </div>
-          <div className="flex gap-8 overflow-x-auto no-scrollbar" style={{ padding: "0 16px", borderBottom: "1px solid #26282B" }}>
-            {["Profile", "Squad", "Trophies", "Team Rep"].map((item) => <button key={item} type="button" onClick={() => setSection(item)} style={{ position: "relative", height: 46, color: section === item ? "#FFFFFF" : "#8E939B", background: "transparent", border: 0, fontSize: 13, cursor: "pointer" }}>{item}{section === item && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: "#4FC263" }} />}</button>)}
+          <div className="flex gap-8 overflow-x-auto no-scrollbar" style={{ padding: "0 16px", borderBottom: "1px solid var(--admin-divider)" }}>
+            {["Profile", "Squad", "Trophies", "Team Rep"].map((item) => <button key={item} type="button" onClick={() => setSection(item)} style={{ position: "relative", height: 46, color: section === item ? "var(--admin-text)" : "var(--admin-dim)", background: "transparent", border: 0, fontSize: 13, cursor: "pointer" }}>{item}{section === item && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: "var(--admin-primary-bg)" }} />}</button>)}
           </div>
           {section === "Profile" && <TeamEditor team={team} onSaved={load} />}
           {section === "Squad" && <Squad teamId={team.id} />}
@@ -246,11 +247,11 @@ function Squad({ teamId }) {
       <AdminHeading style={{ marginTop: 24 }}>Current squad</AdminHeading>
       {groupPlayersByPosition(players).map((group) => (
         <section key={group.key} style={{ marginTop: 18 }}>
-          <div className="flex items-center justify-between" style={{ gap: 12, paddingBottom: 7, borderBottom: "1px solid #2A2C30" }}><span style={{ color: "#FFFFFF", fontSize: 13 }}>{group.label}</span><span style={{ color: "#8E939B", fontSize: 11 }}>{group.players.length}</span></div>
+          <div className="flex items-center justify-between" style={{ gap: 12, paddingBottom: 7, borderBottom: "1px solid var(--admin-divider)" }}><span style={{ color: "var(--admin-text)", fontSize: 13 }}>{group.label}</span><span style={{ color: "var(--admin-dim)", fontSize: 11 }}>{group.players.length}</span></div>
           {group.players.map((player) => <PlayerEditor key={player.id} player={player} teamId={teamId} refresh={load} />)}
         </section>
       ))}
-      {players.length === 0 && <div style={{ color: "#8E939B", fontSize: 12, padding: "10px 0" }}>No players have been added.</div>}
+      {players.length === 0 && <div style={{ color: "var(--admin-dim)", fontSize: 12, padding: "10px 0" }}>No players have been added.</div>}
     </div>
   );
 }
@@ -266,8 +267,8 @@ function PlayerEditor({ player, teamId, refresh }) {
   async function save() { if (!values.name.trim() || !values.display_name.trim()) { setMessage("Enter both the full name and lineup display name."); return; } setBusy(true); setMessage(""); const { error } = await updatePlayer(player.id, { ...values, verify_event_profile: verifyProfile }); setBusy(false); if (error) { setMessage(error.message); return; } setMessage("Saved"); await refresh(); }
   async function remove() { if (!window.confirm(`Remove ${values.name} from this squad?`)) return; setBusy(true); await deletePlayer(player.id); await refresh(); }
   return (
-    <div style={{ borderTop: "1px solid #26282B", padding: "10px 0" }}>
-      <button type="button" onClick={() => setOpen((value) => !value)} className="w-full flex items-center" style={{ gap: 10, background: "none", border: 0, color: "#fff", cursor: "pointer", textAlign: "left" }}><AdminImage src={values.photo_url} fallback="PL" /><span style={{ flex: 1 }}><span>{values.name}</span><span className="block" style={{ color: "#8E939B", fontSize: 12, marginTop: 3 }}>{values.position} · {values.country}</span><span className="block" style={{ color: "#6F757E", fontSize: 11, marginTop: 2 }}>Lineup name: {values.display_name}</span></span><span style={{ color: "#8E939B", fontSize: 12 }}>{open ? "Close" : "Edit"}</span></button>
+    <div style={{ borderTop: "1px solid var(--admin-divider)", padding: "10px 0" }}>
+      <button type="button" onClick={() => setOpen((value) => !value)} className="w-full flex items-center" style={{ gap: 10, background: "none", border: 0, color: "var(--admin-text)", cursor: "pointer", textAlign: "left" }}><AdminImage src={values.photo_url} fallback="PL" /><span style={{ flex: 1 }}><span>{values.name}</span><span className="block" style={{ color: "var(--admin-dim)", fontSize: 12, marginTop: 3 }}>{values.position} · {values.country}</span><span className="block" style={{ color: "var(--admin-dim)", fontSize: 11, marginTop: 2 }}>Lineup name: {values.display_name}</span></span><span style={{ color: "var(--admin-dim)", fontSize: 12 }}>{open ? "Close" : "Edit"}</span></button>
       {open && <div style={{ ...formGrid, marginTop: 12 }}>
         <Field label="Full name"><input required value={values.name} onChange={(event) => set("name", event.target.value)} style={inp} /></Field>
         <Field label="Lineup display name"><input required value={values.display_name} onChange={(event) => set("display_name", event.target.value)} placeholder="Short name" maxLength={24} style={inp} /></Field>
@@ -317,30 +318,30 @@ function TrophyEditor({ trophy, teamId, refresh }) {
   async function upload(file) { if (!file) return; setBusy(true); try { set("image_url", await uploadTeamMedia(file, teamId, "trophies")); } finally { setBusy(false); } }
   async function save() { setBusy(true); await updateTeamTrophy(trophy.id, values); setBusy(false); await refresh(); }
   async function remove() { if (!window.confirm(`Remove ${values.name} from the trophy cabinet?`)) return; setBusy(true); await deleteTeamTrophy(trophy.id); await refresh(); }
-  return <div style={{ ...formGrid, borderTop: "1px solid #26282B", padding: "12px 0" }}><Field label="Name"><input value={values.name} onChange={(event) => set("name", event.target.value)} style={inp} /></Field><Field label="Season"><input value={values.season} onChange={(event) => set("season", event.target.value)} style={inp} /></Field><Field label="Date won"><input type="date" value={values.won_on} onChange={(event) => set("won_on", event.target.value)} style={inp} /></Field><ImageUpload label="Image" src={values.image_url} onFile={upload} fallback="🏆" /><div style={{ ...formRow, alignSelf: "end" }}><button type="button" onClick={save} disabled={busy} style={btn}>Save</button><button type="button" onClick={remove} disabled={busy} style={dangerBtn}>Remove</button></div></div>;
+  return <div style={{ ...formGrid, borderTop: "1px solid var(--admin-divider)", padding: "12px 0" }}><Field label="Name"><input value={values.name} onChange={(event) => set("name", event.target.value)} style={inp} /></Field><Field label="Season"><input value={values.season} onChange={(event) => set("season", event.target.value)} style={inp} /></Field><Field label="Date won"><input type="date" value={values.won_on} onChange={(event) => set("won_on", event.target.value)} style={inp} /></Field><ImageUpload label="Image" src={values.image_url} onFile={upload} fallback="🏆" /><div style={{ ...formRow, alignSelf: "end" }}><button type="button" onClick={save} disabled={busy} style={btn}>Save</button><button type="button" onClick={remove} disabled={busy} style={dangerBtn}>Remove</button></div></div>;
 }
 
 function PositionSelect({ value, onChange }) { return <select value={value} onChange={(event) => onChange(event.target.value)} style={inp}><option value="">Not recorded</option>{POSITIONS.map((position) => <option key={position}>{position}</option>)}</select>; }
 
 function ImageUpload({ label, src, onFile, onRemove, fallback, color, teamLogo = false, name = "" }) {
-  return <Field label={label}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{teamLogo ? <Crest logo={src} color={color} label={name || "Team"} size={38} ring="#32363C" /> : <AdminImage src={src} fallback={fallback} color={color} />}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onFile(event.target.files?.[0])} style={{ color: "#8E939B", fontSize: 11, maxWidth: 180 }} />{src && onRemove && <button type="button" onClick={onRemove} style={{ ...dangerBtn, padding: "7px 9px", fontSize: 11 }}>Remove</button>}</div></Field>;
+  return <Field label={label}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{teamLogo ? <Crest logo={src} color={color} label={name || "Team"} size={38} ring="var(--admin-divider)" /> : <AdminImage src={src} fallback={fallback} color={color} />}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onFile(event.target.files?.[0])} style={{ color: "var(--admin-dim)", fontSize: 11, maxWidth: 180 }} />{src && onRemove && <button type="button" onClick={onRemove} style={{ ...dangerBtn, padding: "7px 9px", fontSize: 11 }}>Remove</button>}</div></Field>;
 }
 
 function AdminImage({ src, fallback, color = "#30343A", size = 38 }) {
-  return <span style={{ width: size, height: size, borderRadius: src ? 0 : "50%", background: src ? "transparent" : color, color: readableTextColor(color), border: src ? 0 : "1px solid rgba(127,127,127,.32)", display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0, fontSize: 11 }}>{src ? (
+  return <span style={{ width: size, height: size, borderRadius: src ? 0 : "50%", background: src ? "transparent" : color, color: contrastInk(color), border: src ? 0 : "1px solid rgba(127,127,127,.32)", display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0, fontSize: 11 }}>{src ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
   ) : fallback}</span>;
 }
 
 function AdminHeading({ children, style }) { return <div style={{ fontSize: 14, marginBottom: 12, ...style }}>{children}</div>; }
-function Field({ label, children }) { return <label style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ color: "#8E939B", fontSize: 12 }}>{label}</span>{children}</label>; }
-function Message({ children, error = false }) { return <span style={{ color: error ? "#F04444" : "#4FC263", fontSize: 12, marginTop: 8 }}>{children}</span>; }
+function Field({ label, children }) { return <label style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ color: "var(--admin-dim)", fontSize: 12 }}>{label}</span>{children}</label>; }
+function Message({ children, error = false }) { return <span style={{ color: error ? "var(--admin-danger)" : "var(--admin-accent)", fontSize: 12, marginTop: 8 }}>{children}</span>; }
 
-const card = { background: "#161719", border: "1px solid #26282B", borderRadius: 14, padding: 16 };
+const card = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 14, padding: 16 };
 const editor = { padding: "18px 16px" };
 const formRow = { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" };
 const formGrid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, alignItems: "end" };
-const inp = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, borderRadius: 9, border: "1px solid #2A2C30", background: "#0E0F11", color: "#fff", fontSize: 14, outline: "none", colorScheme: "dark" };
-const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "#4FC263", color: "#07130B", cursor: "pointer" };
-const dangerBtn = { ...btn, background: "#2A1A1A", color: "#F87070", border: "1px solid #5A2929" };
+const inp = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: 14, outline: "none", colorScheme: "inherit" };
+const btn = { padding: "10px 16px", borderRadius: 9, border: "none", background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", cursor: "pointer" };
+const dangerBtn = { ...btn, background: "var(--admin-danger-bg)", color: "var(--admin-danger)", border: "1px solid var(--admin-danger)" };

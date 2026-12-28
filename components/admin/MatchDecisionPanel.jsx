@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 
 const ACTIONS = [
-  { id: "reset", label: "Reset accidental kickoff", tone: "#F5C518" },
-  { id: "award", label: "Award result", tone: "#4FC263" },
-  { id: "postpone", label: "Postpone match", tone: "#8EB5FF" },
-  { id: "cancel", label: "Cancel match", tone: "#F06A6A" },
+  { id: "reset", label: "Reset accidental kickoff", tone: "var(--admin-warning)" },
+  { id: "award", label: "Award result", tone: "var(--admin-accent)" },
+  { id: "postpone", label: "Postpone match", tone: "var(--admin-info)" },
+  { id: "cancel", label: "Cancel match", tone: "var(--admin-danger)" },
 ];
 
 function defaultForm(match) {
@@ -31,7 +31,7 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
 
   const unavailable = ["cancelled", "postponed"].includes(match.status);
   const actionOptions = unavailable
-    ? [{ id: "reschedule", label: "Restore as scheduled", tone: "#4FC263" }]
+    ? [{ id: "reschedule", label: "Restore as scheduled", tone: "var(--admin-accent)" }]
     : ACTIONS.filter((item) => item.id !== "reset" || match.status !== "scheduled");
 
   function selectWinner(side) {
@@ -59,13 +59,13 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
 
   return (
     <section style={panelStyle}>
-      <div style={{ color: "#FFFFFF", fontSize: 13, fontWeight: 700 }}>Match decisions</div>
-      <div style={{ color: "#AAB0BA", fontSize: 12, lineHeight: 1.5, marginTop: 5 }}>
+      <div style={{ color: "var(--admin-text)", fontSize: 13, fontWeight: 700 }}>Match decisions</div>
+      <div style={{ color: "var(--admin-dim)", fontSize: 12, lineHeight: 1.5, marginTop: 5 }}>
         These decisions are restricted to administrators and recorded in the audit log.
       </div>
 
       {match.decision_reason && ["awarded", "cancelled", "postponed"].includes(match.status) && (
-        <div style={{ marginTop: 12, padding: 10, borderRadius: 9, background: "#111315", color: "#D7DADE", fontSize: 12 }}>
+        <div style={{ marginTop: 12, padding: 10, borderRadius: 9, background: "var(--admin-inset)", color: "var(--admin-text)", fontSize: 12 }}>
           <strong style={{ textTransform: "capitalize" }}>{match.status}:</strong> {match.decision_reason}
         </div>
       )}
@@ -80,7 +80,7 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
               setAction((current) => current === item.id ? "" : item.id);
               setForm(defaultForm(match));
             }}
-            style={{ ...actionButton, borderColor: action === item.id ? item.tone : "#34373C", color: item.tone }}
+            style={{ ...actionButton, borderColor: action === item.id ? item.tone : "var(--admin-divider)", color: item.tone }}
           >
             {item.label}
           </button>
@@ -88,7 +88,7 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
       </div>
 
       {action && (
-        <form onSubmit={submit} style={{ marginTop: 14, borderTop: "1px solid #34373C", paddingTop: 14 }}>
+        <form onSubmit={submit} style={{ marginTop: 14, borderTop: "1px solid var(--admin-divider)", paddingTop: 14 }}>
           {action === "award" && (
             <>
               <Field label="Team receiving the win">
@@ -139,12 +139,12 @@ export default function MatchDecisionPanel({ match, home, away, busy, onSubmit }
 }
 
 function Field({ label, children }) {
-  return <label style={{ display: "grid", gap: 6, color: "#AAB0BA", fontSize: 11.5, marginBottom: 10 }}><span>{label}</span>{children}</label>;
+  return <label style={{ display: "grid", gap: 6, color: "var(--admin-dim)", fontSize: 11.5, marginBottom: 10 }}><span>{label}</span>{children}</label>;
 }
 
-const panelStyle = { background: "#1B1D20", border: "1px solid #34373C", borderRadius: 13, padding: 14, marginBottom: 12 };
-const actionButton = { minHeight: 44, borderRadius: 10, border: "1px solid", background: "#0E0F11", padding: "9px 11px", fontSize: 12, fontWeight: 800, cursor: "pointer" };
-const inputStyle = { width: "100%", minHeight: 42, borderRadius: 9, border: "1px solid #3A3D42", background: "#101113", color: "#FFFFFF", padding: "9px 10px", fontSize: 13 };
-const warningStyle = { color: "#F4D67B", background: "#2B2410", border: "1px solid #51451D", borderRadius: 9, padding: 9, fontSize: 11.5, lineHeight: 1.45 };
-const confirmButton = { minHeight: 42, border: 0, borderRadius: 9, background: "#4FC263", color: "#06270D", padding: "0 14px", fontSize: 12, fontWeight: 850, cursor: "pointer" };
-const cancelButton = { minHeight: 42, border: "1px solid #3A3D42", borderRadius: 9, background: "#101113", color: "#FFFFFF", padding: "0 14px", fontSize: 12, fontWeight: 750, cursor: "pointer" };
+const panelStyle = { background: "var(--admin-card)", border: "1px solid var(--admin-divider)", borderRadius: 13, padding: 14, marginBottom: 12 };
+const actionButton = { minHeight: 44, borderRadius: 10, border: "1px solid", background: "var(--admin-inset)", padding: "9px 11px", fontSize: 12, fontWeight: 800, cursor: "pointer" };
+const inputStyle = { width: "100%", minHeight: 42, borderRadius: 9, border: "1px solid var(--admin-control-border)", background: "var(--admin-inset)", color: "var(--admin-text)", padding: "9px 10px", fontSize: 13 };
+const warningStyle = { color: "var(--admin-warning)", background: "var(--admin-warning-bg)", border: "1px solid var(--admin-warning)", borderRadius: 9, padding: 9, fontSize: 11.5, lineHeight: 1.45 };
+const confirmButton = { minHeight: 42, border: 0, borderRadius: 9, background: "var(--admin-primary-bg)", color: "var(--admin-primary-fg)", padding: "0 14px", fontSize: 12, fontWeight: 850, cursor: "pointer" };
+const cancelButton = { minHeight: 42, border: "1px solid var(--admin-control-border)", borderRadius: 9, background: "var(--admin-inset)", color: "var(--admin-text)", padding: "0 14px", fontSize: 12, fontWeight: 750, cursor: "pointer" };

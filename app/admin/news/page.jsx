@@ -71,7 +71,7 @@ function NewsEditor({ organizationId }) {
     }
   }
 
-  const field = "w-full rounded-lg border bg-transparent p-3";
+  const field = "w-full rounded-lg border p-3";
   return <div className="mx-auto max-w-3xl space-y-4">
     <h1 className="text-xl font-bold">News</h1>
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); if (!busy && title.trim() && body.trim()) save(); }}>
@@ -80,7 +80,7 @@ function NewsEditor({ organizationId }) {
       <label className="block">Cover image URL (optional)<input type="url" className={field} value={cover} onChange={(event) => setCover(event.target.value)} placeholder="https://…" /></label>
       <label className="block">Related competition (optional)<select className={field} value={competition} onChange={(event) => setCompetition(event.target.value)}><option value="">None</option>{competitions.map((item) => <option key={item.id} value={item.id}>{competitionLabel(item.name, item.id)}</option>)}</select></label>
       <label className="block">Related team (optional)<select className={field} value={team} onChange={(event) => setTeam(event.target.value)}><option value="">None</option>{teams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <button type="submit" disabled={busy || !title.trim() || !body.trim()} className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white disabled:opacity-50">{editing ? "Save changes" : "Publish news"}</button>
+      <button type="submit" disabled={busy || !title.trim() || !body.trim()} className="admin-primary-button rounded-lg px-4 py-2 font-bold">{editing ? "Save changes" : "Publish news"}</button>
       {editing && <button type="button" disabled={busy} className="ml-3 underline" onClick={reset}>Cancel edit</button>}
     </form>
     <p role="status">{message}</p>

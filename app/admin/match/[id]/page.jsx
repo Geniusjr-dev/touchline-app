@@ -11,6 +11,8 @@ import LiveShootoutPanel from "@/components/admin/LiveShootoutPanel";
 import { directPenaltyKnockout, matchAwaitingPenalties, shootoutSummary } from "@/lib/shootout-phase.mjs";
 import MatchDecisionPanel from "@/components/admin/MatchDecisionPanel";
 import JoinMatchInProgress, { ResyncMatchClock } from "@/components/admin/JoinMatchInProgress";
+import EventTimeCorrection from "@/components/admin/EventTimeCorrection";
+import { EVENT_TIME_TYPES } from "@/lib/event-time-correction.mjs";
 import AdminColourPicker from "@/components/admin/AdminColourPicker";
 import { activeAdminWorkspaceSection, adminWorkspaceSections } from "@/lib/admin-workspace.mjs";
 import { DEFAULT_FORMATION, FORMATION_OPTIONS, getFormationSlots } from "@/lib/formations";
@@ -24,6 +26,7 @@ import {
   attributeMatchGoal,
   attributeMatchEventPlayer,
   correctMatchCard,
+  correctMatchEventTime,
   enableMatchEventPlayers,
   deleteMatchEvent,
   EMPTY_MATCH_STATS,
@@ -315,6 +318,7 @@ export default function Scorer() {
   const canCorrect = ["live", "ht", "et_live", "et_ht"].includes(m.status) || (m.status === "ft" && !m.locked_at);
   const canAttributeGoal = m.status === "ft" ? role === "admin" : canCorrect;
   const canCorrectCard = m.status === "ft" ? role === "admin" : canCorrect;
+  const canCorrectEventTime = m.status === "ft" ? role === "admin" : canCorrect;
   const hasPublishedLineup = (teamId) => Boolean(savedLineups[teamId]?.starters?.some(Boolean) || savedLineups[teamId]?.substitutes?.length);
   const quickTeam = (teamId) => Boolean(m.competition?.allow_event_players && !hasPublishedLineup(teamId));
   const canEnableQuickPlayers = role === "admin" && m.competition_id && !m.competition?.allow_event_players && (!hasPublishedLineup(m.home_id) || !hasPublishedLineup(m.away_id));
@@ -517,6 +521,17 @@ export default function Scorer() {
   async function confirmCardCorrection(details) {
     if (!canCorrectCard || busy || pending?.type !== "card_correction") return;
     await run(() => correctMatchCard(pending.event.id, "revise", details), true);
+  }
+
+  function openEventTimeCorrection(event) {
+    if (!canCorrectEventTime || busy || !EVENT_TIME_TYPES.includes(event.type)) return;
+    setError("");
+    setPending({ type: "event_time_correction", event });
+  }
+
+  async function confirmEventTimeCorrection(timing) {
+    if (!canCorrectEventTime || busy || pending?.type !== "event_time_correction") return;
+    await run(() => correctMatchEventTime(pending.event, timing), true);
   }
 
   async function reverseCard(event) {
@@ -1205,13 +1220,13 @@ export default function Scorer() {
 
       </section>
       <section id="match-panel-events" aria-label="Events" hidden={section !== "events"} className="admin-workspace-panel">
-      {m.status === "ft" && role === "admin" && <p className="admin-workspace-message">Correct scorers and assists while the competition is ongoing. Revise or reverse recorded cards without reopening the match. The final score and match lock will not change.</p>}
+      {m.status === "ft" && role === "admin" && <p className="admin-workspace-message">Correct scorers and assists while the competition is ongoing. Revise event times or recorded cards without reopening the match. The final score and match lock will not change.</p>}
       {isRetrospective && (
           <div style={card}>
             <div style={label}>Recorded events</div>
             {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-body)", padding: "6px 0" }}>No events recorded. You may finish a match with no known events.</div>}
             {[...events].sort(lineupEventOrder).map((event) => (
-              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} />
+              <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} timeLocked={!canCorrectEventTime || busy} onReviseTime={openEventTimeCorrection} />
             ))}
           </div>
       )}
@@ -1219,7 +1234,7 @@ export default function Scorer() {
         <div style={label}>Event log</div>
         {events.length === 0 && <div style={{ color: "#8E939B", fontSize: "var(--type-emphasis)", padding: "8px 0" }}>No events yet.</div>}
         {[...events].sort(lineupEventOrder).map((event) => (
-          <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} />
+          <EventRow key={event.id} event={event} match={m} locked={!canCorrect} goalLocked={!canAttributeGoal} cardLocked={!canCorrectCard || busy} onRemove={removeEvent} onAttributeGoal={openGoalAttribution} onAttributePlayer={openEventPlayerAttribution} onReviseCard={openCardCorrection} onReverseCard={reverseCard} timeLocked={!canCorrectEventTime || busy} onReviseTime={openEventTimeCorrection} />
         ))}
       </div>}
 
@@ -1261,6 +1276,12 @@ export default function Scorer() {
           players={squads[sideTeamId(pending.side)] || []} allowQuick={quickTeam(sideTeamId(pending.side))}
           busy={busy} saveError={error} onCancel={() => !busy && setPending(null)} onSave={confirmEventPlayerAttribution} />
       )}
+      {pending?.type === "event_time_correction" && (
+        <EventTimeCorrection key={pending.event.id} event={pending.event} match={m}
+          eventLabel={eventTypeTitle(pending.event.type)} teamName={pending.event.side === "home" ? home.name : away.name}
+          currentMinute={scorerEventMinute(pending.event, m)} busy={busy} saveError={error}
+          onCancel={() => !busy && setPending(null)} onSave={confirmEventTimeCorrection} />
+      )}
       {pending?.type === "card_correction" && (
         <CardCorrectionModal key={pending.event.id} event={pending.event}
           sides={Object.fromEntries(["home", "away"].map(side => {
@@ -1273,7 +1294,7 @@ export default function Scorer() {
           }))}
           busy={busy} saveError={error} onCancel={() => !busy && setPending(null)} onSave={confirmCardCorrection} />
       )}
-      {pending && !["goal_attribution", "event_time", "event_player_attribution", "card_correction"].includes(pending.type) && (
+      {pending && !["goal_attribution", "event_time", "event_time_correction", "event_player_attribution", "card_correction"].includes(pending.type) && (
         <AttributionModal
           pending={pending}
           scoringTeam={pending.side === "home" ? home : away}
@@ -1729,7 +1750,7 @@ function scorerEventMinute(event, match) {
   return minute > periodEnd ? `${periodEnd}+${minute - periodEnd}′` : `${minute}′`;
 }
 
-function EventRow({ event, match, locked, goalLocked = locked, cardLocked = locked, onRemove, onAttributeGoal, onAttributePlayer, onReviseCard, onReverseCard }) {
+function EventRow({ event, match, locked, goalLocked = locked, cardLocked = locked, onRemove, onAttributeGoal, onAttributePlayer, onReviseCard, onReverseCard, timeLocked = locked, onReviseTime }) {
   const emoji = event.type === "goal" ? "⚽" : event.type === "yellow" ? "🟨" : event.type === "red" ? "🟥" : event.type === "miss" ? "❌" : "🔁";
   const isCard = event.type === "yellow" || event.type === "red";
   const eventName = event.player
@@ -1741,7 +1762,12 @@ function EventRow({ event, match, locked, goalLocked = locked, cardLocked = lock
   const reasonLabel = event.card_reason ? CARD_REASON_LABELS[event.card_reason] : null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: "1px solid #26282B" }}>
-      <span style={{ fontFamily: "monospace", color: "#8E939B", width: 46, fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>
+      {EVENT_TIME_TYPES.includes(event.type) && !timeLocked ? (
+        <button type="button" onClick={() => onReviseTime(event)} aria-label={`Revise event time, currently ${scorerEventMinute(event, match)}`} style={{ background: "none", border: "none", color: "var(--admin-text)", width: 50, flexShrink: 0, minHeight: 44, padding: 0, textAlign: "left", cursor: "pointer" }}>
+          <span style={{ display: "block", fontFamily: "monospace", fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>
+          <span style={{ display: "block", color: "var(--admin-accent)", fontSize: "var(--type-caption)" }}>Revise time</span>
+        </button>
+      ) : <span style={{ fontFamily: "monospace", color: "#8E939B", width: 46, flexShrink: 0, fontSize: "var(--type-body)" }}>{scorerEventMinute(event, match)}</span>}
       <span style={{ fontSize: "var(--type-emphasis)" }}>{emoji}</span>
       {event.type === "sub" ? (
         <span style={{ flex: 1, fontSize: "var(--type-emphasis)" }}><span style={{ color: "#3FC463" }}>{event.player}</span> <span style={{ color: "#5B6069" }}>for</span> <span style={{ color: "#F04444" }}>{event.assist}</span></span>
